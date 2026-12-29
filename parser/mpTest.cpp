@@ -33,6 +33,7 @@
 	</pre>
 	*/
 #include "mpTest.h"
+#include "mpPackageUnit.h"
 #include "mpValue.h"
 
 #include <cstdio>
@@ -856,6 +857,37 @@ int ParserTester::TestPostfix()
 	// some incorrect results
 	iNumErr += EqnTest(_T("1000m"), (float_type)0.1, false);
 	iNumErr += EqnTest(_T("(a)m"), (float_type)2.0, false);
+	// Issue #134: overlapping postfix operators in either registration order.
+	for (bool longerFirst : {false, true})
+	{
+		ParserX p(pckCOMMON | pckNON_COMPLEX);
+		TokenPtr<IOprtPostfix> m(new OprtMilli), mm(new OprtKilo);
+		mm->SetIdent(_T("mm"));
+		p.DefinePostfixOprt(longerFirst ? mm : m);
+		p.DefinePostfixOprt(longerFirst ? m : mm);
+
+		p.SetExpr(_T("1mm"));
+		if (p.Eval().GetFloat() != 1000.)
+			iNumErr++;
+
+		p.SetExpr(_T("1000m+3mm+5"));
+		if (p.Eval().GetFloat() != 3006.)
+			iNumErr++;
+
+		p.SetExpr(_T("1mmx"));
+		try
+		{
+			p.Eval();
+			iNumErr++;
+		}
+		catch (ParserError &e)
+		{
+			if (e.GetCode() != ecUNASSIGNABLE_TOKEN || e.GetPos() != 3 || e.GetContext().Ident != _T("x"))
+				iNumErr++;
+		}
+		c_iCount += 3;
+	}
+
 	// factorial operator
 	iNumErr += EqnTest(_T("5!"), 120.0, true);
 	iNumErr += EqnTest(_T("-5!"), -120.0, true);
