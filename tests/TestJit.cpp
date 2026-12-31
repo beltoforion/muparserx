@@ -34,9 +34,15 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "JitPlayback.h"
 #include "Test.h"
+
+#ifdef MUP_TEST_SLJIT
+#include <thread>
+#include "muparserx/JitSljit.h"
+#endif
 
 // The interpreter may use FMA instructions, the last digits of the results differ then
 #if defined(__FMA__) || defined(__AVX2__) || defined(__aarch64__) || defined(_M_ARM64)
@@ -301,6 +307,48 @@ int ParserTester::TestJit()
     iNumErr += TestJitWith(std::make_shared<JitPlayback>(), 16, 16);
     iNumErr += TestJitWith(std::make_shared<JitPlayback>(2), 1, 15);
     iNumErr += TestJitWith(std::make_shared<JitPlayback>(8, true), 0, 0);
+
+#ifdef MUP_TEST_SLJIT
+    iNumErr += TestJitWith(std::make_shared<JitSljit>(), 16, 16);
+
+#ifndef MUP_LEAKAGE_REPORT // The list of all tokens is not thread safe
+    // Many parsers in several threads share the compiler
+    {
+        const auto pJit = std::make_shared<JitCounter>(std::make_shared<JitSljit>());
+        constexpr int NUM_THREADS = 8, NUM_PARSERS = 200;
+        std::vector<std::unique_ptr<ParserX>> parsers(NUM_THREADS * NUM_PARSERS);
+        std::vector<int> errors(NUM_THREADS);
+        float_type x = 0.7;
+        const auto run = [&](int nThread) {
+            for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
+            {
+                parsers[i] = std::make_unique<ParserX>(pckALL_NON_COMPLEX);
+                parsers[i]->SetJit(pJit);
+                parsers[i]->DefineVar("x", &x);
+                parsers[i]->SetExpr("sin(x)*" + std::to_string(i) + "+x^2");
+                parsers[i]->EvalFloat();
+            }
+
+            for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
+            {
+                const float_type expected = std::sin(x) * i + x * x;
+                errors[nThread] += std::abs(parsers[i]->EvalFloat() - expected) > 1e-12 * expected;
+            }
+        };
+
+        std::vector<std::thread> threads;
+        for (int i = 0; i < NUM_THREADS; ++i)
+            threads.emplace_back(run, i);
+        for (std::thread &thread : threads)
+            thread.join();
+
+        check(std::count(errors.begin(), errors.end(), 0) == NUM_THREADS, "results in several threads");
+        check(pJit->GetAlive() == NUM_THREADS * NUM_PARSERS, "number of functions in several threads");
+        parsers.clear();
+        check(pJit->GetAlive() == 0, "functions of several threads are not released");
+    }
+#endif
+#endif
 
     *m_stream << "testing just-in-time compilers, all tests...";
     Assessment(iNumErr);
