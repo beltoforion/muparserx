@@ -167,10 +167,13 @@ MUP_NAMESPACE_START
     in = stack[0]->GetString();
     
 #ifndef MUP_USE_WIDE_STRING    
-    SSCANF(in.c_str(), "%lf", &out);
+    const int num = SSCANF(in.c_str(), "%lf", &out);
 #else
-    SWSCANF(in.c_str(), _T("%lf"), &out);
+    const int num = SWSCANF(in.c_str(), _T("%lf"), &out);
 #endif
+
+    if (num != 1)
+      throw ParserError(_T("The string is not a number."));
 
     Return(stack, 0, (float_type)out);
   }

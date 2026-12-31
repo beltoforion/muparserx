@@ -59,10 +59,10 @@ namespace
 {
     int ToMatrixDim(int_type v)
     {
-        if (v < 1 || v > INT_MAX)
+        if (v < 1)
             throw MatrixError("Invalid matrix dimensions");
 
-        return static_cast<int>(v);
+        return static_cast<int>(std::min<int_type>(v, INT_MAX));
     }
 }
 

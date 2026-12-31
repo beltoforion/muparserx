@@ -43,6 +43,7 @@
 #include <type_traits>
 
 //--- Parser framework -----------------------------------------------------
+#include "mpError.h"
 #include "mpValue.h"
 
 
@@ -124,8 +125,11 @@ Matrix::~Matrix() = default;
 //-----------------------------------------------------------------------------------------------
 std::size_t Matrix::CheckedSize(int rows, int cols)
 {
-	if (rows < 0 || cols < 0 || (cols > 0 && rows > INT_MAX / cols))
+	if (rows < 0 || cols < 0)
 		throw MatrixError("Invalid matrix dimensions");
+
+	if (cols > 0 && rows > MAX_ELEMENTS / cols)
+		throw ParserError(_T("The matrix is too large."));
 
 	return static_cast<std::size_t>(rows) * static_cast<std::size_t>(cols);
 }
@@ -157,10 +161,11 @@ void Matrix::Widen(EStorage storage)
 	if (GetStorage() >= storage)
 		return;
 
+	// The matrix must not change if there is not enough memory
+	data_type out;
 	std::visit([&](const auto &src)
 	{
 		typedef typename std::decay_t<decltype(src)>::value_type T;
-		data_type out;
 		if constexpr (std::is_same_v<T, bool>)
 		{
 			if (storage == stREAL)
@@ -191,10 +196,9 @@ void Matrix::Widen(EStorage storage)
 				out = std::move(buf);
 			}
 		}
+	}, m_data);
 
-		// Invalidates src
-		m_data = std::move(out);
-	}, data_type(std::move(m_data)));
+	m_data = std::move(out);
 }
 
 //-----------------------------------------------------------------------------------------------

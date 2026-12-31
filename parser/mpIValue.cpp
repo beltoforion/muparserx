@@ -40,6 +40,7 @@
 
 //--- Standard includes ------------------------------------------------------
 #include <cassert>
+#include <functional>
 #include <iostream>
 #include <iomanip>
 #include <limits>
@@ -245,147 +246,51 @@ bool IValue::operator!=(const IValue &a_Val) const
 }
 
 //---------------------------------------------------------------------------
-bool IValue::operator<(const IValue &a_Val) const
+/** \brief Common implementation of the relational operators. */
+template<typename TCompare>
+static bool Compare(const IValue &a, const IValue &b, const char_type *ident, TCompare compare)
 {
-    char_type type1 = GetType();
-    char_type type2 = a_Val.GetType();
-
-    if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
+    const char_type type1 = a.GetType(), type2 = b.GetType();
+    if (type1 != type2 && !(a.IsScalar() && b.IsScalar()))
     {
-        switch (GetType())
-        {
-        case 's': return GetString() < a_Val.GetString();
-        case 'i':
-        case 'f':
-        case 'c': return GetFloat() < a_Val.GetFloat();
-        case 'b': return GetBool() < a_Val.GetBool();
-
-        default:
-            ErrorContext err;
-            err.Errc = ecINTERNAL_ERROR;
-            err.Pos = -1;
-            err.Type1 = GetType();
-            err.Type2 = a_Val.GetType();
-            throw ParserError(err);
-        } // switch this type
+        // The argument that is not a number is reported
+        const bool bFirst = type1 != 'f' && type1 != 'i';
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, bFirst ? type1 : type2, bFirst ? type2 : type1, bFirst ? 1 : 2));
     }
-    else
+
+    switch (type1)
     {
-        ErrorContext err;
-        err.Errc = ecTYPE_CONFLICT_FUN;
-        err.Arg = (type1 != 'f' && type1 != 'i') ? 1 : 2;
-        err.Type1 = type2;
-        err.Type2 = type1;
-        throw ParserError(err);
+    case 's': return compare(a.GetString(), b.GetString());
+    case 'i':
+    case 'f':
+    case 'c': return compare(a.GetFloat(), b.GetFloat());
+    case 'b': return compare(a.GetBool(), b.GetBool());
+    default:  throw ParserError(ErrorContext(ecINTERNAL_ERROR, -1, ident, type1, type2, -1));
     }
 }
 
 //---------------------------------------------------------------------------
-bool IValue::operator> (const IValue &a_Val) const
+bool IValue::operator<(const IValue &a_Val) const
 {
-    char_type type1 = GetType(),
-        type2 = a_Val.GetType();
+    return Compare(*this, a_Val, _T("<"), std::less<>());
+}
 
-    if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
-    {
-        switch (GetType())
-        {
-        case 's': return GetString() > a_Val.GetString();
-        case 'i':
-        case 'f':
-        case 'c': return GetFloat() > a_Val.GetFloat();
-        case 'b': return GetBool() > a_Val.GetBool();
-        default:
-            ErrorContext err;
-            err.Errc = ecINTERNAL_ERROR;
-            err.Pos = -1;
-            err.Type1 = GetType();
-            err.Type2 = a_Val.GetType();
-            throw ParserError(err);
-
-        } // switch this type
-    }
-    else
-    {
-        ErrorContext err;
-        err.Errc = ecTYPE_CONFLICT_FUN;
-        err.Arg = (type1 != 'f' && type1 != 'i') ? 1 : 2;
-        err.Type1 = type2;
-        err.Type2 = type1;
-        throw ParserError(err);
-    }
+//---------------------------------------------------------------------------
+bool IValue::operator>(const IValue &a_Val) const
+{
+    return Compare(*this, a_Val, _T(">"), std::greater<>());
 }
 
 //---------------------------------------------------------------------------
 bool IValue::operator>=(const IValue &a_Val) const
 {
-    char_type type1 = GetType(),
-        type2 = a_Val.GetType();
-
-    if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
-    {
-        switch (GetType())
-        {
-        case 's': return GetString() >= a_Val.GetString();
-        case 'i':
-        case 'f':
-        case 'c': return GetFloat() >= a_Val.GetFloat();
-        case 'b': return GetBool() >= a_Val.GetBool();
-        default:
-            ErrorContext err;
-            err.Errc = ecINTERNAL_ERROR;
-            err.Pos = -1;
-            err.Type1 = GetType();
-            err.Type2 = a_Val.GetType();
-            throw ParserError(err);
-
-        } // switch this type
-    }
-    else
-    {
-        ErrorContext err;
-        err.Errc = ecTYPE_CONFLICT_FUN;
-        err.Arg = (type1 != 'f' && type1 != 'i') ? 1 : 2;
-        err.Type1 = type2;
-        err.Type2 = type1;
-        throw ParserError(err);
-    }
+    return Compare(*this, a_Val, _T(">="), std::greater_equal<>());
 }
 
 //---------------------------------------------------------------------------
 bool IValue::operator<=(const IValue &a_Val) const
 {
-    char_type type1 = GetType(),
-        type2 = a_Val.GetType();
-
-    if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
-    {
-        switch (GetType())
-        {
-        case 's': return GetString() <= a_Val.GetString();
-        case 'i':
-        case 'f':
-        case 'c': return GetFloat() <= a_Val.GetFloat();
-        case 'b': return GetBool() <= a_Val.GetBool();
-        default:
-            ErrorContext err;
-            err.Errc = ecINTERNAL_ERROR;
-            err.Pos = -1;
-            err.Type1 = GetType();
-            err.Type2 = a_Val.GetType();
-            throw ParserError(err);
-
-        } // switch this type
-    }
-    else
-    {
-        ErrorContext err;
-        err.Errc = ecTYPE_CONFLICT_FUN;
-        err.Arg = (type1 != 'f' && type1 != 'i') ? 1 : 2;
-        err.Type1 = type2;
-        err.Type2 = type1;
-        throw ParserError(err);
-    }
+    return Compare(*this, a_Val, _T("<="), std::less_equal<>());
 }
 
 //---------------------------------------------------------------------------

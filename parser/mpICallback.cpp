@@ -37,6 +37,7 @@
 </pre>
 */
 #include "mpICallback.h"
+#include <algorithm>
 #include <cassert>
 
 #include "mpParserBase.h"
@@ -165,8 +166,11 @@ MUP_NAMESPACE_START
       cols = c;
     }
 
+    if (rows == 0 || cols == 0)
+      throw ParserError(ErrorContext(ecEMPTY_MATRIX));
+
     matrix_type out;
-    std::vector<ptr_val_type> args(argc);
+    std::vector<ptr_val_type> args(std::max(argc, GetRetc()));
     for (ptr_val_type &arg : args)
       arg.Reset(CreateValue());
 

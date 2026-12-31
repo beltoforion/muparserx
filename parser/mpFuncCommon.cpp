@@ -113,6 +113,9 @@ MUP_NAMESPACE_START
   static int FindExtremum(ptr_val_type *stack, int argc, TBetter better, float_type &best)
   {
     const int num = GetElementCount(stack, argc);
+    if (num == 0)
+      throw ParserError(ErrorContext(ecEMPTY_MATRIX));
+
     int pos = 0;
     Value buf;
     best = 0;

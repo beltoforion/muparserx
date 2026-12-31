@@ -125,13 +125,17 @@ public:
 	Matrix& Transpose();
 	Matrix& Conjugate();
 
+	/** \brief Maximum number of elements. A short expression must not be able to use up all memory. */
+	static const int MAX_ELEMENTS = 100000000;
+
+	static std::size_t CheckedSize(int rows, int cols);
+
 private:
 
 	/** \brief The order is significant: each type can store the elements of the previous ones. */
 	enum EStorage { stBOOL, stREAL, stCMPLX, stMIXED };
 	typedef std::variant<std::vector<bool>, std::vector<float_type>, std::vector<cmplx_type>, std::vector<Value>> data_type;
 
-	static std::size_t CheckedSize(int rows, int cols);
 	static EStorage StorageFor(const IValue &val);
 
 	EStorage GetStorage() const { return static_cast<EStorage>(m_data.index()); }

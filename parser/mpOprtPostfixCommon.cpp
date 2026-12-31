@@ -1,3 +1,4 @@
+#include <cmath>
 #include <limits>
 #include "mpOprtPostfixCommon.h"
 
@@ -28,7 +29,7 @@ MUP_NAMESPACE_START
     }
 
     float_type result = 1;
-    for (float_type i = 1.0; i <= input_long; i += 1.0) 
+    for (float_type i = 1.0; i <= input_long && !std::isinf(result); i += 1.0) 
     {
       result *= i;
 

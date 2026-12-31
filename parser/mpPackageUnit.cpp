@@ -30,6 +30,7 @@
 */
 #include "mpPackageUnit.h"
 #include "mpStringConversionHelper.h"
+#include "mpValReader.h"
 
 #include "mpParserBase.h"
 
@@ -46,9 +47,20 @@ bool UnitValReader::IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val
 
   bool stat;
   int len;
-  float_type val = StringConversionHelper<char_type>::ParseDouble(szExpr, len, stat);
-  if (!stat)
-    return false;
+  float_type val;
+  int pos = a_iPos;
+  Value bin;
+  if (BinValReader().IsValue(a_szExpr, pos, bin))
+  {
+    val = bin.GetFloat();
+    len = pos - a_iPos;
+  }
+  else
+  {
+    val = StringConversionHelper<char_type>::ParseDouble(szExpr, len, stat);
+    if (!stat)
+      return false;
+  }
 
   switch (szExpr[len])
   {

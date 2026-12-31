@@ -214,13 +214,10 @@ MUP_NAMESPACE_START
     if (std::isnan(num))
       throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
 
-    if (!(num <= INT_MAX))
-      throw MatrixError("Invalid matrix dimensions");
-
-    std::vector<float_type> data((std::size_t)num);
+    std::vector<float_type> data(matrix_type::CheckedSize(1, (int)std::min(num, (float_type)INT_MAX)));
     for (std::size_t i = 0; i < data.size(); ++i)
     {
-      float_type v = first + i * step;
+      const float_type v = (i == 0) ? first : first + i * step; // step may be infinite
       data[i] = (step > 0) ? std::min(v, last) : std::max(v, last);
     }
 

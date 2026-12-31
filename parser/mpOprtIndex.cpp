@@ -73,7 +73,7 @@ MUP_NAMESPACE_START
                positions of the true values. */
     static bool IsMask(const IValue &idx)
     {
-        return idx.IsMatrix() && idx.GetArray().At(0, 0).GetType() == 'b';
+        return idx.IsMatrix() && idx.GetRows() > 0 && idx.GetCols() > 0 && idx.GetArray().At(0, 0).GetType() == 'b';
     }
 
     //-----------------------------------------------------------------------------------------------
@@ -164,6 +164,7 @@ MUP_NAMESPACE_START
                 const std::vector<int> vIdx2 = GetPositions(*stack[2], m_whole[1], cols, base);
                 outRows = (int)vIdx1.size();
                 outCols = (int)vIdx2.size();
+                vPos.reserve(matrix_type::CheckedSize(outRows, outCols));
                 for (int col : vIdx2)
                 {
                     for (int row : vIdx1)

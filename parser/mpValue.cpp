@@ -480,6 +480,14 @@ IValue& Value::operator=(const cmplx_type& val)
 }
 
 //---------------------------------------------------------------------------
+/** \brief Create the error for operands that can't be combined, names the one that is not a number. */
+static ParserError OperandError(const IValue& a, const IValue& b, const char_type* ident)
+{
+	const bool bFirst = !a.IsScalar() && !a.IsMatrix();
+	return ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, bFirst ? a.GetType() : b.GetType(), 'f', bFirst ? 1 : 2));
+}
+
+//---------------------------------------------------------------------------
 IValue& Value::operator+=(const IValue& val)
 {
 	if (IsScalar() && val.IsScalar())
@@ -505,7 +513,7 @@ IValue& Value::operator+=(const IValue& val)
 	else
 	{
 		// Type conflict
-		throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, _T("+"), GetType(), val.GetType(), 2));
+		throw OperandError(*this, val, _T("+"));
 	}
 
 	return *this;
@@ -531,7 +539,7 @@ IValue& Value::operator-=(const IValue& val)
 	else
 	{
 		// There is a typeconflict:
-		throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, _T("-"), GetType(), val.GetType(), 2));
+		throw OperandError(*this, val, _T("-"));
 	}
 
 	return *this;
@@ -582,11 +590,7 @@ IValue& Value::operator*=(const IValue& val)
 	else
 	{
 		// Type conflict
-		ErrorContext errc(ecTYPE_CONFLICT_FUN, -1, _T("*"));
-		errc.Type1 = GetType();
-		errc.Type2 = 'm'; //val.GetType();
-		errc.Arg = 2;
-		throw ParserError(errc);
+		throw OperandError(*this, val, _T("*"));
 	}
 
 	return *this;
@@ -641,7 +645,7 @@ int_type Value::GetInteger() const
 //---------------------------------------------------------------------------
 float_type Value::GetFloat() const
 {
-	if (m_cType == 'm')
+	if (m_cType == 'm' || m_cType == 's')
 		CheckType('f');
 
 	return m_val.real();
@@ -679,15 +683,11 @@ float_type Value::GetImag() const
 
 //---------------------------------------------------------------------------
 /** \brief Returns this value as a complex number.
-	\throw nothrow
-
-	If the value instance does not represent a complex value the returned value
-	is undefined. No exception is triggered. If you are unsure about the type
-	use IsComplex() or GetType() to verify the type.
+	\throw ParserError in case this value represents a string or a matrix
 	*/
 const cmplx_type& Value::GetComplex() const
 {
-	if (m_cType == 'm')
+	if (m_cType == 'm' || m_cType == 's')
 		CheckType('f');
 
 	return m_val;

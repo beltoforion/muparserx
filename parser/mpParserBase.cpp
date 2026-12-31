@@ -256,7 +256,14 @@ void ParserXBase::Assign(const ParserXBase& ref)
 	  */
 const IValue& ParserXBase::Eval() const
 {
-	return (this->*m_pParserEngine)();
+	try
+	{
+		return (this->*m_pParserEngine)();
+	}
+	catch (const std::bad_alloc&)
+	{
+		throw ParserError(_T("Out of memory."));
+	}
 }
 
 //---------------------------------------------------------------------------
@@ -825,9 +832,8 @@ void ParserXBase::CreateRPN() const
 	// The Stacks take the ownership over the tokens
 	Stack<ptr_tok_type> stOpt;
 	Stack<int>  stArgCount;
-	Stack<int>  stIdxCount;
 	ptr_tok_type pTok, pTokPrev;
-	Value val;
+	int nCommaPos = -1;
 
 	ReInit();
 
@@ -920,11 +926,13 @@ void ParserXBase::CreateRPN() const
 				int iArgc = stArgCount.pop();
 
 				stOpt.pop(); // Take opening bracket from stack
-				if (stOpt.empty())
-					break;
+				if (stOpt.empty() || (stOpt.top()->GetCode() != cmFUNC && stOpt.top()->GetCode() != cmOPRT_INFIX))
+				{
+					if (iArgc > 1)
+						Error(ecUNEXPECTED_COMMA, nCommaPos);
 
-				if ((stOpt.top()->GetCode() != cmFUNC) && (stOpt.top()->GetCode() != cmOPRT_INFIX))
 					break;
+				}
 
 				ICallback* pFun = stOpt.top()->AsICallback();
 
@@ -959,8 +967,9 @@ void ParserXBase::CreateRPN() const
 			break;
 
 		case  cmARG_SEP:
+			nCommaPos = m_pTokenReader->GetPos() - 1;
 			if (stArgCount.empty())
-				Error(ecUNEXPECTED_COMMA, m_pTokenReader->GetPos() - 1);
+				Error(ecUNEXPECTED_COMMA, nCommaPos);
 
 			++stArgCount.top();
 
@@ -1333,6 +1342,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 			continue;
 
 		case cmSHORTCUT_END:
+			pStack[sidx]->GetBool(); // the second operand must be boolean too
 			continue;
 
 		default:

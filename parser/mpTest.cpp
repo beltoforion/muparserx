@@ -457,8 +457,8 @@ int ParserTester::TestMatrix()
 
 	// invalid dimensions and indices
 	iNumErr += ThrowTest(_T("zeros(0)"), ecMATRIX_DIMENSION_MISMATCH);
-	iNumErr += ThrowTest(_T("eye(65537)"), ecMATRIX_DIMENSION_MISMATCH);
-	iNumErr += ThrowTest(_T("eye(4294967297)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("eye(65537)"), ecEVAL);
+	iNumErr += ThrowTest(_T("eye(4294967297)"), ecEVAL);
 	iNumErr += ThrowTest(_T("zeros(3,3)(4294967297,1)"), ecINDEX_OUT_OF_BOUNDS);
 
 	// transposition
@@ -812,6 +812,70 @@ int ParserTester::TestErrorCodes()
 
 	iNumErr += ThrowTest(_T("(1+2"), ecMISSING_PARENS);
 	iNumErr += ThrowTest(_T("((3)"), ecMISSING_PARENS);
+	iNumErr += ThrowTest(_T("(1,2)"), ecUNEXPECTED_COMMA, 2);
+	iNumErr += ThrowTest(_T("1+(2,3)*max(4,5)"), ecUNEXPECTED_COMMA, 4);
+	iNumErr += ThrowTest(_T("sin((1,2))"), ecUNEXPECTED_COMMA, 6);
+
+	// The second operand of && and || must be boolean too
+	iNumErr += ThrowTest(_T("true && 1"), ecTYPE_CONFLICT);
+	iNumErr += ThrowTest(_T("false || 1"), ecTYPE_CONFLICT);
+	iNumErr += EqnTest(_T("false && 1"), false, true);
+
+	// Strings and empty matrices are not numbers
+	Value empty(_T('m')), vec(1, 3, 2.0);
+	for (const char_type *szExpr : { _T("\"abc\"^2"), _T("2^\"abc\""), _T("\"abc\"\\2"), _T("sqrt(\"abc\")"), _T("sin(\"abc\")"), 
+		_T("exp(\"abc\")"), _T("pow(\"abc\",2)"), _T("str2dbl(\"abc\")"), _T("str2dbl(\"\")"), _T("sin(idx)"), _T("max(idx)"), _T("min(idx)"), 
+		_T("idx+1"), _T("vec(idx)"), _T("vec(idx,1)"), _T("vec(1,idx)"), _T("ones(1,2e8)"), _T("1:2e9"), _T("(1:20000)'*(1:20000)") })
+	{
+		for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
+		{
+			ParserX p(package);
+			p.DefineVar(_T("idx"), Variable(&empty));
+			p.DefineVar(_T("vec"), Variable(&vec));
+			p.SetExpr(szExpr);
+			ParserTester::c_iCount++;
+			try
+			{
+				Value result = p.Eval();
+				*m_stream << _T("\n  ") << szExpr << _T(" must be an error but returned ") << result;
+				iNumErr++;
+			}
+			catch (ParserError&)
+			{}
+		}
+	}
+
+	// Error messages must name the operator and the argument that caused the error
+	const char_type *szMsg[][2] = {
+		{ _T("true*2"),    _T("Argument 1 of function/operator \"*\" is of type 'b' whereas type 'f' was expected.") },
+		{ _T("2*true"),    _T("Argument 2 of function/operator \"*\" is of type 'b' whereas type 'f' was expected.") },
+		{ _T("7>\"a\""), _T("Argument 2 of function/operator \">\" is of type 's' whereas type 'i' was expected.") },
+		{ _T("\"a\"<7"), _T("Argument 1 of function/operator \"<\" is of type 's' whereas type 'i' was expected.") },
+		{ _T("[true]>=1"), _T("Argument 1 of function/operator \">=\" is of type 'b' whereas type 'i' was expected.") },
+		{ _T("[true false]+[true false]"), _T("Argument 1 of function/operator \"+\" is of type 'b' whereas type 'f' was expected.") },
+	};
+
+	for (const auto &sz : szMsg)
+	{
+		ParserX p;
+		p.SetExpr(sz[0]);
+		ParserTester::c_iCount++;
+		string_type sMsg;
+		try { p.Eval(); }
+		catch (ParserError &e) { sMsg = e.GetMsg(); }
+
+		if (sMsg.find(sz[1]) == string_type::npos)
+		{
+			*m_stream << _T("\n  ") << sz[0] << _T(": unexpected error message: ") << sMsg;
+			iNumErr++;
+		}
+	}
+
+	iNumErr += EqnTest(_T("1:1/0:5"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("1e18! == 1/0"), true, true);
+	iNumErr += EqnTest(_T("170! < 1/0"), true, true);
+	iNumErr += EqnTest(_T("0b11k+0x10k"), (float_type)19000.0, true);
+	iNumErr += EqnTest(_T("str2dbl(\"2.5\")"), (float_type)2.5, true);
 
 	// The behaviour in the next function depends on whether
 	// implicit variable creation is allowed or not. (momentarily its active)
@@ -2383,7 +2447,7 @@ int ParserTester::TestRange()
 	iNumErr += EqnTest(_T("a=1:3\na(2)=7\na(2)+a(end)"), (float_type)10.0, true);
 	iNumErr += ThrowTest(_T("3:1"), ecEMPTY_MATRIX);
 	iNumErr += ThrowTest(_T("1:0:3"), ecEMPTY_MATRIX);
-	iNumErr += ThrowTest(_T("1:1e12"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("1:1e12"), ecEVAL);
 	iNumErr += ThrowTest(_T("va:3"), ecEVAL);
 	iNumErr += ThrowTest(_T("1:2:3:4"), ecMISPLACED_COLON);
 	iNumErr += ThrowTest(_T("1:"), ecUNEXPECTED_EOF);

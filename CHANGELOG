@@ -69,6 +69,12 @@ Bugfixes:
     Comparing matrices ignored all but the first column
     max and min were limited to the range -1e30 to 1e30
     Multiplying with inf yielded a complex result, i.e. 1/0*2 was inf-nani
+    Strings were treated as 0 by some functions and operators, i.e. sqrt("abc") and "abc"^2. This is an error now.
+    str2dbl returned an arbitrary value if the string is not a number. This is an error now.
+    The factorial of very large numbers never finished
+    The second operand of && and || must be boolean too, true && 1 returned 1
+    Some error messages did not name the operator, the argument or the position that caused the error
+    Matrices are limited to 100 million elements (Matrix::MAX_ELEMENTS). Running out of memory raises a ParserError.
 
 Migrating from version 4 (4.x -> 5.0):
     {1,2,3}  -> [1,2,3]  Curly brackets are an error.
