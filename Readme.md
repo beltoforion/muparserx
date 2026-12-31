@@ -57,6 +57,29 @@ ctest --test-dir build -C Release
 
 `cmake --install build` installs the library. Other projects find it with `find_package(muparserx CONFIG REQUIRED)`.
 
+## Speed
+
+Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 23 times as fast as version 4 and 2.4 times as fast as [muparser](https://github.com/beltoforion/muparser):
+
+![Evaluations per second of muparserx 5, muparser and muparserx 4 for formulas of different lengths](doc/benchmark.png)
+
+| Million evaluations per second (median) | 1 - 50 characters | 51 - 100 | 101 - 150 |
+|---|---|---|---|
+| **muparserx 5** | **76.9** | **36.2** | **25.0** |
+| muparser 2.4.0 (development) | 33.5 | 10.7 | 6.8 |
+| muparserx 4.0.14 | 3.6 | 1.3 | 0.7 |
+
+You get this speed by binding variables to a `double` and calling `EvalFloat()`:
+
+```cpp
+double x = 2.0;
+parser.DefineVar("x", &x);
+parser.SetExpr("sin(x)^2");
+double result = parser.EvalFloat();
+```
+
+Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. The fast evaluation is not part of beta 2, it will be in the next release. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
+
 ## Documentation
 
 - [Documentation of version 5](https://beltoforion.de/en/muparserx/5.x)
@@ -65,7 +88,7 @@ ctest --test-dir build -C Release
 
 ## Version 4
 
-Version 4 is no longer maintained. The last release is [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x). In our benchmark, version 5 needs about 30 % less time for evaluating an expression and about 15 % less for reading it.
+Version 4 is no longer maintained. The last release is [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
 
 ## License
 
