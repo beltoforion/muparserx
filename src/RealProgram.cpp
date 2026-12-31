@@ -760,6 +760,8 @@ void RealProgram::Reset()
 {
     m_nodes.clear();
     m_program.clear();
+    m_pCode.reset();
+    m_jitArgs.clear();
     m_types.clear();
     m_values.clear();
     m_pTarget = nullptr;
@@ -770,9 +772,10 @@ void RealProgram::Reset()
 
 //---------------------------------------------------------------------------
 /** \brief Translate the bytecode.
+      \param pJit Generates machine code if it is not a null pointer
       \return false if the expression can not be evaluated by this class
   */
-bool RealProgram::Compile(const RPN &rpn)
+bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
 {
     Reset();
     int root = BuildTree(rpn);
@@ -783,6 +786,9 @@ bool RealProgram::Compile(const RPN &rpn)
     }
 
     root = Simplify(root);
+    if (pJit != nullptr)
+        CompileJit(root, *pJit);
+
     SplitIntoFormulas(root);
     m_bBool = m_nodes[root].bBool;
     m_values.push_back(0);

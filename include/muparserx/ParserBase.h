@@ -41,6 +41,7 @@
 #include <map>
 #include <memory>
 
+#include "IJit.h"
 #include "ILinAlg.h"
 #include "IOprt.h"
 #include "IOprtBinShortcut.h"
@@ -95,6 +96,8 @@ public:
 
     void SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg);
     const ILinAlg &GetLinAlg() const;
+
+    void SetJit(const std::shared_ptr<const IJit> &pJit);
 
     void SetIndexStyle(EIndexStyle style, int base);
     EIndexStyle GetIndexStyle() const;
@@ -225,6 +228,7 @@ private:
     bool m_bOptimize;              ///< Calculate constant parts of the expression in advance
 
     std::shared_ptr<const ILinAlg> m_pLinAlg; ///< Used by A\b, inv, det and A^-1. Shared by copies of the parser
+    std::shared_ptr<const IJit> m_pJit;       ///< Optional just-in-time compiler. Shared by copies of the parser
     EIndexStyle m_eIndexStyle;                ///< The brackets used by the index operator
     int m_nIndexBase;                         ///< Index of the first element, either 0 or 1
 

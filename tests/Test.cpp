@@ -2529,6 +2529,7 @@ int ParserTester::TestRealProgram()
         {
             Value a, b, c;
             ParserX p(ePackages);
+            p.SetJit(m_pJit);
             p.DefineVar("a", Variable(&a));
             p.DefineVar("b", Variable(&b));
             p.DefineVar("c", Variable(&c));
@@ -2570,6 +2571,7 @@ int ParserTester::TestRealProgram()
                     ParserTester::c_iCount++;
                     float_type fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
                     ParserX pReal(ePackages);
+                    pReal.SetJit(m_pJit);
                     pReal.EnableOptimizer(bOptimize);
                     pReal.DefineVar("a", &fa);
                     pReal.DefineVar("b", &fb);
@@ -2624,6 +2626,7 @@ int ParserTester::TestRealProgram()
         ParserTester::c_iCount++;
         float_type x = 0, y = 0;
         ParserX p;
+        p.SetJit(m_pJit);
         p.DefineVar("x", Variable(&x));
         p.DefineVar("y", Variable(&y));
         ParserX pCopy(p);
@@ -2679,6 +2682,7 @@ int ParserTester::TestRealProgram()
         ParserTester::c_iCount++;
         Value a = 3.0;
         ParserX p;
+        p.SetJit(m_pJit);
         p.DefineVar("a", Variable(&a));
         p.DefineFun(new FunTwice);
         p.SetExpr(test.szExpr);
@@ -2707,6 +2711,7 @@ int ParserTester::TestRealProgram()
     ParserTester::c_iCount++;
     Value a = 1.0;
     ParserX p;
+    p.SetJit(m_pJit);
     p.DefineVar("a", Variable(&a));
     std::string sExpr = "a";
     for (int i = 1; i < 900; ++i)

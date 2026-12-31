@@ -29,13 +29,236 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <algorithm>
+#include <cmath>
 #include <limits>
+#include <memory>
+#include <string>
 
 #include "JitPlayback.h"
 #include "Test.h"
 
+// The interpreter may use FMA instructions, the last digits of the results differ then
+#if defined(__FMA__) || defined(__AVX2__) || defined(__aarch64__) || defined(_M_ARM64)
+#define MUP_FMA 1
+#else
+#define MUP_FMA 0
+#endif
+
 namespace mup
 {
+
+namespace
+{
+
+/** \brief Result of an evaluation. */
+struct Result
+{
+    char type; ///< 'e' for errors
+    float_type val;
+
+    bool operator==(const Result &ref) const
+    {
+        if (type != ref.type)
+            return false;
+
+        if (std::isnan(val) || std::isnan(ref.val))
+            return std::isnan(val) && std::isnan(ref.val);
+
+        if (MUP_FMA && std::isfinite(val) && std::isfinite(ref.val))
+            return std::abs(val - ref.val) <= 1e-12 * std::abs(ref.val);
+
+        return val == ref.val && std::signbit(val) == std::signbit(ref.val);
+    }
+};
+
+Result Evaluate(const ParserX &p)
+{
+    try
+    {
+        const IValue &val = p.Eval();
+        return {val.GetType(), val.GetFloat()};
+    }
+    catch (ParserError &)
+    {
+        return {'e', 0};
+    }
+}
+
+} // namespace
+
+//---------------------------------------------------------------------------
+/** \brief Compare the results with and without a just-in-time compiler.
+      \param nMinCreated, nMaxCreated Expected number of functions generated for the 16 formulas
+  */
+int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinCreated, int nMaxCreated)
+{
+    int iNumErr = 0;
+    const auto check = [&](bool bOk, const std::string &sWhat) {
+        ParserTester::c_iCount++;
+        if (!bOk)
+        {
+            *m_stream << "\n  jit: " << sWhat;
+            iNumErr++;
+        }
+    };
+
+    const auto pCounter = std::make_shared<JitCounter>(pJit);
+
+    // The other tests of expressions with real numbers
+    m_pJit = pCounter;
+    iNumErr += TestRealProgram();
+    m_pJit = nullptr;
+    check((pCounter->GetCreated() > 0) == (nMaxCreated > 0), "number of functions in TestRealProgram");
+    check(pCounter->GetAlive() == 0, "functions of TestRealProgram are not released");
+
+    // Same results as the interpreter
+    const float_type inf = std::numeric_limits<float_type>::infinity();
+    const float_type nan = std::numeric_limits<float_type>::quiet_NaN();
+    const float_type values[] = {-2.5, -0.0, 0, 1, 3.25, 1e300, inf, -inf, nan};
+    const char *formulas[] = {"a+b",
+                              "a*x^2+b*x+c",
+                              "(a+b)*(c+x)-(a*c)/(b+x)",
+                              "a-(b-(c-(x-(y-a*b))))",
+                              "(x+1)^4",
+                              "(x+y)^3+(x+y)^2",
+                              "sin(a*x+b)*exp(-x^2/2)",
+                              "sin(x)^2+cos(x)^2",
+                              "max(a,b,c,x)-min(a,b,c,x)",
+                              "x>y ? x-y : y-x",
+                              "x>0 && y>0 ? sqrt(x*y) : a*(b+sin(x))",
+                              "(x>y||a<b ? x : y)*2+1",
+                              "1+(x>0 ? (y>0 ? 1 : 2) : 3)*a",
+                              "x>y",
+                              "-x^2",
+                              "2^x"};
+    float_type a = 1.5, b = -2, c = 0.75, x = 0, y = 0;
+    ParserX pBase(pckALL_NON_COMPLEX);
+    pBase.DefineVar("a", &a);
+    pBase.DefineVar("b", &b);
+    pBase.DefineVar("c", &c);
+    pBase.DefineVar("x", &x);
+    pBase.DefineVar("y", &y);
+    const int nBefore = pCounter->GetCreated();
+    for (const char *szExpr : formulas)
+    {
+        ParserX p(pBase), pInterpreter(pBase);
+        p.SetJit(pCounter);
+        p.SetExpr(szExpr);
+        pInterpreter.SetExpr(szExpr);
+        for (float_type vx : values)
+        {
+            for (float_type vy : values)
+            {
+                x = vx, y = vy;
+                const Result res = Evaluate(p), expected = Evaluate(pInterpreter);
+                check(res == expected, std::string(szExpr) + " (x=" + std::to_string(x) + "; y=" + std::to_string(y) +
+                                           ") : " + std::to_string(res.val) +
+                                           "; expected=" + std::to_string(expected.val));
+            }
+        }
+    }
+    const int nCreated = pCounter->GetCreated() - nBefore;
+    check(nCreated >= nMinCreated && nCreated <= nMaxCreated,
+          "number of generated functions: " + std::to_string(nCreated));
+
+    // Repeated assignments
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        x = 1;
+        p.SetExpr("x=x+1");
+        for (int i = 0; i < 3; ++i)
+            p.Eval();
+        check(x == 4, "x=x+1");
+    }
+
+    // The general engine is used if the result is not a real number, but only then
+    {
+        ParserX p(pckALL_COMPLEX);
+        p.SetJit(pCounter);
+        p.DefineVar("x", &x);
+        p.SetExpr("sqrt(x)");
+        for (int i = 0; i < 2; ++i)
+        {
+            x = 4;
+            check(Evaluate(p) == Result{'i', 2}, "sqrt(4)");
+            x = -1;
+            check(p.Eval().GetType() == 'c', "sqrt(-1)");
+        }
+    }
+
+    // A variable is defined again
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        p.SetExpr("x*2+1");
+        x = 1;
+        check(Evaluate(p) == Result{'i', 3}, "x*2+1");
+        float_type x2 = 5;
+        p.ClearVar();
+        p.DefineVar("x", &x2);
+        check(Evaluate(p) == Result{'i', 11}, "x*2+1 after defining x again");
+    }
+
+    // Copies, releasing the compiler and turning it off
+    {
+        x = 2;
+        auto pOther = std::make_shared<JitCounter>(pJit);
+        auto pOriginal = std::make_unique<ParserX>(pBase);
+        pOriginal->SetJit(pOther);
+        pOriginal->SetExpr("x*x+1");
+        check(Evaluate(*pOriginal) == Result{'i', 5}, "original");
+        ParserX pCopy(*pOriginal);
+        check(Evaluate(pCopy) == Result{'i', 5}, "copy");
+        check(pOther->GetAlive() == (nMaxCreated > 0 ? 2 : 0), "a copy has its own function");
+        pOriginal.reset();
+        check(Evaluate(pCopy) == Result{'i', 5}, "copy after deleting the original");
+
+        ParserX pOff(pCopy);
+        const std::weak_ptr<JitCounter> pWeak = pOther;
+        pOther.reset();
+        check(Evaluate(pCopy) == Result{'i', 5}, "parser is the last owner of the compiler");
+        check(!pWeak.expired(), "the parser must own the compiler");
+
+        check(Evaluate(pOff) == Result{'i', 5}, "before SetJit(nullptr)");
+        const int nAlive = pWeak.lock()->GetAlive();
+        pOff.SetJit(nullptr);
+        check(Evaluate(pOff) == Result{'i', 5}, "after SetJit(nullptr)");
+        check(pWeak.lock()->GetAlive() == (nMaxCreated > 0 ? nAlive - 1 : 0), "SetJit(nullptr) releases code");
+    }
+
+    // The code of previous expressions is released
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        x = 0.5;
+        int nMaxAlive = 0;
+        bool bOk = true;
+        for (int i = 0; i < 5000; ++i)
+        {
+            p.SetExpr("x+" + std::to_string(i));
+            bOk &= Evaluate(p) == Result{'f', (float_type)(0.5 + i)};
+            nMaxAlive = std::max(nMaxAlive, pCounter->GetAlive());
+        }
+        check(bOk, "x+i");
+        check(nMaxAlive == (nMaxCreated > 0 ? 1 : 0), "code of previous expressions");
+    }
+    check(pCounter->GetAlive() == 0, "code of deleted parsers");
+
+    // No code without the optimizer
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        p.EnableOptimizer(false);
+        const int nCount = pCounter->GetCreated();
+        p.SetExpr("x+1");
+        check(Evaluate(p) == Result{'f', 1.5}, "x+1 without the optimizer");
+        check(pCounter->GetCreated() == nCount, "code without the optimizer");
+    }
+
+    return iNumErr;
+}
 
 //---------------------------------------------------------------------------
 int ParserTester::TestJit()
@@ -75,6 +298,11 @@ int ParserTester::TestJit()
         check((*pFun)(&result) == 0 && result == 6, "Nan is not valid and leaves the result alone");
     }
 
+    iNumErr += TestJitWith(std::make_shared<JitPlayback>(), 16, 16);
+    iNumErr += TestJitWith(std::make_shared<JitPlayback>(2), 1, 15);
+    iNumErr += TestJitWith(std::make_shared<JitPlayback>(8, true), 0, 0);
+
+    *m_stream << "testing just-in-time compilers, all tests...";
     Assessment(iNumErr);
     return iNumErr;
 }

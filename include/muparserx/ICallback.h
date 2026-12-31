@@ -132,8 +132,8 @@ protected:
 
     /** \brief Allow the fast evaluation of this callback if all arguments are real numbers.
 
-        The function must not have side effects. If it returns Nan the expression is evaluated
-        again using Eval.
+        The function must not have side effects and it must not throw exceptions. If it returns
+        Nan the expression is evaluated again using Eval.
       */
     void SetRealForm(ERealOp eOp, real_fun_type pFun = nullptr) { m_realForm = {eOp, pFun}; }
 
