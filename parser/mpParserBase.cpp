@@ -1010,6 +1010,13 @@ void ParserXBase::CreateRPN() const
 			{
 				stOpt.push(pTok);
 			}
+
+			// A(1,2)=3: the index operator must provide the location of the elements
+			if (pTok->GetCode() == cmOPRT_BIN && pTok->AsIPrecedence()->GetPri() == prASSIGN && m_rpn.GetSize() > 0)
+			{
+				if (OprtIndex *pIndex = dynamic_cast<OprtIndex*>(m_rpn.GetData().back().Get()))
+					pIndex->SetAssignTarget();
+			}
 		}
 		break;
 

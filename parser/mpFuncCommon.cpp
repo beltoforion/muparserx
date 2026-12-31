@@ -76,11 +76,17 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  /** \brief Get an element of a vector or, if there is no vector, one of the arguments. */
-  static const IValue& GetElement(ptr_val_type *stack, int argc, int i)
+  /** \brief Get an element of a vector or, if there is no vector, one of the arguments. 
+      \param buf Used for storing the element of a vector
+  */
+  static const IValue& GetElement(ptr_val_type *stack, int argc, int i, Value &buf)
   {
     if (argc == 1 && stack[0]->IsMatrix())
-      return (stack[0]->GetRows() == 1) ? stack[0]->At(0, i) : stack[0]->At(i, 0);
+    {
+      const matrix_type &m = stack[0]->GetArray();
+      m.Get(i % m.GetRows(), i / m.GetRows(), buf);
+      return buf;
+    }
 
     return *stack[i];
   }
@@ -108,10 +114,11 @@ MUP_NAMESPACE_START
   {
     const int num = GetElementCount(stack, argc);
     int pos = 0;
+    Value buf;
     best = 0;
     for (int i = 0; i < num; ++i)
     {
-      const IValue &elem = GetElement(stack, argc, i);
+      const IValue &elem = GetElement(stack, argc, i, buf);
       if (!elem.IsNonComplexScalar())
       {
         ErrorContext err;
@@ -226,11 +233,12 @@ MUP_NAMESPACE_START
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
     float_type sum(0);
+    Value buf;
     const int num = GetElementCount(stack, a_iArgc);
 
     for (int i=0; i<num; ++i)
     {
-      const IValue &elem = GetElement(stack, a_iArgc, i);
+      const IValue &elem = GetElement(stack, a_iArgc, i, buf);
       switch(elem.GetType())
       {
       case 'f': 
@@ -422,8 +430,9 @@ MUP_NAMESPACE_START
   static int CountTrue(ptr_val_type *stack, int num)
   {
     int count = 0;
+    Value buf;
     for (int i = 0; i < num; ++i)
-      count += GetElement(stack, 1, i).GetBool() ? 1 : 0;
+      count += GetElement(stack, 1, i, buf).GetBool() ? 1 : 0;
 
     return count;
   }

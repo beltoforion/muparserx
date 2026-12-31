@@ -196,23 +196,7 @@ bool IValue::operator==(const IValue &a_Val) const
         case 's': return GetString() == a_Val.GetString();
         case 'b': return GetBool() == a_Val.GetBool();
         case 'v': return false;
-        case 'm': if (GetRows() != a_Val.GetRows() || GetCols() != a_Val.GetCols())
-        {
-            return false;
-        }
-                  else
-                  {
-                      for (int i = 0; i < GetRows(); ++i)
-                      {
-                          for (int j = 0; j < GetCols(); ++j)
-                          {
-                              if (const_cast<IValue*>(this)->At(i, j) != const_cast<IValue&>(a_Val).At(i, j))
-                                  return false;
-                          }
-                      }
-
-                      return true;
-                  }
+        case 'm': return GetArray() == a_Val.GetArray();
         default:
             ErrorContext err;
             err.Errc = ecINTERNAL_ERROR;
@@ -244,23 +228,7 @@ bool IValue::operator!=(const IValue &a_Val) const
         case 'c': return (GetFloat() != a_Val.GetFloat()) || (GetImag() != a_Val.GetImag());
         case 'b': return GetBool() != a_Val.GetBool();
         case 'v': return true;
-        case 'm': if (GetRows() != a_Val.GetRows() || GetCols() != a_Val.GetCols())
-        {
-            return true;
-        }
-                  else
-                  {
-                      for (int i = 0; i < GetRows(); ++i)
-                      {
-                          for (int j = 0; j < GetCols(); ++j)
-                          {
-                              if (const_cast<IValue*>(this)->At(i, j) != const_cast<IValue&>(a_Val).At(i, j))
-                                  return true;
-                          }
-                      }
-
-                      return false;
-                  }
+        case 'm': return !(GetArray() == a_Val.GetArray());
         default:
             ErrorContext err;
             err.Errc = ecINTERNAL_ERROR;

@@ -41,6 +41,7 @@
 #include <cmath>
 #include <complex>
 #include <limits>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -273,50 +274,33 @@ namespace
     }
 
     //-----------------------------------------------------------------------
-    const IValue& GetElement(const IValue &val, int row, int col)
+    /** \brief Returns a matrix consisting of either real or complex numbers. */
+    matrix_type GetNumbers(const IValue &val)
     {
-        if (val.IsMatrix())
-            return val.GetArray().At(row, col);
+        const matrix_type m = val.IsMatrix() ? val.GetArray().Pack() : matrix_type(1, 1, Value(val));
+        if (m.GetType() == 'f' || m.GetType() == 'c')
+            return m;
 
-        return val;
-    }
-
-    //-----------------------------------------------------------------------
-    /** \brief Returns true if there are complex elements. All elements must be numbers. */
-    bool HasComplex(const IValue &val)
-    {
-        bool bComplex = false;
-        for (int c = 0; c < val.GetCols(); ++c)
+        for (int i = 0; ; ++i)
         {
-            for (int r = 0; r < val.GetRows(); ++r)
-            {
-                const IValue &elem = GetElement(val, r, c);
-                if (!elem.IsScalar())
-                    throw ParserError(ErrorContext(ecTYPE_CONFLICT, -1, elem.ToString(), elem.GetType(), 'c', 1));
-
-                bComplex |= elem.IsComplex();
-            }
+            const Value elem = m.At(i % m.GetRows(), i / m.GetRows());
+            if (!elem.IsScalar())
+                throw ParserError(ErrorContext(ecTYPE_CONFLICT, -1, elem.ToString(), elem.GetType(), 'c', 1));
         }
-
-        return bComplex;
     }
-
-    //-----------------------------------------------------------------------
-    void Assign(float_type &v, const IValue &val) { v = val.GetFloat(); }
-    void Assign(cmplx_type &v, const IValue &val) { v = val.GetComplex(); }
 
     //-----------------------------------------------------------------------
     template<typename T>
-    DenseMatrix<T> ToDense(const IValue &val)
+    DenseMatrix<T> ToDense(const matrix_type &m)
     {
-        DenseMatrix<T> m(val.GetRows(), val.GetCols());
-        for (int c = 0; c < m.GetCols(); ++c)
-        {
-            for (int r = 0; r < m.GetRows(); ++r)
-                Assign(m.At(r, c), GetElement(val, r, c));
-        }
+        DenseMatrix<T> out(m.GetRows(), m.GetCols());
+        const std::size_t num = static_cast<std::size_t>(m.GetRows()) * m.GetCols();
+        if (const float_type *pReal = m.GetData<float_type>())
+            std::copy(pReal, pReal + num, out.Data());
+        else if constexpr (std::is_same_v<T, cmplx_type>)
+            std::copy(m.GetData<cmplx_type>(), m.GetData<cmplx_type>() + num, out.Data());
 
-        return m;
+        return out;
     }
 
     //-----------------------------------------------------------------------
@@ -333,19 +317,16 @@ namespace
             throw ParserError(ErrorContext(ecSINGULAR_MATRIX));
         }
 
-        matrix_type out(X.GetRows(), X.GetCols());
-        for (int r = 0; r < X.GetRows(); ++r)
-        {
-            for (int c = 0; c < X.GetCols(); ++c)
-                out.At(r, c) = X.At(r, c) + T(0); // turns -0 into 0
-        }
+        std::vector<T> data(X.Data(), X.Data() + static_cast<std::size_t>(X.GetRows()) * X.GetCols());
+        for (T &v : data)
+            v += T(0); // turns -0 into 0
 
-        return out;
+        return matrix_type(X.GetRows(), X.GetCols(), std::move(data));
     }
 
     //-----------------------------------------------------------------------
     template<typename T>
-    matrix_type Inverse(const ILinAlg &linalg, const IValue &A)
+    matrix_type Inverse(const ILinAlg &linalg, const matrix_type &A)
     {
         DenseMatrix<T> identity(A.GetRows(), A.GetRows());
         for (int i = 0; i < A.GetRows(); ++i)
@@ -400,31 +381,33 @@ cmplx_type LinAlg::Det(const DenseMatrix<cmplx_type> &A) const
 /** \brief Solve A*X = B. */
 matrix_type LinSolve(const ILinAlg &linalg, const IValue &A, const IValue &B)
 {
-    const bool bComplexA = HasComplex(A), bComplexB = HasComplex(B);
-    if (A.GetRows() != B.GetRows())
+    const matrix_type a = GetNumbers(A), b = GetNumbers(B);
+    if (a.GetRows() != b.GetRows())
         throw MatrixError("Matrix dimension mismatch");
 
-    if (bComplexA || bComplexB)
-        return Solve(linalg, ToDense<cmplx_type>(A), ToDense<cmplx_type>(B));
+    if (a.GetType() == 'c' || b.GetType() == 'c')
+        return Solve(linalg, ToDense<cmplx_type>(a), ToDense<cmplx_type>(b));
 
-    return Solve(linalg, ToDense<float_type>(A), ToDense<float_type>(B));
+    return Solve(linalg, ToDense<float_type>(a), ToDense<float_type>(b));
 }
 
 //-----------------------------------------------------------------------
 matrix_type LinInverse(const ILinAlg &linalg, const IValue &A)
 {
     CheckSquare(A);
-    return HasComplex(A) ? Inverse<cmplx_type>(linalg, A) : Inverse<float_type>(linalg, A);
+    const matrix_type a = GetNumbers(A);
+    return (a.GetType() == 'c') ? Inverse<cmplx_type>(linalg, a) : Inverse<float_type>(linalg, a);
 }
 
 //-----------------------------------------------------------------------
 Value LinDet(const ILinAlg &linalg, const IValue &A)
 {
     CheckSquare(A);
-    if (HasComplex(A))
-        return Value(linalg.Det(ToDense<cmplx_type>(A)));
+    const matrix_type a = GetNumbers(A);
+    if (a.GetType() == 'c')
+        return Value(linalg.Det(ToDense<cmplx_type>(a)));
 
-    return Value(linalg.Det(ToDense<float_type>(A)));
+    return Value(linalg.Det(ToDense<float_type>(a)));
 }
 
 MUP_NAMESPACE_END

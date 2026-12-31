@@ -1,481 +1,169 @@
+/** \file
+    \brief Definition of functions for complex valued operations.
+
+    <pre>
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+    |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+    |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+          \/                     \/           \/     \/           \_/
+
+    muParserX - A C++ math parser library with array and string support
+    Copyright (C) 2023, Ingo Berg
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+    INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+    NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+    WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+    </pre>
+    */
 #ifndef MU_MATRIX_H
 #define MU_MATRIX_H
 
-/*
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
-  |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
-									   Copyright (C) 2023, Ingo Berg
-									   All rights reserved.
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions are met:
-
-   * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
-
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-  POSSIBILITY OF SUCH DAMAGE.
-*/
-
-#include <algorithm>
-#include <cassert>
-#include <stdexcept>
-#include <sstream>
-#include <iostream>
+//--- Standard includes ----------------------------------------------------
+#include <cstddef>
+#include <utility>
+#include <variant>
 #include <vector>
-#include <climits>
+
+//--- Parser framework -----------------------------------------------------
+#include "mpFwdDecl.h"
+#include "mpTypes.h"
 #include "mpMatrixError.h"
+
 
 MUP_NAMESPACE_START
 
 //-----------------------------------------------------------------------------------------------
-template<class T>
+/** \brief The matrix type of the parser.
+
+  The elements are stored column by column. Matrices of real numbers, complex numbers or boolean 
+  values are packed, they contain nothing but the plain numbers. Everything else, that is all
+  matrices with strings, uses a Value object for each element.
+
+  The storage adapts to its content: A complex number turns a matrix of real numbers into a 
+  complex matrix, boolean values become 0 or 1 if they are combined with numbers.
+*/
 class Matrix
 {
-	template<class T2>
-	friend Matrix operator+(const Matrix& lhs, const Matrix& rhs);
-
-	template<class T2>
-	friend Matrix operator-(const Matrix& lhs, const Matrix& rhs);
-
 public:
 
-	//---------------------------------------------------------------------------------------------
-	enum EMatrixStorageScheme
-	{
-		mssROWS_FIRST,
-		mssCOLS_FIRST
-	};
+	Matrix();
+	Matrix(int rows, int cols);
+	Matrix(int rows, const Value &value);
+	Matrix(int rows, int cols, const Value &value);
+	explicit Matrix(const std::vector<Value> &column);
 
-	//---------------------------------------------------------------------------------------------
-	Matrix()
-		:m_nRows(1)
-		, m_nCols(1)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(1)
-	{}
+	/** \param data The elements column by column, either float_type or cmplx_type */
+	Matrix(int rows, int cols, std::vector<float_type> data);
+	Matrix(int rows, int cols, std::vector<cmplx_type> data);
 
-	//---------------------------------------------------------------------------------------------
-	Matrix(int nRows, const T &value = T())
-		:m_nRows(nRows)
-		, m_nCols(1)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(CheckedSize(nRows, 1), value)
-	{}
+	Matrix(const Matrix &ref);
+	Matrix(Matrix &&ref) noexcept;
+	Matrix& operator=(const Matrix &ref);
+	Matrix& operator=(Matrix &&ref) noexcept;
+	~Matrix();
 
-	//---------------------------------------------------------------------------------------------
-	/* \brief Constructs a Matrix object representing a scalar value
+	int GetRows() const { return m_nRows; }
+	int GetCols() const { return m_nCols; }
+	int GetDim() const;
+
+	/** \brief Returns the kind of storage: 'f' real, 'c' complex, 'b' boolean or 'm' mixed */
+	char_type GetType() const;
+
+	/** \brief Direct access to packed numbers. 
+	    \return The elements column by column or null if the matrix does not store elements of type T.
+	    \tparam T float_type or cmplx_type
 	*/
-	Matrix(const T &v)
-		:m_nRows(1)
-		, m_nCols(1)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(1, v)
-	{}
-
-	//---------------------------------------------------------------------------------------------
-	/* \brief Constructs a Matrix object representing a vector
-	*/
-	Matrix(const std::vector<T> &v)
-		:m_nRows(v.size())
-		, m_nCols(1)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(v)
-	{}
-
-	//---------------------------------------------------------------------------------------------
-	/* Constructs a Matrix object representing a vector
-	*/
-	template<size_t TSize>
-	Matrix(T(&v)[TSize])
-		:m_nRows(TSize)
-		, m_nCols(1)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(v, v + TSize)
-	{}
-
-	//---------------------------------------------------------------------------------------------
-	template<size_t TRows, size_t TCols>
-	Matrix(T(&v)[TRows][TCols])
-		:m_nRows(TRows)
-		, m_nCols(TCols)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(TRows*TCols, 0)
-	{
-		for (int m = 0; m < TRows; ++m)
-		{
-			for (int n = 0; n < TCols; ++n)
-			{
-				At(m, n) = v[m][n];
-			}
-		}
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix(int nRows, int nCols, const T &value = T())
-		:m_nRows(nRows)
-		, m_nCols(nCols)
-		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(CheckedSize(nRows, nCols), value)
-	{}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix(const Matrix &ref)
-	{
-		Assign(ref);
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix& operator=(const Matrix &ref)
-	{
-		if (this != &ref)
-			Assign(ref);
-
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix& operator=(const T &v)
-	{
-		m_nCols = 1;
-		m_nRows = 1;
-		m_eStorageScheme = mssROWS_FIRST;
-		m_vData.assign(1, v);
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix& operator+=(const Matrix &lhs)
-	{
-		if (m_nRows != lhs.m_nRows || m_nCols != lhs.m_nCols)
-			throw MatrixError("Matrix dimension mismatch");
-
-		for (int i = 0; i < m_nRows; ++i)
-		{
-			for (int j = 0; j < m_nCols; ++j)
-			{
-				At(i, j) += lhs.At(i, j);
-			}
-		}
-
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix& operator-=(const Matrix &lhs)
-	{
-		if (m_nRows != lhs.m_nRows || m_nCols != lhs.m_nCols)
-			throw MatrixError("Matrix dimension mismatch");
-
-		for (int i = 0; i < m_nRows; ++i)
-		{
-			for (int j = 0; j < m_nCols; ++j)
-			{
-				At(i, j) -= lhs.At(i, j);
-			}
-		}
-
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix& operator*=(const T &rhs)
-	{
-		// Matrix x Matrix multiplication
-		for (int m = 0; m < m_nRows; ++m)
-		{
-			for (int n = 0; n < m_nCols; ++n)
-			{
-				At(m, n) *= rhs;
-			}
-		}
-
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix& operator*=(const Matrix &rhs)
-	{
-		// Matrix x Matrix multiplication
-		if (rhs.GetRows() == 0)
-		{
-			T v = rhs.At(0, 0);
-			for (int m = 0; m < m_nRows; ++m)
-			{
-				for (int n = 0; n < m_nCols; ++n)
-				{
-					At(m, n) *= v;
-				}
-			}
-		}
-		else if (GetRows() == 0)
-		{
-			T v = At(0, 0);
-			Assign(rhs);
-			for (int m = 0; m < m_nRows; ++m)
-			{
-				for (int n = 0; n < m_nCols; ++n)
-				{
-					At(m, n) *= v;
-				}
-			}
-		}
-		else if (m_nCols == rhs.m_nRows)
-		{
-			Matrix<T> out(m_nRows, rhs.m_nCols);
-
-			// For each cell in the output matrix
-			for (int m = 0; m < m_nRows; ++m)
-			{
-				for (int n = 0; n < rhs.m_nCols; ++n)
-				{
-					T buf = 0.0;
-					for (int i = 0; i < m_nCols; ++i)
-					{
-						buf += At(m, i) * rhs.At(i, n);
-					}
-					out.At(m, n) = buf;
-				} // for all rows
-			} // for all columns
-
-			Assign(out);
-		}
-		else
-			throw MatrixError("Matrix dimensions don't allow multiplication");
-
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	void AsciiDump(const char *szTitle) const
-	{
-		using namespace std;
-
-		cout << szTitle << "\n";
-		cout << "------------------\n";
-		cout << "Cols: " << GetCols() << "\n";
-		cout << "Rows: " << GetRows() << "\n";
-		cout << "Dim:  " << GetDim() << "\n";
-
-		for (int i = 0; i < m_nRows; ++i)
-		{
-			for (int j = 0; j < m_nCols; ++j)
-			{
-				cout << At(i, j) << "  ";
-			}
-			cout << "\n";
-		}
-
-		cout << "\n\n";
-	}
-
-	//---------------------------------------------------------------------------------------------
-	std::string ToString() const
-	{
-		std::stringstream ss;
-		for (int i = 0; i < m_nRows; ++i)
-		{
-			for (int j = 0; j < m_nCols; ++j)
-			{
-				ss << At(i, j) << "  ";
-			}
-			ss << "\n";
-		}
-
-		return ss.str();
-	}
-
-	//---------------------------------------------------------------------------------------------
-	~Matrix()
-	{
-		m_vData.clear();
-	}
-
-	//---------------------------------------------------------------------------------------------
-	int GetRows() const
-	{
-		return m_nRows;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	int GetCols() const
-	{
-		return m_nCols;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	int GetDim() const
-	{
-		if (m_nCols == 1)
-		{
-			return (m_nRows == 1) ? 0 : 1;
-		}
-		else
-			return 2;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	T& At(int nRow, int nCol = 0)
-	{
-		int i;
-		if (m_eStorageScheme == mssROWS_FIRST)
-		{
-			i = nRow * m_nCols + nCol;
-		}
-		else
-		{
-			i = nCol * m_nRows + nRow;
-		}
-
-		assert(i < (int)m_vData.size());
-		return m_vData[i];
-	}
-
-	//---------------------------------------------------------------------------------------------
-	const T& At(int nRow, int nCol = 0) const
-	{
-		int i;
-		if (m_eStorageScheme == mssROWS_FIRST)
-		{
-			i = nRow * m_nCols + nCol;
-		}
-		else
-		{
-			i = nCol * m_nRows + nRow;
-		}
-
-		assert(i < (int)m_vData.size());
-		return m_vData[i];
-	}
-
-	//---------------------------------------------------------------------------------------------
+	template<typename T>
 	const T* GetData() const
 	{
-		assert(m_vData.size());
-		return &m_vData[0];
+		const std::vector<T> *pData = std::get_if<std::vector<T>>(&m_data);
+		return pData ? pData->data() : nullptr;
 	}
 
-	//---------------------------------------------------------------------------------------------
-	void SetStorageScheme(EMatrixStorageScheme eScheme)
+	template<typename T>
+	T* GetData()
 	{
-		m_eStorageScheme = eScheme;
+		return const_cast<T*>(std::as_const(*this).template GetData<T>());
 	}
 
-	//---------------------------------------------------------------------------------------------
-	EMatrixStorageScheme GetStorageScheme() const
-	{
-		return m_eStorageScheme;
-	}
+	const Value At(int row, int col = 0) const;
+	void Get(int row, int col, IValue &out) const;
+	void Set(int row, int col, const IValue &val);
+	Value& Cell(int row, int col = 0);
+	void Replace(const Matrix &ref);
 
-	//---------------------------------------------------------------------------------------------
-	/** \brief Raise a square matrix to the power of a non negative integer. */
-	Matrix<T>& Pow(unsigned long long exponent)
-	{
-		if (m_nRows != m_nCols)
-			throw MatrixError("Square matrix expected");
+	Matrix Pack() const;
+	Matrix Select(const std::vector<int> &pos, int rows, int cols) const;
+	void SetElements(const std::vector<int> &pos, const IValue &val);
 
-		Matrix<T> base(*this);
-		Matrix<T> out(m_nRows, m_nCols, T(0.0));
-		for (int i = 0; i < m_nRows; ++i)
-			out.At(i, i) = T(1.0);
+	bool operator==(const Matrix &rhs) const;
+	Matrix& operator+=(const Matrix &rhs);
+	Matrix& operator-=(const Matrix &rhs);
+	Matrix& operator*=(const Matrix &rhs);
+	Matrix& operator*=(const IValue &scalar);
 
-		// Exponentiation by squaring
-		while (exponent > 0)
-		{
-			if (exponent & 1)
-				out *= base;
-
-			exponent >>= 1;
-			if (exponent > 0)
-				base *= base;
-		}
-
-		return *this = out;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	Matrix<T>& Transpose()
-	{
-		if (GetDim() == 0)
-			return *this;
-
-		m_eStorageScheme = (m_eStorageScheme == mssROWS_FIRST) ? mssCOLS_FIRST : mssROWS_FIRST;
-		std::swap(m_nRows, m_nCols);
-
-		return *this;
-	}
-
-	//---------------------------------------------------------------------------------------------
-	void Fill(const T &v)
-	{
-		m_vData.assign(m_vData.size(), v);
-	}
+	Matrix& Pow(unsigned long long exponent);
+	Matrix& Transpose();
+	Matrix& Conjugate();
 
 private:
-	static std::size_t CheckedSize(int nRows, int nCols)
-	{
-		if (nRows < 0 || nCols < 0 || (nCols > 0 && nRows > INT_MAX / nCols))
-			throw MatrixError("Invalid matrix dimensions");
 
-		return static_cast<std::size_t>(nRows) * static_cast<std::size_t>(nCols);
-	}
+	/** \brief The order is significant: each type can store the elements of the previous ones. */
+	enum EStorage { stBOOL, stREAL, stCMPLX, stMIXED };
+	typedef std::variant<std::vector<bool>, std::vector<float_type>, std::vector<cmplx_type>, std::vector<Value>> data_type;
+
+	static std::size_t CheckedSize(int rows, int cols);
+	static EStorage StorageFor(const IValue &val);
+
+	EStorage GetStorage() const { return static_cast<EStorage>(m_data.index()); }
+	std::size_t ToIndex(int row, int col) const;
+	void Widen(EStorage storage);
+	void Narrow();
+	void Store(std::size_t idx, const IValue &val);
+
+	template<typename TOp>
+	void Combine(const Matrix &rhs, TOp op);
 
 	int m_nRows;
 	int m_nCols;
-	EMatrixStorageScheme m_eStorageScheme;
-	std::vector<T> m_vData;
-
-	//---------------------------------------------------------------------------------------------
-	void Assign(const Matrix &ref)
-	{
-		m_nCols = ref.m_nCols;
-		m_nRows = ref.m_nRows;
-		m_eStorageScheme = ref.m_eStorageScheme;
-		m_vData = ref.m_vData;
-	}
+	data_type m_data;
 };
 
 //---------------------------------------------------------------------------------------------
-template<class T>
-Matrix<T> operator*(const Matrix<T>& lhs, const T& rhs)
+inline Matrix operator*(const Matrix &lhs, const Matrix &rhs)
 {
-	return Matrix<T>(lhs) *= rhs;
+	return Matrix(lhs) *= rhs;
 }
 
 //---------------------------------------------------------------------------------------------
-template<class T>
-Matrix<T> operator*(const Matrix<T>& lhs, const Matrix<T>& rhs)
+inline Matrix operator+(const Matrix &lhs, const Matrix &rhs)
 {
-	return Matrix<T>(lhs) *= rhs;
+	return Matrix(lhs) += rhs;
 }
 
 //---------------------------------------------------------------------------------------------
-template<class T>
-Matrix<T> operator+(const Matrix<T>& lhs, const Matrix<T>& rhs)
+inline Matrix operator-(const Matrix &lhs, const Matrix &rhs)
 {
-	return Matrix<T>(lhs) += rhs;
-}
-
-//---------------------------------------------------------------------------------------------
-template<class T>
-Matrix<T> operator-(const Matrix<T>& lhs, const Matrix<T>& rhs)
-{
-	return Matrix<T>(lhs) -= rhs;
+	return Matrix(lhs) -= rhs;
 }
 
 MUP_NAMESPACE_END

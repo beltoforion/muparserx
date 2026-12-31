@@ -78,6 +78,7 @@ MUP_NAMESPACE_START
  
     virtual IValue& At(int nRow, int nCol = 0) override;
     virtual IValue& At(const IValue &row, const IValue &col) override;
+    void SetElements(const std::vector<int> &pos, const IValue &val);
 
     virtual IValue& operator=(int_type a_iVal) override;
     virtual IValue& operator=(float_type a_fVal) override;

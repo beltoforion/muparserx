@@ -60,8 +60,41 @@ MUP_NAMESPACE_START
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 
+    /** \brief Must be called if something is assigned to the selected elements */
+    void SetAssignTarget() { m_bAssignTarget = true; }
+
   private:
     std::vector<bool> m_whole;
+    bool m_bAssignTarget;
+  }; 
+
+  //-----------------------------------------------------------------------------------------------
+  /** \brief The left hand side of an assignment such as "A(1,2)=3" or "v(v>2)=0".
+
+    A copy of the selected elements knowing where to find the original.
+  */
+  class IndexedValue : public Value
+  {
+  public:
+    using Value::operator=;
+
+    /** \param source The variable containing the elements
+        \param pos The positions of the elements, zero based and counted column by column
+        \param linear true if there was just a single index
+        \param val Current value of the elements
+    */
+    IndexedValue(Value *source, const std::vector<int> &pos, bool linear, const Value &val);
+    virtual bool IsVariable() const override;
+    virtual IToken* Clone() const override;
+
+    void Store(const IValue &val);
+
+  private:
+    Value *m_pSource;
+    int m_rows;  ///< Size of the source when the index was evaluated
+    int m_cols;
+    std::vector<int> m_pos;
+    bool m_linear;
   }; 
 
   //-----------------------------------------------------------------------------------------------

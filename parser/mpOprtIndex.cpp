@@ -42,21 +42,13 @@ MUP_NAMESPACE_START
     OprtIndex::OprtIndex(const std::vector<bool> &whole)
         :ICallback(cmIC, _T("Index operator"), -1)
         ,m_whole(whole)
+        ,m_bAssignTarget(false)
     {}
 
     //-----------------------------------------------------------------------------------------------
     /** \brief Convert a one based index into a zero based matrix position. */
     static int ToMatrixPos(const IValue &idx, int size)
     {
-        // The result of a condition applied to a single value: x(x>1)
-        if (idx.GetType() == 'b' && size == 1)
-        {
-            if (!idx.GetBool())
-                throw ParserError(ErrorContext(ecEMPTY_MATRIX));
-
-            return 0;
-        }
-
         if (!idx.IsInteger())
         {
             ErrorContext errc(ecTYPE_CONFLICT_IDX);
@@ -81,7 +73,7 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------------------------------------------
-    /** \brief Get the zero based positions selected by an index. 
+    /** \brief Get the zero based positions selected by an index. There may be none if it is a condition.
         \param idx A scalar or a matrix
         \param whole If true all positions are selected, idx is ignored
         \param size Number of positions available
@@ -111,9 +103,12 @@ MUP_NAMESPACE_START
                         pos.push_back(col * m.GetRows() + row);
                 }
             }
-
-            if (pos.empty())
-                throw ParserError(ErrorContext(ecEMPTY_MATRIX));
+        }
+        else if (idx.GetType() == 'b' && size == 1)
+        {
+            // The result of a condition applied to a single value: x(x>1)
+            if (idx.GetBool())
+                pos.push_back(0);
         }
         else
             pos.push_back(ToMatrixPos(idx, size));
@@ -141,63 +136,43 @@ MUP_NAMESPACE_START
             const int cols = stack[0]->GetCols();
             const IValue &idx1 = *stack[1];
 
-            bool bElement = !m_whole[0] && !idx1.IsMatrix();
-            if (argc == 3)
-                bElement = bElement && !m_whole[1] && !stack[2]->IsMatrix();
-
-            if (bElement)
+            // Shortcut for reading a single element
+            const bool bScalarIdx = idx1.IsScalar() && !m_whole[0] && (argc == 2 || (stack[2]->IsScalar() && !m_whole[1]));
+            if (bScalarIdx && !m_bAssignTarget && stack[0]->IsMatrix())
             {
-                int row, col;
-                if (argc == 3)
-                {
-                    row = ToMatrixPos(idx1, rows);
-                    col = ToMatrixPos(*stack[2], cols);
-                }
-                else
-                {
-                    int pos = ToMatrixPos(idx1, rows * cols);
-                    row = pos % rows;
-                    col = pos / rows;
-                }
-
-                // If the index operator is applied to a variable the return value is also a variable
-                // pointing to a specific cell in the matrix. If the operator is applied to a value
-                // the return value is also a value.
-                if (stack[0]->IsVariable())
-                {
-                    Variable *pCell = new Variable(&stack[0]->At(row, col));
-                    pCell->AddFlags(IToken::flMATRIX_CELL);
-                    stack[0].Reset(pCell);
-                }
-                else
-                    Return(stack, 0, stack[0]->At(row, col));
-
+                const int pos = ToMatrixPos(idx1, (argc == 3) ? rows : rows * cols);
+                const int row = (argc == 3) ? pos : pos % rows;
+                const int col = (argc == 3) ? ToMatrixPos(*stack[2], cols) : pos / rows;
+                const Value elem = stack[0]->GetArray().At(row, col);
+                Return(stack, 0, elem);
                 return;
             }
 
-            // More than one element: the return value is a copy
-            matrix_type m;
+            // Dimension of the result and the positions of its elements
+            int outRows = 1, outCols = 1;
+            std::vector<int> vPos;
+
+            const std::vector<int> vIdx1 = GetPositions(idx1, m_whole[0], (argc == 3) ? rows : rows * cols);
             if (argc == 3)
             {
-                const std::vector<int> vRow = GetPositions(idx1, m_whole[0], rows);
-                const std::vector<int> vCol = GetPositions(*stack[2], m_whole[1], cols);
-
-                m = matrix_type((int)vRow.size(), (int)vCol.size());
-                for (int i = 0; i < m.GetRows(); ++i)
+                const std::vector<int> vIdx2 = GetPositions(*stack[2], m_whole[1], cols);
+                outRows = (int)vIdx1.size();
+                outCols = (int)vIdx2.size();
+                for (int col : vIdx2)
                 {
-                    for (int j = 0; j < m.GetCols(); ++j)
-                        m.At(i, j) = stack[0]->At(vRow[i], vCol[j]);
+                    for (int row : vIdx1)
+                        vPos.push_back(col * rows + row);
                 }
             }
             else
             {
-                const std::vector<int> vPos = GetPositions(idx1, m_whole[0], rows * cols);
-                const int num = (int)vPos.size();
+                vPos = vIdx1;
 
                 // v(:) is a column. Elements of a vector have the orientation of this vector, 
                 // in all other cases the result has the shape of the index.
-                int outRows = num, outCols = 1;
-                if (!m_whole[0])
+                const int num = (int)vPos.size();
+                outRows = num;
+                if (!m_whole[0] && num > 0)
                 {
                     const bool bMask = IsMask(idx1);
                     bool bVectorIdx = bMask || idx1.GetRows() == 1 || idx1.GetCols() == 1;
@@ -212,13 +187,31 @@ MUP_NAMESPACE_START
                         outCols = num / outRows;
                     }
                 }
-
-                m = matrix_type(outRows, outCols);
-                for (int i = 0; i < num; ++i)
-                    m.At(i % outRows, i / outRows) = stack[0]->At(vPos[i] % rows, vPos[i] / rows);
             }
 
-            Return(stack, 0, m);
+            const bool bAssign = m_bAssignTarget && stack[0]->IsVariable();
+            if (vPos.empty() && !bAssign)
+                throw ParserError(ErrorContext(ecEMPTY_MATRIX));
+
+            // The return value is a copy
+            Value val(_T('v'));
+            if (vPos.size() == 1)
+                val = stack[0]->IsMatrix() ? Value(stack[0]->GetArray().At(vPos[0] % rows, vPos[0] / rows)) : Value(*stack[0]);
+            else if (stack[0]->IsMatrix() && !vPos.empty())
+                val = Value(stack[0]->GetArray().Select(vPos, outRows, outCols));
+            else if (!vPos.empty())
+                val = Value(matrix_type(outRows, outCols, Value(*stack[0])));
+
+            if (bAssign)
+            {
+                IValue *pSource = stack[0].Get();
+                while (Variable *pVar = dynamic_cast<Variable*>(pSource))
+                    pSource = pVar->GetPtr();
+
+                stack[0].Reset(new IndexedValue(pSource->AsValue(), vPos, argc == 2, val));
+            }
+            else
+                Return(stack, 0, val);
         }
         catch(ParserError &exc)
         {
@@ -242,6 +235,56 @@ MUP_NAMESPACE_START
     IToken* OprtIndex::Clone() const
     {
         return new OprtIndex(*this); 
+    }
+
+    //-----------------------------------------------------------------------------------------------
+    //
+    //  class  IndexedValue
+    //
+    //-----------------------------------------------------------------------------------------------
+
+    IndexedValue::IndexedValue(Value *source, const std::vector<int> &pos, bool linear, const Value &val)
+        :Value(val)
+        ,m_pSource(source)
+        ,m_rows(source->GetRows())
+        ,m_cols(source->GetCols())
+        ,m_pos(pos)
+        ,m_linear(linear)
+    {}
+
+    //-----------------------------------------------------------------------------------------------
+    /** \brief Returns true, objects of this class must not be overwritten by return values. */
+    bool IndexedValue::IsVariable() const
+    {
+        return true;
+    }
+
+    //-----------------------------------------------------------------------------------------------
+    IToken* IndexedValue::Clone() const
+    {
+        return new IndexedValue(*this);
+    }
+
+    //-----------------------------------------------------------------------------------------------
+    /** \brief Assign new values to the selected elements of the variable. 
+        \param val Either a single value for all elements or a matrix having the same shape
+    */
+    void IndexedValue::Store(const IValue &val)
+    {
+        // The variable may have been changed since the index was evaluated: A(3)=(A=1)
+        bool bValid = m_pSource->GetRows() == m_rows && m_pSource->GetCols() == m_cols;
+        if (bValid && val.IsMatrix())
+        {
+            // The orientation of vectors does not matter
+            const int num = (int)m_pos.size(), rows = val.GetRows(), cols = val.GetCols();
+            const bool bVectors = (rows == 1 || cols == 1) && (GetRows() == 1 || GetCols() == 1);
+            bValid = rows * cols == num && num > 1 && (m_linear || bVectors || (rows == GetRows() && cols == GetCols()));
+        }
+
+        if (!bValid)
+            throw MatrixError("Matrix dimension mismatch");
+
+        m_pSource->SetElements(m_pos, val);
     }
 
     //-----------------------------------------------------------------------------------------------

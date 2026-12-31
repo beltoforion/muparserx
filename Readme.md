@@ -25,6 +25,8 @@ Changes:
     - New functions `inv(A)` and `det(A)`
     - New logical operator `~x` (not). `~=` is the same as `!=`. The operators `&` and `|` combine boolean values too, integers are still combined bitwise.
     - Conditions select elements of a matrix: `v(v>2)`
+    - Values can be assigned to several elements at once: `A(1,:)=[7 8]`, `v(v>2)=0`
+    - Boolean values become 0 or 1 if they are combined with numbers in a matrix: `[true 5]` is `[1 5]`
     - New functions `any(v)` and `all(v)`. `sum(v>2)` counts the elements matching a condition.
     - Comparison operators and math functions with a single argument work on each element of a matrix
   - Multiple return values: `[r,c] = size(A)`, `[w,k] = max(v)`, `[w,k] = min(v)`, `[s,k] = sort(v)`, `[g,u,v] = gcd(a,b)`, `[theta,r] = cart2pol(x,y)`, `[x,y] = pol2cart(theta,r)`
@@ -51,9 +53,11 @@ Bugfixes:
 | `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |
 | `A'` | `A.'` | Only for complex values: `A'` yields the complex conjugate now. This does not raise an error! |
 | `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
+| `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
 
   - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, cart2pol and pol2cart.
   - Results with a single element are always scalars.
+  - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetArray().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
   - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.
 
 Callbacks need the new signature:

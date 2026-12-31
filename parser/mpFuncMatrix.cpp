@@ -201,7 +201,7 @@ void FunMatrixEye::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 
     for (int i = 0; i < std::min(m, n); ++i)
     {
-        eye.At(i, i) = 1.0;
+        eye.Set(i, i, Value(1.0));
     }
 
     Return(stack, 0, eye);
@@ -255,10 +255,7 @@ void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int nret)
         return;
     }
 
-    matrix_type sz(1, 2, 0.0);
-    sz.At(0, 0) = rows;
-    sz.At(0, 1) = cols;
-    Return(stack, 0, sz);
+    Return(stack, 0, matrix_type(1, 2, std::vector<float_type>{ rows, cols }));
 }
 
 //-----------------------------------------------------------------------
@@ -294,7 +291,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
     std::vector<std::pair<float_type, int>> elems;
     for (int i = 0; i < rows * cols; ++i)
     {
-        const IValue &elem = (rows == 1) ? stack[0]->At(0, i) : stack[0]->At(i, 0);
+        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetArray().At(i % rows, i / rows);
         if (!elem.IsNonComplexScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 
@@ -307,16 +304,16 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
         return a.first < b.first || (std::isnan(b.first) && !std::isnan(a.first)); 
     });
 
-    matrix_type sorted(rows, cols), pos(rows, cols);
-    for (int i = 0; i < rows * cols; ++i)
+    std::vector<float_type> sorted, pos;
+    for (const auto &elem : elems)
     {
-        sorted.At(i % rows, i / rows) = elems[i].first;
-        pos.At(i % rows, i / rows) = (float_type)elems[i].second;
+        sorted.push_back(elem.first);
+        pos.push_back((float_type)elem.second);
     }
 
-    Return(stack, 0, sorted);
+    Return(stack, 0, matrix_type(rows, cols, std::move(sorted)));
     if (nret > 1)
-        Return(stack, 1, pos);
+        Return(stack, 1, matrix_type(rows, cols, std::move(pos)));
 }
 
 //-----------------------------------------------------------------------

@@ -34,9 +34,33 @@
 </pre>
 */
 #include "mpOprtBinAssign.h"
+#include "mpOprtIndex.h"
 
 
 MUP_NAMESPACE_START
+
+  //---------------------------------------------------------------------
+  /** \brief Make sure the left hand side of an assignment is a variable or a part of one. */
+  static void CheckTarget(const IValue &target, const string_type &ident)
+  {
+    if (!target.IsVariable())
+    {
+      ErrorContext err;
+      err.Arg   = 1;
+      err.Ident = ident;
+      err.Errc  = ecASSIGNEMENT_TO_VALUE;
+      throw ParserError(err);
+    }
+  }
+
+  //---------------------------------------------------------------------
+  static void AssignTo(IValue &target, const IValue &val)
+  {
+    if (IndexedValue *pIndexed = dynamic_cast<IndexedValue*>(&target))
+      pIndexed->Store(val);
+    else
+      target = val;
+  }
 
   //---------------------------------------------------------------------
   //
@@ -63,24 +87,10 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
   void OprtAssign::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
+    CheckTarget(*stack[0], GetIdent());
 
-    // assigment to non variable type
-    if (!pVar)
-    {
-      ErrorContext err;
-      err.Arg   = 1;
-      err.Ident = _T("=");
-      err.Errc  = ecASSIGNEMENT_TO_VALUE;
-      throw ParserError(err);
-    }
-
-    // A matrix can not be an element of another matrix
-    if (pVar->IsFlagSet(IToken::flMATRIX_CELL) && stack[1]->IsMatrix())
-      throw MatrixError("Matrix dimension mismatch");
-
-    *pVar = *stack[1]; //pVar->SetFloat(stack[1]->GetFloat());
-    Return(stack, 0, *pVar); 
+    AssignTo(*stack[0], *stack[1]);
+    Return(stack, 0, *stack[1]); 
   }
 
   //---------------------------------------------------------------------
@@ -136,21 +146,12 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
   void OprtAssignAdd::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)   
   {
-    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
+    CheckTarget(*stack[0], GetIdent());
 
-    // assigment to non variable type
-    if (!pVar)
-    {
-      ErrorContext err;
-      err.Arg   = 1;
-      err.Ident = _T("+=");
-      err.Errc  = ecASSIGNEMENT_TO_VALUE;
-      throw ParserError(err);
-    }
-
-    *pVar = cmplx_type(stack[0]->GetFloat() + stack[1]->GetFloat(),
-                       stack[0]->GetImag() + stack[1]->GetImag());
-    Return(stack, 0, *pVar);
+    const Value val(cmplx_type(stack[0]->GetFloat() + stack[1]->GetFloat(),
+                       stack[0]->GetImag() + stack[1]->GetImag()));
+    AssignTo(*stack[0], val);
+    Return(stack, 0, val);
   }
 
   //---------------------------------------------------------------------
@@ -178,19 +179,12 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
   void OprtAssignSub::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)   
   {
-    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
-    if (!pVar)
-    {
-      ErrorContext err;
-      err.Arg   = 1;
-      err.Ident = _T("-=");
-      err.Errc  = ecASSIGNEMENT_TO_VALUE;
-      throw ParserError(err);
-    }
+    CheckTarget(*stack[0], GetIdent());
 
-    *pVar = cmplx_type(stack[0]->GetFloat() - stack[1]->GetFloat(),
-                       stack[0]->GetImag() - stack[1]->GetImag());
-    Return(stack, 0, *pVar); 
+    const Value val(cmplx_type(stack[0]->GetFloat() - stack[1]->GetFloat(),
+                       stack[0]->GetImag() - stack[1]->GetImag()));
+    AssignTo(*stack[0], val);
+    Return(stack, 0, val);
   }
 
   //---------------------------------------------------------------------
@@ -218,15 +212,7 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
   void OprtAssignMul::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
-    if (!pVar)
-    {
-      ErrorContext err;
-      err.Arg   = 1;
-      err.Ident = _T("*=");
-      err.Errc  = ecASSIGNEMENT_TO_VALUE;
-      throw ParserError(err);
-    }
+    CheckTarget(*stack[0], GetIdent());
 
     float_type a = stack[0]->GetFloat(),
                b = stack[0]->GetImag(),
@@ -234,10 +220,9 @@ MUP_NAMESPACE_START
                d = stack[1]->GetImag();
 
     // fix for #107:
-    *pVar = cmplx_type(a * c - b * d, a * d + b * c);
-    // *pVar = cmplx_type(a*c-b*d, a*d-b*c); 
-
-    Return(stack, 0, *pVar);
+    const Value val(cmplx_type(a * c - b * d, a * d + b * c));
+    AssignTo(*stack[0], val);
+    Return(stack, 0, val);
   }
 
   //---------------------------------------------------------------------
@@ -264,23 +249,16 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
   void OprtAssignDiv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
-    if (!pVar)
-    {
-      ErrorContext err;
-      err.Arg   = 1;
-      err.Ident = _T("/=");
-      err.Errc  = ecASSIGNEMENT_TO_VALUE;
-      throw ParserError(err);
-    }
+    CheckTarget(*stack[0], GetIdent());
 
     float_type a = stack[0]->GetFloat(),
                b = stack[0]->GetImag(),
                c = stack[1]->GetFloat(),
                d = stack[1]->GetImag(),
                n = c*c + d*d;
-    *pVar = cmplx_type((a*c+b*d)/n, (b*c-a*d)/n); 
-    Return(stack, 0, *pVar); 
+    const Value val(cmplx_type((a*c+b*d)/n, (b*c-a*d)/n));
+    AssignTo(*stack[0], val);
+    Return(stack, 0, val);
   }
 
   //------------------------------------------------------------------------------

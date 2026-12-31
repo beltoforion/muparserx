@@ -42,11 +42,15 @@
 #include <vector>
 #include <map>
 #include <complex>
+#include <algorithm>
+#include <cassert>
+#include <climits>
+#include <stdexcept>
 
 //--- muParserX framework ---------------------------------------------------
 #include "suSortPred.h"  // We need the string utils sorting predicates
 #include "mpDefines.h"
-#include "mpMatrix.h"
+#include "mpMatrixError.h"
 
 
 MUP_NAMESPACE_START
@@ -62,6 +66,7 @@ class ICallback;
 class IValue;
 class ParserXBase;
 class Value;
+class Matrix;
 class Variable;
 class TokenReader;
 class IOprtBinShortcut;
@@ -107,7 +112,7 @@ typedef std::complex<float_type> cmplx_type;
 typedef bool bool_type;
 
 /** \brief The parsers underlying matrix type. */
-typedef Matrix<Value> matrix_type;
+typedef Matrix matrix_type;
 
 /** \brief Parser datatype for strings. */
 typedef MUP_STRING_TYPE string_type;

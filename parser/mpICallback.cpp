@@ -181,7 +181,7 @@ MUP_NAMESPACE_START
       cols = c;
     }
 
-    matrix_type out(rows, cols);
+    matrix_type out;
     std::vector<ptr_val_type> args(argc);
     for (ptr_val_type &arg : args)
       arg.Reset(CreateValue());
@@ -192,15 +192,23 @@ MUP_NAMESPACE_START
       {
         for (int i = 0; i < argc; ++i)
         {
-          const IValue &val = stack[i]->At(row % stack[i]->GetRows(), col % stack[i]->GetCols());
-          if (val.IsMatrix())
-            throw MatrixError("A matrix can not be an element of another matrix");
+          if (!stack[i]->IsMatrix())
+          {
+            *args[i] = *stack[i];
+            continue;
+          }
 
-          *args[i] = val;
+          const matrix_type &m = stack[i]->GetArray();
+          m.Get(row % m.GetRows(), col % m.GetCols(), *args[i]);
+          if (args[i]->IsMatrix())
+            throw MatrixError("A matrix can not be an element of another matrix");
         }
 
         Eval(args.data(), argc, 1);
-        out.At(row, col) = *args[0];
+        if (row == 0 && col == 0)
+          out = matrix_type(rows, cols, Value(*args[0]));
+        else
+          out.Set(row, col, *args[0]);
       }
     }
 

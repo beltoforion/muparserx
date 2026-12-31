@@ -54,20 +54,13 @@ MUP_NAMESPACE_START
   //-------------------------------------------------------------------------------------------------
   void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
   {
-    // Real values are left alone. Their imaginary part would become -0, this 
-    // changes the result of functions like sqrt.
     if (stack[0]->IsMatrix())
     {
       matrix_type matrix = stack[0]->GetArray();
       matrix.Transpose();
-      for (int i = 0; m_bConjugate && i < matrix.GetRows(); ++i)
-      {
-        for (int j = 0; j < matrix.GetCols(); ++j)
-        {
-          if (matrix.At(i, j).IsComplex())
-            matrix.At(i, j) = std::conj(matrix.At(i, j).GetComplex());
-        }
-      }
+      if (m_bConjugate)
+        matrix.Conjugate();
+
       Return(stack, 0, matrix);
     }
     else if (m_bConjugate && stack[0]->IsComplex())
@@ -124,7 +117,16 @@ MUP_NAMESPACE_START
 		  height += rowHeight;
 	  }
 
-	  matrix_type m(height, width);
+	  // A single string prevents the conversion of all other elements
+	  Value first(false);
+	  for (int i = 0; i < idx; ++i)
+	  {
+		  const char_type type = stack[i]->IsMatrix() ? stack[i]->GetArray().Pack().GetType() : stack[i]->GetType();
+		  if (type == 'm' || type == 's' || type == 'v')
+			  first = _T("");
+	  }
+
+	  matrix_type m(height, width, first);
 	  int row = 0;
 	  idx = 0;
 	  for (int elements : m_rows)
@@ -139,11 +141,11 @@ MUP_NAMESPACE_START
 				  for (int y = 0; y < src.GetRows(); ++y)
 				  {
 					  for (int x = 0; x < src.GetCols(); ++x)
-						  m.At(row + y, col + x) = src.At(y, x);
+						  m.Set(row + y, col + x, src.At(y, x));
 				  }
 			  }
 			  else
-				  m.At(row, col) = elem;
+				  m.Set(row, col, elem);
 
 			  col += elem.GetCols();
 		  }
@@ -215,14 +217,14 @@ MUP_NAMESPACE_START
     if (!(num <= INT_MAX))
       throw MatrixError("Invalid matrix dimensions");
 
-    matrix_type arr(1, (int)num);
-    for (int i = 0; i < arr.GetCols(); ++i)
+    std::vector<float_type> data((std::size_t)num);
+    for (std::size_t i = 0; i < data.size(); ++i)
     {
       float_type v = first + i * step;
-      arr.At(0, i) = (step > 0) ? std::min(v, last) : std::max(v, last);
+      data[i] = (step > 0) ? std::min(v, last) : std::max(v, last);
     }
 
-    Return(stack, 0, arr); 
+    Return(stack, 0, matrix_type(1, (int)num, std::move(data))); 
   }
 
   //-----------------------------------------------------------

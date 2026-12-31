@@ -46,6 +46,7 @@ MUP_NAMESPACE_START
   class IPrecedence;
   class IOprtIndex;
   class Value;
+  class Matrix;
   class ValueCache;
   template<typename T>
   class TokenPtr;

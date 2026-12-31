@@ -29,8 +29,8 @@ Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 ## Nicht-Ziele
 
 - Vollständige MATLAB-Kompatibilität.
-- Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `A(1,:) = ...`, `[]`,
-  `[~,i] = f(x)`, `v(v>2) = ...`, Cell-Arrays.
+- Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `[]`, `[~,i] = f(x)`,
+  Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
 
 Was auf keinen Fall passieren darf: Ein Ausdruck aus 4.x liefert in 5.0 ohne Meldung ein
@@ -231,6 +231,18 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
   Adapter für Eigen und wird nicht mit muparserx übersetzt.
 - MATLAB warnt bei (fast) singulären Matrizen nur, hier ist es `ecSINGULAR_MATRIX`. Grenze ist wie dort eine
   reziproke Konditionszahl unter `eps`. **[E]**
+
+### Speicherung
+
+- Eine Matrix speichert reelle Zahlen, komplexe Zahlen oder Wahrheitswerte dicht gepackt und spaltenweise,
+  mit einem Typ für die ganze Matrix. Matrizen mit Texten verwenden weiter ein `Value` pro Element.
+- Der Typ passt sich dem Inhalt an: `[true 5]` wird zu `[1 5]`, eine komplexe Zahl macht die ganze Matrix
+  komplex. Ergebnisse ohne Imaginärteile werden wieder reell. **[E]** `["a" 1]` bleibt gemischt.
+- `Value::At()` liefert weiterhin eine Referenz. Die Matrix wechselt dafür dauerhaft zu einem `Value` pro
+  Element. **[E]** Zuweisungen aus Ausdrücken machen solche Referenzen nicht ungültig, solange die Größe gleich bleibt.
+- `A(1,:) = [7 8]` und `v(v>2) = 0` ändern die Variable über die Positionen der Elemente. Die Form muss
+  passen, nur die Richtung von Vektoren ist egal. **[E]** Trifft eine Bedingung nichts, ändert ein
+  einzelner Wert nichts.
 
 ## Teil 5: Funktionen
 

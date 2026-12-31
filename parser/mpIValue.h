@@ -37,6 +37,7 @@
 */
 #include "mpIToken.h"
 #include "mpFwdDecl.h"
+#include "mpMatrix.h"
 
 MUP_NAMESPACE_START
 
@@ -77,6 +78,12 @@ public:
 	virtual IValue& operator-=(const IValue& ref) = 0;
 	virtual IValue& operator*=(const IValue& ref) = 0;
 
+	/** \brief Returns a reference to a matrix element, row and column are zero based.
+
+		The reference permits to modify the element. For this reason the matrix can no longer use 
+		packed storage. If you just need the value use GetArray().At(row, col), large matrices 
+		should be created with matrix_type and assigned as a whole.
+	*/
 	virtual IValue& At(int nRow, int nCol = 0) = 0;
 	virtual IValue& At(const IValue& nRows, const IValue& nCols) = 0;
 

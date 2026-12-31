@@ -55,7 +55,7 @@ MUP_NAMESPACE_START
 	switch (cType)
 	{
 	case 's': m_psVal = new string_type(); break;
-	case 'm': m_pvVal = new matrix_type(0, Value(0.0)); break;
+	case 'm': m_pvVal = new matrix_type(0, 1); break;
 	}
 }
 
@@ -252,7 +252,7 @@ IValue& Value::At(int nRow, int nCol)
 		if (nRow >= m_pvVal->GetRows() || nCol >= m_pvVal->GetCols() || nRow < 0 || nCol < 0)
 			throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS, -1, GetIdent()));
 
-		return m_pvVal->At(nRow, nCol);
+		return m_pvVal->Cell(nRow, nCol);
 	}
 	else if (nRow == 0 && nCol == 0)
 	{
@@ -260,6 +260,19 @@ IValue& Value::At(int nRow, int nCol)
 	}
 	else
 		throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS));
+}
+
+//---------------------------------------------------------------------------
+/** \brief Change selected elements of a matrix. 
+	\param pos The positions of the elements, zero based and counted column by column
+	\param val Either a single value for all elements or a matrix with one value for each of them
+	*/
+void Value::SetElements(const std::vector<int>& pos, const IValue& val)
+{
+	if (IsMatrix())
+		m_pvVal->SetElements(pos, val);
+	else if (!pos.empty())
+		*static_cast<IValue*>(this) = val;
 }
 
 //---------------------------------------------------------------------------
@@ -312,7 +325,7 @@ void Value::Assign(const Value& ref)
 		if (m_pvVal == nullptr)
 			m_pvVal = new matrix_type(*ref.m_pvVal);
 		else
-			*m_pvVal = *ref.m_pvVal;
+			m_pvVal->Replace(*ref.m_pvVal);
 	}
 	else
 	{
@@ -439,7 +452,7 @@ IValue& Value::operator=(const matrix_type& a_vVal)
 	if (m_pvVal == nullptr)
 		m_pvVal = new matrix_type(a_vVal);
 	else
-		*m_pvVal = a_vVal;
+		m_pvVal->Replace(a_vVal);
 
 	m_cType = 'm';
 	m_iFlags = flNONE;
@@ -553,7 +566,7 @@ IValue& Value::operator*=(const IValue& val)
 		// two vectors.
 		if (m_pvVal->GetCols() == 1 && m_pvVal->GetRows() == 1)
 		{
-			Assign(m_pvVal->At(0, 0));
+			Assign(Value(m_pvVal->At(0, 0)));
 		}
 	}
 	else if (IsMatrix() && val.IsScalar())

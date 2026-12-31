@@ -212,6 +212,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestVectorFun);
 	AddTest(&ParserTester::TestLogic);
 	AddTest(&ParserTester::TestLinAlg);
+	AddTest(&ParserTester::TestMatrixStorage);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -1757,10 +1758,8 @@ int ParserTester::TestLogic()
 	iNumErr += ThrowTest(_T("va(va>3)"), ecEMPTY_MATRIX);
 	iNumErr += ThrowTest(_T("a(a>2)"), ecEMPTY_MATRIX);
 	iNumErr += ThrowTest(_T("va([true false])"), ecMATRIX_DIMENSION_MISMATCH);
-	iNumErr += ThrowTest(_T("va([true;1;false])"), ecTYPE_CONFLICT);
-	iNumErr += ThrowTest(_T("va([1;true;2])"), ecTYPE_CONFLICT_IDX);
+	iNumErr += ThrowTest(_T("va([true;1;false])"), ecINDEX_OUT_OF_BOUNDS);
 	iNumErr += ThrowTest(_T("va(true)"), ecTYPE_CONFLICT_IDX);
-	iNumErr += ThrowTest(_T("va(va>1)=1"), ecASSIGNEMENT_TO_VALUE);
 	iNumErr += ThrowTest(_T("~1"), ecEVAL);
 	iNumErr += ThrowTest(_T("~va"), ecEVAL);
 	iNumErr += ThrowTest(_T("true&1"), ecEVAL);
@@ -1898,6 +1897,184 @@ int ParserTester::TestLinAlg()
 }
 
 //---------------------------------------------------------------------------
+int ParserTester::TestMatrixStorage()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing matrix storage and assignments to matrix elements...");
+
+	// (a=1, b=2, c=3, m2 = [1 2 3;4 5 6;7 8 9], m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
+	const char_type *szPairs[][2] = {
+		// boolean values become numbers
+		{ _T("[true 1]"), _T("[1 1]") },
+		{ _T("[2 true]+1"), _T("[3 2]") },
+		{ _T("[true false]"), _T("[1 0]==1") },
+		{ _T("[[true false] 5]"), _T("[1 0 5]") },
+		{ _T("[true;\"a\"]"), _T("[true;\"a\"]") },
+		{ _T("[[true;2] [\"a\";3]](2)"), _T("2") },
+		// single elements
+		{ _T("m3(1,2)=7\nm3"), _T("[1 7;3 4]") },
+		{ _T("m3(3)=7\nm3"), _T("[1 7;3 4]") },
+		{ _T("m3(end,end)=7\nm3"), _T("[1 2;3 7]") },
+		{ _T("a(1)=7\na"), _T("7") },
+		{ _T("m3(2,1)=\"x\"\nm3"), _T("[1 2;\"x\" 4]") },
+		{ _T("m3(1)=true\nm3"), _T("m3") },
+		{ _T("a=[true false]\na(1)=5\na"), _T("[5 0]") },
+		{ _T("a=va>1\na(1)=5\na"), _T("[5;1;1]") },
+		{ _T("a=1:3\na(2)=true\na"), _T("[1 1 3]") },
+		{ _T("a=[1 2;3 4]\na(1,1)=9\nb=a\nb(1,1)=5\na"), _T("[9 2;3 4]") },
+		// several elements
+		{ _T("m3(1,:)=[7 8]\nm3"), _T("[7 8;3 4]") },
+		{ _T("m3(1,:)=[7;8]\nm3"), _T("[7 8;3 4]") },
+		{ _T("m3(:,2)=0\nm3"), _T("[1 0;3 0]") },
+		{ _T("m3(:)=5:8\nm3"), _T("[5 7;6 8]") },
+		{ _T("m2(2:3,2:3)=m3\nm2"), _T("[1 2 3;4 1 2;7 3 4]") },
+		{ _T("va([3 1])=[8 9]\nva"), _T("[9;2;8]") },
+		{ _T("va([3 1 2])=va\nva"), _T("[2;3;1]") },
+		{ _T("m3(1,:)=m3(2,:)\nm3"), _T("[3 4;3 4]") },
+		{ _T("m3(1,:)=[7 8]"), _T("[7 8]") },
+		// conditions
+		{ _T("va(va>1)=0\nva"), _T("[1;0;0]") },
+		{ _T("va(va>1)=[8 9]\nva"), _T("[1;8;9]") },
+		{ _T("va(va>5)=0\nva"), _T("[1;2;3]") },
+		{ _T("m3(m3>2)=0\nm3"), _T("[1 2;0 0]") },
+		{ _T("a(a>5)=0\na"), _T("1") },
+		{ _T("a(a<5)=0\na"), _T("0") },
+	};
+
+	for (const auto &sz : szPairs)
+	{
+		// The second evaluation must not see the changes of the first one
+		const string_type sExpr(sz[0]);
+		if (sExpr.find(_T('\n')) == string_type::npos)
+		{
+			iNumErr += PairTest(sExpr, sz[1]);
+			continue;
+		}
+
+		for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
+		{
+			for (bool bPacked : { true, false })
+			{
+				Value a((float_type)1), b((float_type)2), va(matrix_type(3, 1, std::vector<float_type>{ 1, 2, 3 })),
+					m2(matrix_type(3, 3, std::vector<float_type>{ 1, 4, 7, 2, 5, 8, 3, 6, 9 })), m3(matrix_type(2, 2, std::vector<float_type>{ 1, 3, 2, 4 }));
+
+				// At turns the matrices into arrays of values
+				if (!bPacked)
+				{
+					va.At(0);
+					m2.At(0, 0);
+					m3.At(0, 0);
+				}
+
+				ParserX p(package);
+				p.DefineVar(_T("a"), Variable(&a));
+				p.DefineVar(_T("b"), Variable(&b));
+				p.DefineVar(_T("va"), Variable(&va));
+				p.DefineVar(_T("m2"), Variable(&m2));
+				p.DefineVar(_T("m3"), Variable(&m3));
+
+				ParserTester::c_iCount++;
+				try
+				{
+					p.SetExpr(sz[1]);
+					Value expected = p.Eval();
+					p.SetExpr(sExpr);
+					Value result = p.Eval();
+					if (result != expected)
+					{
+						*m_stream << _T("\n  ") << sExpr << _T(" : ") << result.ToString() << _T("  Expected: ") << expected.ToString();
+						iNumErr++;
+					}
+				}
+				catch (ParserError &e)
+				{
+					*m_stream << _T("\n  ") << sExpr << _T(" : ") << e.GetMsg();
+					iNumErr++;
+				}
+			}
+		}
+	}
+
+	iNumErr += EqnTest(_T("va(1)+=5\nva(1)"), (float_type)6.0, true, -1, true);
+	iNumErr += EqnTest(_T("m2(2,2)*=5\nm2(2,2)"), (float_type)25.0, true, -1, true);
+	iNumErr += EqnTest(_T("va(va>2)-=5\nva(3)"), (float_type)-2.0, true, -1, true);
+	iNumErr += EqnTest(_T("va(1)=2i\nva(1)+va(2)"), cmplx_type(2, 2), true, -1, true);
+	iNumErr += ThrowTest(_T("m2(1,:)=[1 2]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("m2(1:2,1:2)=1:4"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va(va>5)=[1 2]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va(4)=1"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va(3)=(va=1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("(va+1)(1)=2"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("va(1)+1=2"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("va(1:2)+=1"), ecEVAL);
+
+	// The kind of storage
+	struct { const char_type *szExpr; char_type type; } storage[] = {
+		{ _T("[1 2;3 4]"), 'f' }, { _T("1:3"), 'f' }, { _T("[1 2]>1"), 'b' }, { _T("[true false]"), 'b' }, { _T("[1 2i]"), 'c' }, 
+		{ _T("[1 2i]*2"), 'c' }, { _T("[1 2i].*[1 1i]"), 'f' }, { _T("[1i 1i]'*[1i 1i]"), 'f' }, { _T("sin([1 2])"), 'f' },
+		{ _T("sqrt([4 -4])"), 'c' }, { _T("[true 1]"), 'f' }, { _T("[\"a\" 1]"), 'm' }, { _T("[1 2;3 4]*[1 2;3 4]"), 'f' },
+		{ _T("[1 2i](1)+[1 1]"), 'f' }, { _T("[1 2i 3]([1 3])"), 'f' }, { _T("inv([1 2;3 4])"), 'f' }, { _T("[1 2i]'"), 'c' },
+	};
+
+	for (const auto &item : storage)
+	{
+		ParserTester::c_iCount++;
+		ParserX p;
+		try
+		{
+			p.SetExpr(item.szExpr);
+			const char_type type = p.Eval().GetArray().GetType();
+			if (type == item.type)
+				continue;
+
+			*m_stream << _T("\n  ") << item.szExpr << _T(" : storage ") << type << _T("  Expected: ") << item.type;
+		}
+		catch (ParserError &e)
+		{
+			*m_stream << _T("\n  ") << item.szExpr << _T(" : ") << e.GetMsg();
+		}
+		iNumErr++;
+	}
+
+	// Access by the host application
+	auto Check = [&](bool bOk, const char_type *szWhat)
+	{
+		ParserTester::c_iCount++;
+		if (!bOk)
+		{
+			*m_stream << _T("\n  ") << szWhat;
+			iNumErr++;
+		}
+	};
+
+	Value m(matrix_type(2, 2, std::vector<float_type>{ 1, 3, 2, 4 }));
+	const float_type *pData = m.GetArray().GetData<float_type>();
+	Check(pData && pData[1] == 3 && pData[2] == 2, _T("elements must be stored column by column"));
+	Check(m.GetArray().GetData<cmplx_type>() == nullptr, _T("no complex data expected"));
+
+	// Expressions do not invalidate references to elements
+	Value x;
+	ParserX p;
+	p.DefineVar(_T("x"), Variable(&m.At(0, 0)));
+	p.DefineVar(_T("y"), Variable(&m));
+	p.SetExpr(_T("y=[5 6;7 8]\nx+1"));
+	Check(p.Eval().GetFloat() == 6, _T("reference to an element is invalid"));
+	p.SetExpr(_T("x=9\ny(1,1)"));
+	Check(p.Eval().GetFloat() == 9, _T("change of an element is not visible"));
+	p.SetExpr(_T("y(:)=true\nx"));
+	Check(p.Eval().GetType() == 'b', _T("reference is invalid after changing elements"));
+
+	matrix_type mat(2, 2);
+	mat.Set(0, 1, Value(cmplx_type(0, 1)));
+	Check(mat.GetType() == 'c' && mat.At(0, 1).GetImag() == 1 && mat.At(1, 1).GetFloat() == 0, _T("conversion to complex numbers failed"));
+	mat.Set(1, 1, Value(_T("a")));
+	Check(mat.GetType() == 'm' && mat.At(0, 1).GetImag() == 1 && mat.At(1, 1).GetString() == _T("a"), _T("conversion to values failed"));
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
 int ParserTester::TestRange()
 {
 	int iNumErr = 0;
@@ -1989,7 +2166,6 @@ int ParserTester::TestRange()
 	iNumErr += ThrowTest(_T("va(end+1)"), ecINDEX_OUT_OF_BOUNDS);
 	iNumErr += ThrowTest(_T("va(1:0.5:2)"), ecTYPE_CONFLICT_IDX);
 	iNumErr += ThrowTest(_T("m2(1,2,end)"), ecINDEX_DIMENSION);
-	iNumErr += ThrowTest(_T("m2(1,:)=1"), ecASSIGNEMENT_TO_VALUE);
 
 	Assessment(iNumErr);
 	return iNumErr;
