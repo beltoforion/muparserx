@@ -51,136 +51,92 @@
 
 MUP_NAMESPACE_START
 
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxReal
-  //
-  //-----------------------------------------------------------------------
+  #define MUP_FUNC_COMMON(CLASS, IDENT, DESC)                          \
+    CLASS::CLASS()                                                     \
+      :ICallback(cmFUNC, _T(IDENT), 1)                                 \
+    {}                                                                 \
+                                                                       \
+    const char_type* CLASS::GetDesc() const                            \
+    {                                                                  \
+      return _T(DESC);                                                 \
+    }                                                                  \
+                                                                       \
+    IToken* CLASS::Clone() const                                       \
+    {                                                                  \
+      return new CLASS(*this);                                         \
+    }
 
-  FunCmplxReal::FunCmplxReal()
-    :ICallback(cmFUNC, _T("real"), 1)
-  {}
+  // EXPR calculates the result from the argument "x"
+  #define MUP_CMPLX_FUNC(CLASS, IDENT, EXPR, DESC)                     \
+    MUP_FUNC_COMMON(CLASS, IDENT, DESC)                                \
+                                                                       \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)      \
+    {                                                                  \
+      if (EvalElementwise(stack, argc))                                \
+        return;                                                        \
+                                                                       \
+      const IValue &x = *stack[0];                                     \
+      Return(stack, 0, EXPR);                                          \
+    }
+
+  // Functions with a shortcut for real numbers
+  #define MUP_CMPLX_FUNC_REAL(CLASS, IDENT, FUNC, DESC)                \
+    MUP_FUNC_COMMON(CLASS, IDENT, DESC)                                \
+                                                                       \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)      \
+    {                                                                  \
+      if (stack[0]->IsNonComplexScalar())                              \
+        Return(stack, 0, FUNC(stack[0]->GetFloat()));                  \
+      else if (!EvalElementwise(stack, argc))                          \
+        Return(stack, 0, FUNC(ToCmplx(*stack[0])));                    \
+    }
 
   //-----------------------------------------------------------------------
-  FunCmplxReal::~FunCmplxReal()
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxReal::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  /** \brief Convert into a complex number, unlike GetComplex this is an error for boolean values. */
+  static cmplx_type ToCmplx(const IValue &val)
   {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    float_type v = stack[0]->GetFloat();
-    Return(stack, 0, v);
+    return cmplx_type(val.GetFloat(), val.GetImag());
   }
 
   //-----------------------------------------------------------------------
-  const char_type* FunCmplxReal::GetDesc() const
-  {
-    return _T("real(x) - Returns the real part of the complex number x.");
-  }
+  MUP_CMPLX_FUNC(FunCmplxReal, "real", x.GetFloat(),
+    "real(x) - Returns the real part of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxImag, "imag", x.GetImag(),
+    "imag(x) - Returns the imaginary part of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxConj, "conj", cmplx_type(x.GetFloat(), -x.GetImag()),
+    "conj(x) - Returns the complex conjugate of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxArg, "arg", std::arg(ToCmplx(x)),
+    "arg(x) - Returns the phase angle (or angular component) of the complex number x, expressed in radians.")
+  MUP_CMPLX_FUNC(FunCmplxAbs, "abs", std::sqrt(x.GetFloat() * x.GetFloat() + x.GetImag() * x.GetImag()),
+    "abs(x) - Returns the absolute value of x.")
+  MUP_CMPLX_FUNC_REAL(FunCmplxCos, "cos", std::cos,
+    "cos(x) - Returns the cosine of the number x.")
+  MUP_CMPLX_FUNC_REAL(FunCmplxSin, "sin", std::sin,
+    "sin(x) - Returns the sine of the number x.")
+  MUP_CMPLX_FUNC_REAL(FunCmplxTan, "tan", std::tan,
+    "tan(x) - Returns the tangens of the number x.")
+  MUP_CMPLX_FUNC(FunCmplxCosH, "cosh", std::cosh(ToCmplx(x)),
+    "cosh(x) - Returns the hyperbolic cosine of the number x.")
+  MUP_CMPLX_FUNC(FunCmplxSinH, "sinh", std::sinh(ToCmplx(x)),
+    "sinh(x) - Returns the hyperbolic sine of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxTanH, "tanh", std::tanh(ToCmplx(x)),
+    "tanh(x) - Returns the hyperbolic tangent of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxSqrt, "sqrt", std::sqrt(x.GetComplex()),
+    "sqrt(x) - Returns the square root of x.")
+  MUP_CMPLX_FUNC(FunCmplxExp, "exp", std::exp(ToCmplx(x)),
+    "exp(x) - Returns the base-e exponential of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxLn, "ln", std::log(ToCmplx(x)),
+    "ln(x) - Returns the natural (base-e) logarithm of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxLog, "log", std::log(ToCmplx(x)),
+    "log(x) - Returns the natural (base-e) logarithm of the complex number x.")
+  MUP_CMPLX_FUNC(FunCmplxLog10, "log10", std::log10(ToCmplx(x)),
+    "log10(x) - Common logarithm of x, for values of x greater than zero.")
+  MUP_CMPLX_FUNC(FunCmplxLog2, "log2", std::log(ToCmplx(x)) * (float_type)1.0 / std::log((float_type)2.0),
+    "log2(x) - Logarithm to base 2 of x, for values of x greater than zero.")
 
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxReal::Clone() const
-  {
-    return new FunCmplxReal(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxImag
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxImag::FunCmplxImag()
-    :ICallback(cmFUNC, _T("imag"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxImag::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    float_type v = stack[0]->GetImag();
-    Return(stack, 0, v);
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxImag::GetDesc() const
-  {
-    return _T("imag(x) - Returns the imaginary part of the complex number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxImag::Clone() const
-  {
-    return new FunCmplxImag(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxConj
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxConj::FunCmplxConj()
-    :ICallback(cmFUNC, _T("conj"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxConj::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    Return(stack, 0, cmplx_type(stack[0]->GetFloat(), -stack[0]->GetImag()));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxConj::GetDesc() const
-  {
-    return _T("conj(x) - Returns the complex conjugate of the complex number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxConj::Clone() const
-  {
-    return new FunCmplxConj(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxArg
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxArg::FunCmplxArg()
-    :ICallback(cmFUNC, _T("arg"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxArg::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, std::arg(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxArg::GetDesc() const
-  {
-    return _T("arg(x) - Returns the phase angle (or angular component) of the complex number x, expressed in radians.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxArg::Clone() const
-  {
-    return new FunCmplxArg(*this);
-  }
+  #undef MUP_CMPLX_FUNC_REAL
+  #undef MUP_CMPLX_FUNC
+  #undef MUP_FUNC_COMMON
 
   //-----------------------------------------------------------------------
   //
@@ -217,436 +173,6 @@ MUP_NAMESPACE_START
 
   //-----------------------------------------------------------------------
   //
-  //  class FunCmplxCos
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxCos::FunCmplxCos()
-    :ICallback(cmFUNC, _T("cos"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxCos::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (stack[0]->IsNonComplexScalar())
-    {
-      Return(stack, 0, std::cos(stack[0]->GetFloat()));
-    }
-    else if (!EvalElementwise(stack, argc))
-    {
-      cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-      Return(stack, 0, std::cos(v));
-    }
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxCos::GetDesc() const
-  {
-    return _T("cos(x) - Returns the cosine of the number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxCos::Clone() const
-  {
-    return new FunCmplxCos(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxSin
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxSin::FunCmplxSin()
-    :ICallback(cmFUNC, _T("sin"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxSin::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (stack[0]->IsNonComplexScalar())
-    {
-      Return(stack, 0, std::sin(stack[0]->GetFloat()));
-    }
-    else if (!EvalElementwise(stack, argc))
-    {
-      cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-      Return(stack, 0, std::sin(v));
-    }
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxSin::GetDesc() const
-  {
-    return _T("sin(x) - Returns the sine of the number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxSin::Clone() const
-  {
-    return new FunCmplxSin(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxCosH
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxCosH::FunCmplxCosH()
-    :ICallback(cmFUNC, _T("cosh"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxCosH::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, cosh(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxCosH::GetDesc() const
-  {
-    return _T("cosh(x) - Returns the hyperbolic cosine of the number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxCosH::Clone() const
-  {
-    return new FunCmplxCosH(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxSinH
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxSinH::FunCmplxSinH()
-    :ICallback(cmFUNC, _T("sinh"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxSinH::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, sinh(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxSinH::GetDesc() const
-  {
-    return _T("sinh(x) - Returns the hyperbolic sine of the complex number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxSinH::Clone() const
-  {
-    return new FunCmplxSinH(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxTan
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxTan::FunCmplxTan()
-    :ICallback(cmFUNC, _T("tan"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxTan::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (stack[0]->IsNonComplexScalar())
-    {
-      Return(stack, 0, std::tan(stack[0]->GetFloat()));
-    }
-    else if (!EvalElementwise(stack, argc))
-    {
-      cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-      Return(stack, 0, std::tan(v));
-    }
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxTan::GetDesc() const
-  {
-    return _T("tan(x) - Returns the tangens of the number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxTan::Clone() const
-  {
-    return new FunCmplxTan(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxTanH
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxTanH::FunCmplxTanH()
-    :ICallback(cmFUNC, _T("tanh"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxTanH::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, tanh(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxTanH::GetDesc() const
-  {
-    return _T("tanh(x) - Returns the hyperbolic tangent of the complex number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxTanH::Clone() const
-  {
-    return new FunCmplxTanH(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxSqrt
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxSqrt::FunCmplxSqrt()
-    :ICallback(cmFUNC, _T("sqrt"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxSqrt::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    Return(stack, 0, sqrt((*stack[0]).GetComplex()));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxSqrt::GetDesc() const
-  {
-    return _T("sqrt(x) - Returns the square root of x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxSqrt::Clone() const
-  {
-    return new FunCmplxSqrt(*this);
-  }
-
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxExp
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxExp::FunCmplxExp()
-    :ICallback(cmFUNC, _T("exp"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxExp::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, exp(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxExp::GetDesc() const
-  {
-    return _T("exp(x) - Returns the base-e exponential of the complex number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxExp::Clone() const
-  {
-    return new FunCmplxExp(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxLn
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxLn::FunCmplxLn()
-    :ICallback(cmFUNC, _T("ln"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxLn::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, log(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxLn::GetDesc() const
-  {
-    return _T("ln(x) - Returns the natural (base-e) logarithm of the complex number x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxLn::Clone() const
-  {
-    return new FunCmplxLn(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxLog
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxLog::FunCmplxLog()
-    :ICallback(cmFUNC, _T("log"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxLog::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, log(v));
-  }
-
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxLog::GetDesc() const
-  {
-    return _T("log(x) - Common logarithm of x, for values of x greater than zero.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxLog::Clone() const
-  {
-    return new FunCmplxLog(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxLog10
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxLog10::FunCmplxLog10()
-    :ICallback(cmFUNC, _T("log10"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxLog10::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, log10(v));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxLog10::GetDesc() const
-  {
-    return _T("log10(x) - Common logarithm of x, for values of x greater than zero.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxLog10::Clone() const
-  {
-    return new FunCmplxLog10(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxLog2
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxLog2::FunCmplxLog2()
-    :ICallback(cmFUNC, _T("log2"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxLog2::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    std::complex<float_type> v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, std::log(v) * (float_type)1.0/std::log((float_type)2.0));
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxLog2::GetDesc() const
-  {
-    return _T("log2(x) - Logarithm to base 2 of x, for values of x greater than zero.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxLog2::Clone() const
-  {
-    return new FunCmplxLog2(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
-  //  class FunCmplxAbs
-  //
-  //-----------------------------------------------------------------------
-
-  FunCmplxAbs::FunCmplxAbs()
-    :ICallback(cmFUNC, _T("abs"), 1)
-  {}
-
-  //-----------------------------------------------------------------------
-  void FunCmplxAbs::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
-    if (EvalElementwise(stack, argc))
-      return;
-
-    float_type v = sqrt(stack[0]->GetFloat()*stack[0]->GetFloat() + 
-                        stack[0]->GetImag()*stack[0]->GetImag());
-    Return(stack, 0, v);
-  }
-
-  //-----------------------------------------------------------------------
-  const char_type* FunCmplxAbs::GetDesc() const
-  {
-    return _T("abs(x) - Returns the absolute value of x.");
-  }
-
-  //-----------------------------------------------------------------------
-  IToken* FunCmplxAbs::Clone() const
-  {
-    return new FunCmplxAbs(*this);
-  }
-
-  //-----------------------------------------------------------------------
-  //
   //  class FunCmplxPow
   //
   //-----------------------------------------------------------------------
@@ -664,7 +190,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------------------
   const char_type* FunCmplxPow::GetDesc() const
   {
-    return _T("pox(x, y) - Raise x to the power of y.");
+    return _T("pow(x, y) - Raise x to the power of y.");
   }
 
   //-----------------------------------------------------------------------

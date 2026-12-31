@@ -52,7 +52,6 @@ class FunCmplxReal : public ICallback
 {
 public:
 	FunCmplxReal();
-	virtual ~FunCmplxReal();
 	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;

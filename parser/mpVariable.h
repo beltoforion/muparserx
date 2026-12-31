@@ -104,6 +104,9 @@ MUP_NAMESPACE_START
 
     void Assign(const Variable &a_Var);
     void CheckType(char_type a_cType) const;
+
+    template<typename TGetter>
+    decltype(auto) Get(TGetter getter) const;
   }; // class Variable
 
 MUP_NAMESPACE_END

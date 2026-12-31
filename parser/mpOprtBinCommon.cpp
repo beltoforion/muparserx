@@ -69,176 +69,42 @@ IToken* OprtStrAdd::Clone() const
 
 //-----------------------------------------------------------------------------------------------
 //
-// class OprtEQ
+// Comparison operators
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtEQ::OprtEQ()
-    :IOprtBin(_T("=="), (int)prRELATIONAL1, oaLEFT)
-{}
+#define MUP_COMPARE_OPRT(CLASS, OPRT, DESC)                          \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)    \
+    {                                                                \
+        if (!EvalElementwise(stack, argc))                           \
+            Return(stack, 0, *stack[0] OPRT *stack[1]);              \
+    }                                                                \
+                                                                     \
+    const char_type* CLASS::GetDesc() const                          \
+    {                                                                \
+        return _T(DESC);                                             \
+    }                                                                \
+                                                                     \
+    IToken* CLASS::Clone() const                                     \
+    {                                                                \
+        return new CLASS(*this);                                     \
+    }
 
-//-----------------------------------------------------------------------------------------------
-void OprtEQ::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-{
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, *stack[0] == *stack[1]);
-}
+OprtEQ::OprtEQ() :IOprtBin(_T("=="), (int)prRELATIONAL1, oaLEFT) {}
+OprtNEQ::OprtNEQ(const char_type *a_szIdent) :IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT) {}
+OprtLT::OprtLT() :IOprtBin(_T("<"), (int)prRELATIONAL2, oaLEFT) {}
+OprtGT::OprtGT() :IOprtBin(_T(">"), (int)prRELATIONAL2, oaLEFT) {}
+OprtLE::OprtLE() :IOprtBin(_T("<="), (int)prRELATIONAL2, oaLEFT) {}
+OprtGE::OprtGE() :IOprtBin(_T(">="), (int)prRELATIONAL2, oaLEFT) {}
 
-//-----------------------------------------------------------------------------------------------
-const char_type* OprtEQ::GetDesc() const
-{
-    return _T("equals operator");
-}
+MUP_COMPARE_OPRT(OprtEQ, ==, "equals operator")
+MUP_COMPARE_OPRT(OprtNEQ, !=, "not equal operator")
+MUP_COMPARE_OPRT(OprtLT, <, "less than operator")
+MUP_COMPARE_OPRT(OprtGT, >, "greater than operator")
+MUP_COMPARE_OPRT(OprtLE, <=, "less or equal operator")
+MUP_COMPARE_OPRT(OprtGE, >=, "greater or equal operator")
 
-//-----------------------------------------------------------------------------------------------
-IToken* OprtEQ::Clone() const
-{
-    return new OprtEQ(*this);
-}
-
-//-----------------------------------------------------------------------------------------------
-//
-// class OprtNEQ
-//
-//-----------------------------------------------------------------------------------------------
-
-OprtNEQ::OprtNEQ(const char_type *a_szIdent)
-    :IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT)
-{}
-
-//-----------------------------------------------------------------------------------------------
-void OprtNEQ::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-{
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, *stack[0] != *stack[1]);
-}
-
-//-----------------------------------------------------------------------------------------------
-const char_type* OprtNEQ::GetDesc() const
-{
-    return _T("not equal operator");
-}
-
-//-----------------------------------------------------------------------------------------------
-IToken* OprtNEQ::Clone() const
-{
-    return new OprtNEQ(*this);
-}
-
-//-----------------------------------------------------------------------------------------------
-//
-// class OprtLT
-//
-//-----------------------------------------------------------------------------------------------
-
-OprtLT::OprtLT()
-    :IOprtBin(_T("<"), (int)prRELATIONAL2, oaLEFT)
-{}
-
-//-----------------------------------------------------------------------------------------------
-void OprtLT::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-{
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, *stack[0] < *stack[1]);
-}
-
-//-----------------------------------------------------------------------------------------------
-const char_type* OprtLT::GetDesc() const
-{
-    return _T("less than operator");
-}
-
-//-----------------------------------------------------------------------------------------------
-IToken* OprtLT::Clone() const
-{
-    return new OprtLT(*this);
-}
-
-//-----------------------------------------------------------------------------------------------
-//
-// class OprtGT
-//
-//-----------------------------------------------------------------------------------------------
-
-OprtGT::OprtGT()
-    :IOprtBin(_T(">"), (int)prRELATIONAL2, oaLEFT) {}
-
-//-----------------------------------------------------------------------------------------------
-void OprtGT::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-{
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, *stack[0] > *stack[1]);
-}
-
-//-----------------------------------------------------------------------------------------------
-const char_type* OprtGT::GetDesc() const
-{
-    return _T("greater than operator");
-}
-
-//-----------------------------------------------------------------------------------------------
-IToken* OprtGT::Clone() const
-{
-    return new OprtGT(*this);
-}
-
-//-----------------------------------------------------------------------------------------------
-//
-// class OprtLE
-//
-//-----------------------------------------------------------------------------------------------
-
-OprtLE::OprtLE()
-    :IOprtBin(_T("<="), (int)prRELATIONAL2, oaLEFT)
-{}
-
-//-----------------------------------------------------------------------------------------------
-void OprtLE::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-{
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, *stack[0] <= *stack[1]);
-}
-
-//-----------------------------------------------------------------------------------------------
-const char_type* OprtLE::GetDesc() const
-{
-    return _T("less or equal operator");
-}
-
-//-----------------------------------------------------------------------------------------------
-IToken* OprtLE::Clone() const
-{
-    return new OprtLE(*this);
-}
-
-//-----------------------------------------------------------------------------------------------
-//
-// class OprtGE
-//
-//-----------------------------------------------------------------------------------------------
-
-OprtGE::OprtGE()
-    :IOprtBin(_T(">="), (int)prRELATIONAL2, oaLEFT)
-{}
-
-//-----------------------------------------------------------------------------------------------
-void OprtGE::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-{
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, *stack[0] >= *stack[1]);
-}
-
-//-----------------------------------------------------------------------------------------------
-const char_type* OprtGE::GetDesc() const
-{
-    return _T("greater or equal operator");
-}
-
-//-----------------------------------------------------------------------------------------------
-IToken* OprtGE::Clone() const
-{
-    return new OprtGE(*this);
-}
+#undef MUP_COMPARE_OPRT
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Make sure a value or all elements of a matrix are boolean. */

@@ -197,11 +197,13 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------------------------------------------
-    int_type Variable::GetInteger() const
+    /** \brief Call a getter of the bound value, adds the name of the variable to its errors. */
+    template<typename TGetter>
+    decltype(auto) Variable::Get(TGetter getter) const
     {
         try
         {
-            return m_pVal->GetInteger();
+            return getter(*m_pVal);
         }
         catch (ParserError &exc)
         {
@@ -211,116 +213,15 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------------------------------------------
-    float_type Variable::GetFloat() const
-    {
-        try
-        {
-            return m_pVal->GetFloat();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    float_type Variable::GetImag() const
-    {
-        try
-        {
-            return m_pVal->GetImag();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    const cmplx_type& Variable::GetComplex() const
-    {
-        try
-        {
-            return m_pVal->GetComplex();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    const string_type& Variable::GetString() const
-    {
-        try
-        {
-            return m_pVal->GetString();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    bool Variable::GetBool() const
-    {
-        try
-        {
-            return m_pVal->GetBool();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    const matrix_type& Variable::GetArray() const
-    {
-        try
-        {
-            return m_pVal->GetArray();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    int Variable::GetRows() const
-    {
-        try
-        {
-            return m_pVal->GetRows();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
-
-    //-----------------------------------------------------------------------------------------------
-    int Variable::GetCols() const
-    {
-        try
-        {
-            return m_pVal->GetCols();
-        }
-        catch (ParserError &exc)
-        {
-            exc.GetContext().Ident = GetIdent();
-            throw;
-        }
-    }
+    int_type Variable::GetInteger() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetInteger(); }); }
+    float_type Variable::GetFloat() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetFloat(); }); }
+    float_type Variable::GetImag() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetImag(); }); }
+    const cmplx_type& Variable::GetComplex() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetComplex(); }); }
+    const string_type& Variable::GetString() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetString(); }); }
+    bool Variable::GetBool() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetBool(); }); }
+    const matrix_type& Variable::GetArray() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetArray(); }); }
+    int Variable::GetRows() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetRows(); }); }
+    int Variable::GetCols() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetCols(); }); }
 
   //-----------------------------------------------------------------------------------------------
   void Variable::SetFloat(float_type a_fVal)
