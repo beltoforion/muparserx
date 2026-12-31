@@ -36,6 +36,8 @@
 #include "mpError.h"
 #include "mpStringConversionHelper.h"
 
+#include <string_view>
+
 MUP_NAMESPACE_START
 
 //------------------------------------------------------------------------------
@@ -114,15 +116,15 @@ BoolValReader::~BoolValReader()
 
 bool BoolValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
 {
-	string_type sExpr(a_szExpr + a_iPos);
+	const std::basic_string_view<char_type> sExpr(a_szExpr + a_iPos);
 
-	if (sExpr.find(_T("true")) == 0)
+	if (sExpr.starts_with(_T("true")))
 	{
 		a_Val = true;
 		a_iPos += 4;
 		return true;
 	}
-	else if (sExpr.find(_T("false")) == 0)
+	else if (sExpr.starts_with(_T("false")))
 	{
 		a_Val = false;
 		a_iPos += 5;

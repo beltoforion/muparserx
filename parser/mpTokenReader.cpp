@@ -482,7 +482,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 		for (i = 0; pOprtDef[i]; i++)
 		{
 			std::size_t len(std::char_traits<char_type>::length(pOprtDef[i]));
-			if (string_type(pOprtDef[i]) == string_type(szFormula + m_nPos, szFormula + m_nPos + len))
+			if (m_sExpr.compare(m_nPos, len, pOprtDef[i]) == 0)
 			{
 				switch (i)
 				{
@@ -719,7 +719,7 @@ bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
 		// (in reverse order to find the longest match first, see IsPostOpTok)
 		for (auto item = m_pInfixOprtDef->crbegin(); item != m_pInfixOprtDef->crend(); ++item)
 		{
-			if (sTok.find(item->first) != 0)
+			if (!sTok.starts_with(item->first))
 				continue;
 
 			a_Tok = ptr_tok_type(item->second->Clone());
@@ -817,7 +817,7 @@ bool TokenReader::IsPostOpTok(ptr_tok_type &a_Tok)
 		// finds the longest matching postfix first (e.g. "mm" before "m").
 		for (auto item = m_pPostOprtDef->crbegin(); item != m_pPostOprtDef->crend(); ++item)
 		{
-			if (sTok.find(item->first) != 0)
+			if (!sTok.starts_with(item->first))
 				continue;
 
 			a_Tok = ptr_tok_type(item->second->Clone());
@@ -865,7 +865,7 @@ bool TokenReader::IsOprt(ptr_tok_type &a_Tok)
 		// Length sorting is done with ascending length so we use a reverse iterator here.
 		for (item = m_pOprtDef->rbegin(); item != m_pOprtDef->rend(); ++item)
 		{
-			if (sTok.find(item->first) != 0)
+			if (!sTok.starts_with(item->first))
 				continue;
 
 			// operator found, check if we expect one...
@@ -926,7 +926,7 @@ bool TokenReader::IsShortCutOprt(ptr_tok_type &a_Tok)
 		// Length sorting is done with ascending length so we use a reverse iterator here.
 		for (item = m_pOprtShortcutDef->rbegin(); item != m_pOprtShortcutDef->rend(); ++item)
 		{
-			if (sTok.find(item->first) != 0)
+			if (!sTok.starts_with(item->first))
 				continue;
 
 			// operator found, check if we expect one...
@@ -963,7 +963,6 @@ bool TokenReader::IsValTok(ptr_tok_type &a_Tok)
 	if (m_vValueReader.size() == 0)
 		return false;
 
-	stringstream_type stream(m_sExpr.c_str() + m_nPos);
 	string_type sTok;
 
 	try
