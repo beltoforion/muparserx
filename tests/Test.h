@@ -75,6 +75,7 @@ private:
     int TestMuparser();
     int TestInterface();
     int TestValueOprt();
+    int TestJit();
 
     void Assessment(int a_iNumErr) const;
     void Abort() const;

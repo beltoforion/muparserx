@@ -190,6 +190,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestMuparser);
     AddTest(&ParserTester::TestInterface);
     AddTest(&ParserTester::TestValueOprt);
+    AddTest(&ParserTester::TestJit);
 
     ParserTester::c_iCount = 0;
 }
