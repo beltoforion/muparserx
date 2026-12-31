@@ -85,7 +85,7 @@ double result = parser.Eval().GetFloat();
 
 `EvalFloat()` returns the `double` directly and saves a few nanoseconds per call, which matters mostly for short expressions. It reports an error if the result is not a real number.
 
-An optional just-in-time compiler makes this about 1.6 times as fast for expressions that are evaluated many times. It requires the library [sljit](https://github.com/zherczeg/sljit), see [Using a just-in-time compiler](CHANGELOG.md#using-a-just-in-time-compiler).
+An optional just-in-time compiler makes this about 1.6 times as fast for expressions that are evaluated many times. It uses the library [sljit](https://github.com/zherczeg/sljit), which is included, see [Using a just-in-time compiler](CHANGELOG.md#using-a-just-in-time-compiler).
 
 Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. The fast evaluation is not part of beta 2, it will be in the next release. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
 

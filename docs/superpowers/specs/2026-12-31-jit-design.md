@@ -144,9 +144,9 @@ If a function returns Nan, i.e. `sqrt(-1)`, the general engine evaluates the exp
 - New file `include/muparserx/JitSljit.h`, header-only like `LinAlgEigen.h`. The library `muparserx` itself never
   refers to sljit.
 - sljit is one C file (`sljitLir.c`). Whoever uses `JitSljit.h` compiles it into the own program. **[P]**
-- New CMake option `MUPARSERX_SLJIT`, default `OFF`. If it is on, sljit is downloaded with `FetchContent` and
-  provided as the target `muparserx_sljit`. The tests use it. Because sljit has no releases the commit is fixed:
-  `763ae05ee8d75f6ba15aca28273fca5ffb5a31b1`. The target is not installed. **[P]**
+- New CMake option `MUPARSERX_SLJIT`, default `OFF`. If it is on, sljit is built and provided as the target
+  `muparserx_sljit`. The tests use it. The files for x86 and ARM64 are included in `third_party/sljit`, unmodified,
+  commit `763ae05ee8d75f6ba15aca28273fca5ffb5a31b1`. **[D]** The target is not installed. **[P]**
 - `JitSljit.h` refuses to compile with `MUP_LONG_DOUBLE`, CMake reports the combination as an error. **[P]**
 
 ## Part 4: Tests

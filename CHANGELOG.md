@@ -122,17 +122,35 @@ p.SetLinAlg(std::make_shared<LinAlgEigen>());
 
 ### Using a just-in-time compiler
 
-Expressions with real numbers can be translated into machine code. In the benchmark of the Readme this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. The file `muparserx/JitSljit.h` is an adapter for [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM:
+Expressions with real numbers can be translated into machine code. In the benchmark of the Readme this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. It is based on [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM64 and is included in the folder `third_party/sljit`. Turn it on for a parser with `SetJit`:
 
 ```cpp
 #include <muparserx/Parser.h>
-#include <muparserx/JitSljit.h>   // requires sljit, not used by muparserx itself
+#include <muparserx/JitSljit.h>
+
+double x = 0;
 
 ParserX p;
 p.SetJit(std::make_shared<JitSljit>());
+p.DefineVar("x", Variable(&x));
+p.SetExpr("x*(x+1)/1000");
 ```
 
-Add the source file `sljit_src/sljitLir.c` of sljit to your project and define `SLJIT_CONFIG_AUTO=1` and `SLJIT_DEBUG=0` for all files using it. If muparserx is a part of your CMake project, set the option `MUPARSERX_SLJIT` and link the target `muparserx_sljit` instead. For all other libraries implement the interface `IJit`. `SetJit(nullptr)` turns the compiler off, this is the default.
+`Eval` and `EvalFloat` use the generated code automatically. `SetJit(nullptr)` turns the compiler off, this is the default.
+
+Your program has to be linked with sljit. If muparserx is a part of your CMake project:
+
+```cmake
+set(MUPARSERX_SLJIT ON)
+add_subdirectory(muparserx)
+
+add_executable(myapp main.cpp)
+target_link_libraries(myapp PRIVATE muparserx::muparserx muparserx_sljit)
+```
+
+Without CMake, or if muparserx is installed, compile the C file `third_party/sljit/sljit_src/sljitLir.c` as a part of your program. Add its folder to the include path and define `SLJIT_CONFIG_AUTO=1` and `SLJIT_DEBUG=0` for this file and for all files including `JitSljit.h`. The license of sljit (BSD 2-Clause) requires its copyright notice in the documentation of your program.
+
+For all other libraries implement the interface `IJit`.
 
 Everything that can not be translated is evaluated like before. Please note:
 

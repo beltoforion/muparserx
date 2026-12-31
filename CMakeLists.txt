@@ -22,7 +22,7 @@ option(BUILD_EXAMPLES "Build the example application" ${top_level})
 option(BUILD_TESTS "Build the tests" ${top_level})
 option(MUPARSERX_INSTALL "Install muparserx" ${top_level})
 option(MUPARSERX_LONG_DOUBLE "Calculate with long double instead of double" OFF)
-option(MUPARSERX_SLJIT "Download sljit and test the just-in-time compiler" OFF)
+option(MUPARSERX_SLJIT "Build sljit and test the just-in-time compiler" OFF)
 
 include(GNUInstallDirs)
 
@@ -75,22 +75,11 @@ if(MUPARSERX_SLJIT)
     if(MUPARSERX_LONG_DOUBLE)
         message(FATAL_ERROR "MUPARSERX_SLJIT can not be combined with MUPARSERX_LONG_DOUBLE")
     endif()
-    if(CMAKE_VERSION VERSION_LESS 3.18)
-        message(FATAL_ERROR "MUPARSERX_SLJIT requires CMake 3.18")
-    endif()
 
     enable_language(C)
     find_package(Threads REQUIRED)
-    include(FetchContent)
-    # There are no releases. The folder sljit_src has no CMakeLists.txt, only the source code is needed.
-    FetchContent_Declare(sljit
-        GIT_REPOSITORY https://github.com/zherczeg/sljit.git
-        GIT_TAG 763ae05ee8d75f6ba15aca28273fca5ffb5a31b1
-        SOURCE_SUBDIR sljit_src)
-    FetchContent_MakeAvailable(sljit)
-
-    add_library(muparserx_sljit STATIC ${sljit_SOURCE_DIR}/sljit_src/sljitLir.c)
-    target_include_directories(muparserx_sljit SYSTEM PUBLIC ${sljit_SOURCE_DIR}/sljit_src)
+    add_library(muparserx_sljit STATIC third_party/sljit/sljit_src/sljitLir.c)
+    target_include_directories(muparserx_sljit SYSTEM PUBLIC third_party/sljit/sljit_src)
     target_compile_definitions(muparserx_sljit PUBLIC SLJIT_CONFIG_AUTO=1 SLJIT_DEBUG=0 SLJIT_VERBOSE=0)
     target_link_libraries(muparserx_sljit PUBLIC Threads::Threads)
 endif()
