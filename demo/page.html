@@ -54,6 +54,8 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .note { display: flex; justify-content: space-between; gap: 1rem; margin: .6rem 0 0; color: var(--mist); font-size: .85rem; }
 #pause { font-size: .85rem; padding: 0; text-decoration: underline; text-underline-offset: .25em; }
 
+.embedded .top { display: none; }
+
 @media (max-width: 820px) {
     .bottom { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-bottom: 1rem; }
     .lead { font-size: .9rem; }
@@ -66,7 +68,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 <canvas id="view" aria-label="Surface made of points, their height is the result of the formula"></canvas>
 
 <header class="top">
-    <a class="brand" href="https://beltoforion.de/en/muparserx/5.x">muparserx</a>
+    <a class="brand" href="https://beltoforion.de/en/muparserx">muparserx</a>
     <a href="https://github.com/beltoforion/muparserx">Source code</a>
 </header>
 
@@ -89,6 +91,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+if (window !== top) document.documentElement.classList.add('embedded');
 
 const EXAMPLES = [
     ['Flower', '((x^4-6*x^2*y^2+y^4)*c+4*x*y*(x^2-y^2)*s)/(6+0.5*r^4+0.02*r^4*r^2)+3*s*(1-r^2)/(1+r^4)'],
@@ -194,7 +197,7 @@ function resizeTarget(t, w, h) {
 
 const light = target(), glowA = target(), glowB = target();
 const emptyArray = gl.createVertexArray();
-const camera = {yaw: .6, pitch: .62, dist: 13, spin: calm ? 0 : .07};
+const camera = {yaw: 0, pitch: .8, dist: 13, spin: calm ? 0 : .07};
 
 function pass(prog, to, w, h, texture, texture2) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, to);
@@ -480,7 +483,8 @@ canvas.onpointermove = e => {
         pointer.targetY = -pz * f;
     }
 };
-canvas.onwheel = e => { e.preventDefault(); camera.dist = Math.min(20, Math.max(8, camera.dist * Math.exp(e.deltaY * .0008))); };
+// The wheel scrolls the page if the demo is a part of it
+if (window === top) canvas.onwheel = e => { e.preventDefault(); camera.dist = Math.min(20, Math.max(8, camera.dist * Math.exp(e.deltaY * .0008))); };
 </script>
 </body>
 </html>
