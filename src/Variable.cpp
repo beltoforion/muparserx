@@ -96,7 +96,7 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------------------------------
-  IValue& Variable::operator=(string_type val)
+  IValue& Variable::operator=(std::string val)
   {
     assert(m_pVal);
     return m_pVal->operator=(val);
@@ -182,7 +182,7 @@ MUP_NAMESPACE_START
   /** \brief Returns a character representing the type of the variable. 
       \throw nothrow  
   */
-  char_type Variable::GetType() const
+  char Variable::GetType() const
   {
     return (m_pVal) ? m_pVal->GetType() : 'v';
   }
@@ -217,7 +217,7 @@ MUP_NAMESPACE_START
     float_type Variable::GetFloat() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetFloat(); }); }
     float_type Variable::GetImag() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetImag(); }); }
     const cmplx_type& Variable::GetComplex() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetComplex(); }); }
-    const string_type& Variable::GetString() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetString(); }); }
+    const std::string& Variable::GetString() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetString(); }); }
     bool Variable::GetBool() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetBool(); }); }
     const matrix_type& Variable::GetArray() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetArray(); }); }
     int Variable::GetRows() const { return Get([](const IValue &val) -> decltype(auto) { return val.GetRows(); }); }
@@ -231,7 +231,7 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------------------------------
-  void Variable::SetString(const string_type &a_sVal)
+  void Variable::SetString(const std::string &a_sVal)
   {
     assert(m_pVal);
     *m_pVal = a_sVal;
@@ -269,27 +269,27 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------------------------------
-  string_type Variable::AsciiDump() const
+  std::string Variable::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
-    ss << g_sCmdCode[ GetCode() ];
-    ss << _T(" [addr=0x") << std::hex << this << std::dec;
-    ss << _T("; pos=") << GetExprPos();
-    ss << _T("; id=\"") << GetIdent() << _T("\"");
-    ss << _T("; type=\"") << GetType() << _T("\"");
-    ss << _T("; val=");
+    ss << g_sCmdCode[(int)GetCode()];
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; id=\"" << GetIdent() << "\"";
+    ss << "; type=\"" << GetType() << "\"";
+    ss << "; val=";
 
     switch(GetType())
     {
     case 'i': ss << (int_type)GetFloat(); break;
     case 'f': ss << GetFloat(); break;
-    case 'm': ss << _T("(array)"); break;
-    case 's': ss << _T("\"") << GetString() << _T("\""); break;
+    case 'm': ss << "(array)"; break;
+    case 's': ss << "\"" << GetString() << "\""; break;
     }
 
-    ss << ((IsFlagSet(IToken::flVOLATILE)) ? _T("; ") : _T("; not ")) << _T("vol");
-    ss << _T("]");
+    ss << ((IsFlagSet(IToken::flVOLATILE)) ? "; " : "; not ") << "vol";
+    ss << "]";
 
     return ss.str();
   }

@@ -43,7 +43,7 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------------
 
   TokenIfThenElse::TokenIfThenElse(ECmdCode eCode)
-    :IToken(eCode, g_sCmdCode[ eCode ])
+    :IToken(eCode, g_sCmdCode[(int)eCode])
     ,IPrecedence()
     ,m_nOffset()
   {}
@@ -67,15 +67,15 @@ MUP_NAMESPACE_START
   }
 
   //---------------------------------------------------------------------------
-  string_type TokenIfThenElse::AsciiDump() const
+  std::string TokenIfThenElse::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
     ss << GetIdent();
-    ss << _T(" [addr=0x") << std::hex << this << std::dec;
-    ss << _T("; pos=") << GetExprPos();
-    ss << _T("; offset=") << m_nOffset;
-    ss << _T("]");
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; offset=" << m_nOffset;
+    ss << "]";
     return ss.str();
   }
   

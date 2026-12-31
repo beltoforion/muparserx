@@ -68,15 +68,15 @@ void PackageStr::AddToParser(ParserXBase *pParser)
 }
 
 //------------------------------------------------------------------------------
-string_type PackageStr::GetDesc() const
+std::string PackageStr::GetDesc() const
 {
-  return _T("A package for string operations.");
+  return "A package for string operations.";
 }
 
 //------------------------------------------------------------------------------
-string_type PackageStr::GetPrefix() const
+std::string PackageStr::GetPrefix() const
 {
-  return _T("");
+  return "";
 }
 
 MUP_NAMESPACE_END

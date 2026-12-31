@@ -54,7 +54,7 @@ MUP_NAMESPACE_START
 class OprtShortcutLogicOrBegin : public IOprtBinShortcut
 {
 public:
-	OprtShortcutLogicOrBegin(const char_type* szIdent = _T("||"));
+	OprtShortcutLogicOrBegin(const char* szIdent = "||");
 	virtual IToken* Clone() const override;
 };
 
@@ -66,7 +66,7 @@ public:
 class OprtShortcutLogicOrEnd : public IOprtBinShortcut
 {
 public:
-	OprtShortcutLogicOrEnd(const char_type* szIdent = _T("||"));
+	OprtShortcutLogicOrEnd(const char* szIdent = "||");
 	virtual IToken* Clone() const override;
 };
 
@@ -78,7 +78,7 @@ public:
 class OprtShortcutLogicAndBegin : public IOprtBinShortcut
 {
 public:
-	OprtShortcutLogicAndBegin(const char_type* szIdent = _T("&&"));
+	OprtShortcutLogicAndBegin(const char* szIdent = "&&");
 	virtual IToken* Clone() const override;
 };
 
@@ -89,7 +89,7 @@ public:
 class OprtShortcutLogicAndEnd : public IOprtBinShortcut
 {
 public:
-	OprtShortcutLogicAndEnd(const char_type* szIdent = _T("&&"));
+	OprtShortcutLogicAndEnd(const char* szIdent = "&&");
 	virtual IToken* Clone() const override;
 };
 

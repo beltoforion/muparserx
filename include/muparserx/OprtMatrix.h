@@ -48,9 +48,9 @@ MUP_NAMESPACE_START
   {
   public:
     /** \param a_bConjugate If true complex values are replaced with their conjugate */
-    OprtTranspose(const char_type *a_szIdent = _T("'"), bool a_bConjugate = true);
+    OprtTranspose(const char *a_szIdent = "'", bool a_bConjugate = true);
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
 
   private:
@@ -68,7 +68,7 @@ MUP_NAMESPACE_START
       /** \param rows The number of elements in each row of the literal */
       explicit OprtCreateArray(const std::vector<int> &rows);
 	  virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	  virtual const char_type* GetDesc() const override;
+	  virtual const char* GetDesc() const override;
 	  virtual IToken* Clone() const override;
 
   private:
@@ -84,7 +84,7 @@ MUP_NAMESPACE_START
     OprtColon();
     bool AddStep();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; 
 
@@ -96,7 +96,7 @@ MUP_NAMESPACE_START
   public:
     OprtLeftDiv();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; 
 MUP_NAMESPACE_END

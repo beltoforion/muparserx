@@ -11,7 +11,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
 
   OprtFact::OprtFact()
-    :IOprtPostfix(_T("!"))
+    :IOprtPostfix("!")
   {}
 
   //-----------------------------------------------------------
@@ -52,9 +52,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtFact::GetDesc() const
+  const char* OprtFact::GetDesc() const
   {
-    return _T("x! - Returns factorial of a non-negative integer.");
+    return "x! - Returns factorial of a non-negative integer.";
   }
 
   //-----------------------------------------------------------
@@ -70,7 +70,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------
 
     OprtPercentage::OprtPercentage()
-      :IOprtPostfix(_T("%"))
+      :IOprtPostfix("%")
     {}
 
     //-----------------------------------------------------------
@@ -91,9 +91,9 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------
-    const char_type* OprtPercentage::GetDesc() const
+    const char* OprtPercentage::GetDesc() const
     {
-      return _T("x% - Returns percentage of integer/float.");
+      return "x% - Returns percentage of integer/float.";
     }
 
     //-----------------------------------------------------------

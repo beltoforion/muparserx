@@ -69,7 +69,7 @@ MUP_NAMESPACE_START
         \param a_Val If a value is found it is stored in a_Val
         \return true if a value was found
     */
-    virtual bool IsValue(const char_type *a_szExpr,
+    virtual bool IsValue(const char *a_szExpr,
                          int &a_iPos, 
                          Value &a_Val ) = 0;
 

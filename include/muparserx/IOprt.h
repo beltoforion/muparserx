@@ -56,9 +56,9 @@ MUP_NAMESPACE_START
     {
     public:
 
-      IOprtBin(const char_type *a_szIdent, int nPrec, EOprtAsct eAsc);
+      IOprtBin(const char *a_szIdent, int nPrec, EOprtAsct eAsc);
       virtual ~IOprtBin();
-      virtual string_type AsciiDump() const;
+      virtual std::string AsciiDump() const;
 
       //------------------------------------------
       // IPrecedence implementation
@@ -81,7 +81,7 @@ MUP_NAMESPACE_START
     class OprtElementwise : public TOprt
     {
     public:
-      explicit OprtElementwise(const char_type *a_szIdent)
+      explicit OprtElementwise(const char *a_szIdent)
       {
         this->SetIdent(a_szIdent);
       }
@@ -92,9 +92,9 @@ MUP_NAMESPACE_START
           TOprt::Eval(stack, argc, nret);
       }
 
-      virtual const char_type* GetDesc() const override
+      virtual const char* GetDesc() const override
       {
-        return _T("element-wise matrix operator");
+        return "element-wise matrix operator";
       }
 
       virtual IToken* Clone() const override
@@ -112,9 +112,9 @@ MUP_NAMESPACE_START
     class IOprtPostfix : public ICallback
     {
     public:
-        IOprtPostfix(const char_type *a_szIdent);
+        IOprtPostfix(const char *a_szIdent);
         virtual ~IOprtPostfix();
-        virtual string_type AsciiDump() const;
+        virtual std::string AsciiDump() const;
     }; // class IOperator
 
 
@@ -126,9 +126,9 @@ MUP_NAMESPACE_START
                        public IPrecedence
     {
     public:
-      IOprtInfix(const char_type *a_szIdent, int nPrec);
+      IOprtInfix(const char *a_szIdent, int nPrec);
       virtual ~IOprtInfix();
-      virtual string_type AsciiDump() const;
+      virtual std::string AsciiDump() const;
 
       //------------------------------------------
       // IPrecedence implementation

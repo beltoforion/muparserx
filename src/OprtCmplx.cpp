@@ -47,7 +47,7 @@ MUP_NAMESPACE_START
 //-------------------------------------------------------------------------------------------------
 
 OprtSignCmplx::OprtSignCmplx()
-:IOprtInfix(_T("-"), prINFIX)
+:IOprtInfix("-", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -80,9 +80,9 @@ void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtSignCmplx::GetDesc() const
+const char* OprtSignCmplx::GetDesc() const
 {
-    return _T("negative sign operator");
+    return "negative sign operator";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ IToken* OprtSignCmplx::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtSignPosCmplx::OprtSignPosCmplx()
-    :IOprtInfix(_T("+"), prINFIX)
+    :IOprtInfix("+", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -117,9 +117,9 @@ void OprtSignPosCmplx::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtSignPosCmplx::GetDesc() const
+const char* OprtSignPosCmplx::GetDesc() const
 {
-    return _T("+x - positive sign operator");
+    return "+x - positive sign operator";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -135,7 +135,7 @@ IToken* OprtSignPosCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtAddCmplx::OprtAddCmplx()
-:IOprtBin(_T("+"), (int)prADD_SUB, oaLEFT)
+:IOprtBin("+", (int)prADD_SUB, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -169,9 +169,9 @@ void OprtAddCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtAddCmplx::GetDesc() const
+const char* OprtAddCmplx::GetDesc() const
 {
-    return _T("addition");
+    return "addition";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ IToken* OprtAddCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtSubCmplx::OprtSubCmplx()
-:IOprtBin(_T("-"), (int)prADD_SUB, oaLEFT)
+:IOprtBin("-", (int)prADD_SUB, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -220,9 +220,9 @@ void OprtSubCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtSubCmplx::GetDesc() const
+const char* OprtSubCmplx::GetDesc() const
 {
-    return _T("subtraction");
+    return "subtraction";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -238,7 +238,7 @@ IToken* OprtSubCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtMulCmplx::OprtMulCmplx()
-:IOprtBin(_T("*"), (int)prMUL_DIV, oaLEFT)
+:IOprtBin("*", (int)prMUL_DIV, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -254,9 +254,9 @@ void OprtMulCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtMulCmplx::GetDesc() const
+const char* OprtMulCmplx::GetDesc() const
 {
-    return _T("foo*bar - multiplication");
+    return "foo*bar - multiplication";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ IToken* OprtMulCmplx::Clone() const
 
 
 OprtDivCmplx::OprtDivCmplx()
-:IOprtBin(_T("/"), (int)prMUL_DIV, oaLEFT)
+:IOprtBin("/", (int)prMUL_DIV, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -303,9 +303,9 @@ void OprtDivCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtDivCmplx::GetDesc() const
+const char* OprtDivCmplx::GetDesc() const
 {
-    return _T("division");
+    return "division";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -321,7 +321,7 @@ IToken* OprtDivCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtPowCmplx::OprtPowCmplx()
-:IOprtBin(_T("^"), (int)prPOW, oaRIGHT)
+:IOprtBin("^", (int)prPOW, oaRIGHT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -351,9 +351,9 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nr
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtPowCmplx::GetDesc() const
+const char* OprtPowCmplx::GetDesc() const
 {
-    return _T("x^y - Raises x to the power of y. x may be a square matrix if y is an integer.");
+    return "x^y - Raises x to the power of y. x may be a square matrix if y is an integer.";
 }
 
 //-----------------------------------------------------------------------------------------------

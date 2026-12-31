@@ -47,8 +47,8 @@ class IPackage
 public:
 
   virtual void AddToParser(ParserXBase *pParser) = 0;
-  virtual string_type GetDesc() const = 0;
-  virtual string_type GetPrefix() const = 0;
+  virtual std::string GetDesc() const = 0;
+  virtual std::string GetPrefix() const = 0;
 
 protected:
 

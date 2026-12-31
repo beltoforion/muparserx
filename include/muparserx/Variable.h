@@ -64,7 +64,7 @@ MUP_NAMESPACE_START
     virtual IValue& operator=(const cmplx_type &val);
     virtual IValue& operator=(int_type val);
     virtual IValue& operator=(float_type val);
-    virtual IValue& operator=(string_type val);
+    virtual IValue& operator=(std::string val);
     virtual IValue& operator=(bool_type val);
     virtual IValue& operator+=(const IValue &ref);
     virtual IValue& operator-=(const IValue &ref);
@@ -72,14 +72,14 @@ MUP_NAMESPACE_START
 
     virtual ~Variable();
 
-    virtual char_type GetType() const;
+    virtual char GetType() const;
     
     virtual int_type GetInteger() const;
     virtual float_type GetFloat() const;
     virtual float_type GetImag() const;
     virtual bool GetBool() const;
     virtual const cmplx_type& GetComplex() const;
-    virtual const string_type& GetString() const;
+    virtual const std::string& GetString() const;
     virtual const matrix_type& GetArray() const;
     virtual int GetRows() const;
     virtual int GetCols() const;
@@ -89,20 +89,20 @@ MUP_NAMESPACE_START
     virtual Value* AsValue();
 
     void SetFloat(float_type a_fVal);
-    void SetString(const string_type &a_sVal);
+    void SetString(const std::string &a_sVal);
     void SetBool(bool a_bVal);
 
     void Bind(IValue *pValue);
 
     IValue* GetPtr() const;
-    string_type AsciiDump() const;
+    std::string AsciiDump() const;
 
   private:
 
     IValue *m_pVal;    ///< Pointer to the value object bound to this variable
 
     void Assign(const Variable &a_Var);
-    void CheckType(char_type a_cType) const;
+    void CheckType(char a_cType) const;
 
     template<typename TGetter>
     decltype(auto) Get(TGetter getter) const;

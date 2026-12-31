@@ -56,7 +56,7 @@ MUP_NAMESPACE_START
   public:
     OprtSignCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class OprtSignCmplx
 
@@ -66,7 +66,7 @@ MUP_NAMESPACE_START
   public:
     OprtSignPosCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class OprtSignPosCmplx
 
@@ -79,7 +79,7 @@ MUP_NAMESPACE_START
   public:
     OprtAddCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -92,7 +92,7 @@ MUP_NAMESPACE_START
   public:
     OprtSubCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -105,7 +105,7 @@ MUP_NAMESPACE_START
   public:
     OprtMulCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -118,7 +118,7 @@ MUP_NAMESPACE_START
   public:
     OprtDivCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -131,7 +131,7 @@ MUP_NAMESPACE_START
   public:
     OprtPowCmplx();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; 
 }  // namespace mu

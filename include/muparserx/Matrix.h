@@ -85,7 +85,7 @@ public:
 	int GetDim() const;
 
 	/** \brief Returns the kind of storage: 'f' real, 'c' complex, 'b' boolean or 'm' mixed */
-	char_type GetType() const;
+	char GetType() const;
 
 	/** \brief Direct access to packed numbers. 
 	    \return The elements column by column or null if the matrix does not store elements of type T.

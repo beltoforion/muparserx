@@ -59,7 +59,7 @@ MUP_NAMESPACE_START
     OprtAssign();
 
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -73,7 +73,7 @@ MUP_NAMESPACE_START
   public:
     explicit OprtMultiAssign(const std::vector<ptr_tok_type> &targets);
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
     int GetTargetCount() const;
 
@@ -91,7 +91,7 @@ MUP_NAMESPACE_START
   public:
     OprtAssignAdd();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -105,7 +105,7 @@ MUP_NAMESPACE_START
   public:
     OprtAssignSub();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -119,7 +119,7 @@ MUP_NAMESPACE_START
   public:
     OprtAssignMul();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -134,7 +134,7 @@ MUP_NAMESPACE_START
     
     OprtAssignDiv();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 

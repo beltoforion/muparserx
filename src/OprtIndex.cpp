@@ -41,7 +41,7 @@ MUP_NAMESPACE_START
     //-----------------------------------------------------------------------------------------------
 
     OprtIndex::OprtIndex(const std::vector<bool> &whole)
-        :ICallback(cmIC, _T("Index operator"), -1)
+        :ICallback(cmIC, "Index operator", -1)
         ,m_whole(whole)
         ,m_bAssignTarget(false)
     {}
@@ -201,7 +201,7 @@ MUP_NAMESPACE_START
                 throw ParserError(ErrorContext(ecEMPTY_MATRIX));
 
             // The return value is a copy
-            Value val(_T('v'));
+            Value val('v');
             if (vPos.size() == 1)
                 val = stack[0]->IsMatrix() ? Value(stack[0]->GetArray().At(vPos[0] % rows, vPos[0] / rows)) : Value(*stack[0]);
             else if (stack[0]->IsMatrix() && !vPos.empty())
@@ -233,9 +233,9 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------------------------------------------
-    const char_type* OprtIndex::GetDesc() const
+    const char* OprtIndex::GetDesc() const
     {
-        return _T("(,) - The index operator.");
+        return "(,) - The index operator.";
     }
 
     //-----------------------------------------------------------------------------------------------
@@ -301,7 +301,7 @@ MUP_NAMESPACE_START
     //-----------------------------------------------------------------------------------------------
 
     TokenIndexLast::TokenIndexLast(int idx)
-        :IToken(cmIDX_LAST, _T("end"))
+        :IToken(cmIDX_LAST, "end")
         ,m_idx(idx)
         ,m_count(1)
     {}

@@ -55,7 +55,7 @@ IPackage* PackageCmplx::Instance()
 void PackageCmplx::AddToParser(ParserXBase *pParser)
 {
   // Constants
-  pParser->DefineConst( _T("i"), cmplx_type(0.0, 1.0) );
+  pParser->DefineConst( "i", cmplx_type(0.0, 1.0) );
 
   // Complex valued functions
   pParser->DefineFun(new FunCmplxReal());
@@ -84,23 +84,23 @@ void PackageCmplx::AddToParser(ParserXBase *pParser)
   pParser->DefineOprt(new OprtMulCmplx());
   pParser->DefineOprt(new OprtDivCmplx());
   pParser->DefineOprt(new OprtPowCmplx());
-  pParser->DefineOprt(new OprtElementwise<OprtMulCmplx>(_T(".*")));
-  pParser->DefineOprt(new OprtElementwise<OprtDivCmplx>(_T("./")));
-  pParser->DefineOprt(new OprtElementwise<OprtPowCmplx>(_T(".^")));
+  pParser->DefineOprt(new OprtElementwise<OprtMulCmplx>(".*"));
+  pParser->DefineOprt(new OprtElementwise<OprtDivCmplx>("./"));
+  pParser->DefineOprt(new OprtElementwise<OprtPowCmplx>(".^"));
   pParser->DefineInfixOprt(new OprtSignCmplx());
   pParser->DefineInfixOprt(new OprtSignPosCmplx());
 }
 
 //------------------------------------------------------------------------------
-string_type PackageCmplx::GetDesc() const
+std::string PackageCmplx::GetDesc() const
 {
-  return _T("");
+  return "";
 }
 
 //------------------------------------------------------------------------------
-string_type PackageCmplx::GetPrefix() const
+std::string PackageCmplx::GetPrefix() const
 {
-  return _T("");
+  return "";
 }
 
 MUP_NAMESPACE_END

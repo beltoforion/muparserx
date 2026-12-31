@@ -42,22 +42,22 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------------------------------------------
 
 OprtStrAdd::OprtStrAdd()
-:IOprtBin(_T("//"), (int)prADD_SUB, oaLEFT)
+:IOprtBin("//", (int)prADD_SUB, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
 void OprtStrAdd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     MUP_VERIFY(argc == 2);
-    string_type a = stack[0]->GetString();
-    string_type b = stack[1]->GetString();
+    std::string a = stack[0]->GetString();
+    std::string b = stack[1]->GetString();
     Return(stack, 0, a + b);
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtStrAdd::GetDesc() const
+const char* OprtStrAdd::GetDesc() const
 {
-    return _T("string concatenation");
+    return "string concatenation";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -80,9 +80,9 @@ IToken* OprtStrAdd::Clone() const
             Return(stack, 0, *stack[0] OPRT *stack[1]);              \
     }                                                                \
                                                                      \
-    const char_type* CLASS::GetDesc() const                          \
+    const char* CLASS::GetDesc() const                          \
     {                                                                \
-        return _T(DESC);                                             \
+        return DESC;                                             \
     }                                                                \
                                                                      \
     IToken* CLASS::Clone() const                                     \
@@ -90,12 +90,12 @@ IToken* OprtStrAdd::Clone() const
         return new CLASS(*this);                                     \
     }
 
-OprtEQ::OprtEQ() :IOprtBin(_T("=="), (int)prRELATIONAL1, oaLEFT) {}
-OprtNEQ::OprtNEQ(const char_type *a_szIdent) :IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT) {}
-OprtLT::OprtLT() :IOprtBin(_T("<"), (int)prRELATIONAL2, oaLEFT) {}
-OprtGT::OprtGT() :IOprtBin(_T(">"), (int)prRELATIONAL2, oaLEFT) {}
-OprtLE::OprtLE() :IOprtBin(_T("<="), (int)prRELATIONAL2, oaLEFT) {}
-OprtGE::OprtGE() :IOprtBin(_T(">="), (int)prRELATIONAL2, oaLEFT) {}
+OprtEQ::OprtEQ() :IOprtBin("==", (int)prRELATIONAL1, oaLEFT) {}
+OprtNEQ::OprtNEQ(const char *a_szIdent) :IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT) {}
+OprtLT::OprtLT() :IOprtBin("<", (int)prRELATIONAL2, oaLEFT) {}
+OprtGT::OprtGT() :IOprtBin(">", (int)prRELATIONAL2, oaLEFT) {}
+OprtLE::OprtLE() :IOprtBin("<=", (int)prRELATIONAL2, oaLEFT) {}
+OprtGE::OprtGE() :IOprtBin(">=", (int)prRELATIONAL2, oaLEFT) {}
 
 MUP_COMPARE_OPRT(OprtEQ, ==, "equals operator")
 MUP_COMPARE_OPRT(OprtNEQ, !=, "not equal operator")
@@ -108,13 +108,13 @@ MUP_COMPARE_OPRT(OprtGE, >=, "greater or equal operator")
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Make sure a value or all elements of a matrix are boolean. */
-static void CheckBool(const IValue &val, const string_type &ident, int arg)
+static void CheckBool(const IValue &val, const std::string &ident, int arg)
 {
     for (int i = 0; i < val.GetRows(); ++i)
     {
         for (int j = 0; j < val.GetCols(); ++j)
         {
-            const char_type type = val.IsMatrix() ? val.GetArray().At(i, j).GetType() : val.GetType();
+            const char type = val.IsMatrix() ? val.GetArray().At(i, j).GetType() : val.GetType();
             if (type != 'b')
                 throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, type, 'b', arg));
         }
@@ -128,7 +128,7 @@ static void CheckBool(const IValue &val, const string_type &ident, int arg)
 //-----------------------------------------------------------------------------------------------
 
 OprtAnd::OprtAnd()
-    :IOprtBin(_T("&"), (int)prBIT_AND, oaLEFT)
+    :IOprtBin("&", (int)prBIT_AND, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -169,9 +169,9 @@ void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtAnd::GetDesc() const
+const char* OprtAnd::GetDesc() const
 {
-    return _T("bitwise and for integers, logical and for boolean values");
+    return "bitwise and for integers, logical and for boolean values";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ IToken* OprtAnd::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtOr::OprtOr()
-    :IOprtBin(_T("|"), (int)prBIT_OR, oaLEFT)
+    :IOprtBin("|", (int)prBIT_OR, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -228,9 +228,9 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtOr::GetDesc() const
+const char* OprtOr::GetDesc() const
 {
-    return _T("bitwise or for integers, logical or for boolean values");
+    return "bitwise or for integers, logical or for boolean values";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -245,7 +245,7 @@ IToken* OprtOr::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtLogicOr::OprtLogicOr(const char_type *szIdent)
+OprtLogicOr::OprtLogicOr(const char *szIdent)
     :IOprtBin(szIdent, (int)prLOGIC_OR, oaLEFT)
 {}
 
@@ -257,9 +257,9 @@ void OprtLogicOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtLogicOr::GetDesc() const
+const char* OprtLogicOr::GetDesc() const
 {
-    return _T("logical or");
+    return "logical or";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ IToken* OprtLogicOr::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtLogicAnd::OprtLogicAnd(const char_type *szIdent)
+OprtLogicAnd::OprtLogicAnd(const char *szIdent)
     :IOprtBin(szIdent, (int)prLOGIC_AND, oaLEFT)
 {}
 
@@ -286,9 +286,9 @@ void OprtLogicAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtLogicAnd::GetDesc() const
+const char* OprtLogicAnd::GetDesc() const
 {
-    return _T("logical and");
+    return "logical and";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -305,7 +305,7 @@ IToken* OprtLogicAnd::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtShl::OprtShl()
-    :IOprtBin(_T("<<"), (int)prSHIFT, oaLEFT)
+    :IOprtBin("<<", (int)prSHIFT, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -345,9 +345,9 @@ void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtShl::GetDesc() const
+const char* OprtShl::GetDesc() const
 {
-    return _T("shift left");
+    return "shift left";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -363,7 +363,7 @@ IToken* OprtShl::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtShr::OprtShr()
-    :IOprtBin(_T(">>"), (int)prSHIFT, oaLEFT)
+    :IOprtBin(">>", (int)prSHIFT, oaLEFT)
 {}
 
 //-----------------------------------------------------------
@@ -399,9 +399,9 @@ void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtShr::GetDesc() const
+const char* OprtShr::GetDesc() const
 {
-    return _T("shift right");
+    return "shift right";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -417,7 +417,7 @@ IToken* OprtShr::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtNot::OprtNot()
-    :IOprtInfix(_T("~"), prINFIX)
+    :IOprtInfix("~", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -428,9 +428,9 @@ void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtNot::GetDesc() const
+const char* OprtNot::GetDesc() const
 {
-    return _T("~x - logical not");
+    return "~x - logical not";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -446,7 +446,7 @@ IToken* OprtNot::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtCastToFloat::OprtCastToFloat()
-    :IOprtInfix(_T("(float)"), prINFIX)
+    :IOprtInfix("(float)", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -472,9 +472,9 @@ void OprtCastToFloat::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtCastToFloat::GetDesc() const
+const char* OprtCastToFloat::GetDesc() const
 {
-    return _T("cast a value into a floating point number");
+    return "cast a value into a floating point number";
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -490,7 +490,7 @@ IToken* OprtCastToFloat::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtCastToInt::OprtCastToInt()
-    :IOprtInfix(_T("(int)"), prINFIX)
+    :IOprtInfix("(int)", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -516,9 +516,9 @@ void OprtCastToInt::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char_type* OprtCastToInt::GetDesc() const
+const char* OprtCastToInt::GetDesc() const
 {
-    return _T("cast a value into a floating point number");
+    return "cast a value into a floating point number";
 }
 
 //-----------------------------------------------------------------------------------------------

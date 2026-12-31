@@ -33,7 +33,7 @@
 #include <cmath>
 #include <cassert>
 #include <cstdio>
-#include <cwchar>
+#include <cctype>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -43,10 +43,8 @@
 
 #ifdef _MSC_VER
 #  define SSCANF sscanf_s
-#  define SWSCANF swscanf_s
 #else
 #  define SSCANF sscanf
-#  define SWSCANF swscanf
 #endif
 
 MUP_NAMESPACE_START
@@ -58,20 +56,21 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunStrLen::FunStrLen()
-    :ICallback(cmFUNC, _T("strlen"), 1)
+    :ICallback(cmFUNC, "strlen", 1)
   {}
 
   //------------------------------------------------------------------------------
   void FunStrLen::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    string_type str = stack[0]->GetString();
-    Return(stack, 0, (float_type)str.length());
+    std::string str = stack[0]->GetString();
+    // Count characters, not the bytes following the first one of an UTF-8 character
+    Return(stack, 0, (float_type)std::count_if(str.begin(), str.end(), [](char c) { return (c & 0xC0) != 0x80; }));
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunStrLen::GetDesc() const
+  const char* FunStrLen::GetDesc() const
   {
-    return _T("strlen(s) - Returns the length of the string s.");
+    return "strlen(s) - Returns the number of characters of the string s.";
   }
 
   //------------------------------------------------------------------------------
@@ -87,7 +86,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunStrToUpper::FunStrToUpper()
-    :ICallback(cmFUNC, _T("toupper"), 1)
+    :ICallback(cmFUNC, "toupper", 1)
   {}
 
   //------------------------------------------------------------------------------
@@ -95,16 +94,16 @@ MUP_NAMESPACE_START
   {
     using namespace std;
 
-    string_type str = stack[0]->GetString();
-    std::transform(str.begin(), str.end(), str.begin(), ::toupper);
+    std::string str = stack[0]->GetString();
+    std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) { return (char)std::toupper(c); });
 
     Return(stack, 0, str);
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunStrToUpper::GetDesc() const
+  const char* FunStrToUpper::GetDesc() const
   {
-    return _T("toupper(s) - Converts the string s to uppercase characters.");
+    return "toupper(s) - Converts the string s to uppercase characters.";
   }
 
   //------------------------------------------------------------------------------
@@ -120,7 +119,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunStrToLower::FunStrToLower()
-    :ICallback(cmFUNC, _T("tolower"), 1)
+    :ICallback(cmFUNC, "tolower", 1)
   {}
 
   //------------------------------------------------------------------------------
@@ -128,16 +127,16 @@ MUP_NAMESPACE_START
   {
     using namespace std;
 
-    string_type str = stack[0]->GetString();
-    std::transform(str.begin(), str.end(), str.begin(), ::tolower);
+    std::string str = stack[0]->GetString();
+    std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) { return (char)std::tolower(c); });
 
     Return(stack, 0, str);
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunStrToLower::GetDesc() const
+  const char* FunStrToLower::GetDesc() const
   {
-    return _T("tolower(s) - Converts the string s to lowercase characters.");
+    return "tolower(s) - Converts the string s to lowercase characters.";
   }
 
   //------------------------------------------------------------------------------
@@ -153,35 +152,31 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunStrToDbl::FunStrToDbl()
-    :ICallback(cmFUNC, _T("str2dbl"), 1)
+    :ICallback(cmFUNC, "str2dbl", 1)
   {}
 
   //------------------------------------------------------------------------------
   void FunStrToDbl::Eval(ptr_val_type *stack, [[maybe_unused]] int a_iArgc, int /*nret*/)
   {
     assert(a_iArgc==1);
-    string_type in;
+    std::string in;
     double out;   // <- double is intended here, even if float_type is long double.
                   // sscanf does not work with long double when using GCC!
 
     in = stack[0]->GetString();
     
-#ifndef MUP_USE_WIDE_STRING    
     const int num = SSCANF(in.c_str(), "%lf", &out);
-#else
-    const int num = SWSCANF(in.c_str(), _T("%lf"), &out);
-#endif
 
     if (num != 1)
-      throw ParserError(_T("The string is not a number."));
+      throw ParserError("The string is not a number.");
 
     Return(stack, 0, (float_type)out);
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunStrToDbl::GetDesc() const
+  const char* FunStrToDbl::GetDesc() const
   {
-    return _T("str2dbl(s) - Converts the string stored in s into a floating foint value.");
+    return "str2dbl(s) - Converts the string stored in s into a floating foint value.";
   }
 
   //------------------------------------------------------------------------------
@@ -199,14 +194,14 @@ MUP_NAMESPACE_START
   /** \brief Read the width or the precision of a conversion. 
       \return 0 if there is no number
   */
-  static int ReadNumber(const string_type &fmt, std::size_t &pos)
+  static int ReadNumber(const std::string &fmt, std::size_t &pos)
   {
     int num = 0;
     for (; fmt[pos] >= '0' && fmt[pos] <= '9'; ++pos)
     {
       num = 10 * num + (fmt[pos] - '0');
       if (num > 999)
-        throw ParserError(_T("Width and precision are limited to 999."));
+        throw ParserError("Width and precision are limited to 999.");
     }
 
     return num;
@@ -214,16 +209,16 @@ MUP_NAMESPACE_START
 
   //------------------------------------------------------------------------------
   template<typename T>
-  static string_type FormatNumber(const std::string &spec, T val)
+  static std::string FormatNumber(const std::string &spec, T val)
   {
     std::vector<char> buf(std::snprintf(nullptr, 0, spec.c_str(), val) + 1);
     std::snprintf(buf.data(), buf.size(), spec.c_str(), val);
-    return string_type(buf.begin(), buf.end() - 1);
+    return std::string(buf.begin(), buf.end() - 1);
   }
 
   //------------------------------------------------------------------------------
   FunFormat::FunFormat()
-    :ICallback(cmFUNC, _T("format"), -1)
+    :ICallback(cmFUNC, "format", -1)
   {}
 
   //------------------------------------------------------------------------------
@@ -237,8 +232,8 @@ MUP_NAMESPACE_START
     if (argc < 1)
       throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
-    const string_type fmt = stack[0]->GetString();
-    string_type out;
+    const std::string fmt = stack[0]->GetString();
+    std::string out;
     int arg = 0;
     for (std::size_t i = 0; i < fmt.length(); ++i)
     {
@@ -255,40 +250,40 @@ MUP_NAMESPACE_START
       }
 
       // %[flags][width][.precision]type
-      string_type flags;
+      std::string flags;
       for (; fmt[i] == '-' || fmt[i] == '+' || fmt[i] == ' ' || fmt[i] == '0' || fmt[i] == '#'; ++i)
         flags += fmt[i];
 
       const std::size_t width = ReadNumber(fmt, i);
       const bool bPrecision = fmt[i] == '.';
       const int precision = bPrecision ? ReadNumber(fmt, ++i) : 0;
-      const char_type type = fmt[i];
-      if (string_type(_T("diuoxXeEfFgGs")).find(type) == string_type::npos)
-        throw ParserError(_T("Invalid conversion in the format string."));
+      const char type = fmt[i];
+      if (std::string("diuoxXeEfFgGs").find(type) == std::string::npos)
+        throw ParserError("Invalid conversion in the format string.");
 
       if (++arg >= argc)
-        throw ParserError(_T("There are more conversions than values."));
+        throw ParserError("There are more conversions than values.");
 
       const IValue &val = *stack[arg];
       if (type == 's')
       {
-        string_type s = (val.GetType() == 's') ? val.GetString() : val.ToString();
+        std::string s = (val.GetType() == 's') ? val.GetString() : val.ToString();
         if (bPrecision)
           s = s.substr(0, precision);
 
         if (s.length() < width)
-          s.insert((flags.find('-') != string_type::npos) ? s.length() : 0, width - s.length(), ' ');
+          s.insert((flags.find('-') != std::string::npos) ? s.length() : 0, width - s.length(), ' ');
 
         out += s;
         continue;
       }
 
-      const bool bInteger = string_type(_T("diuoxX")).find(type) != string_type::npos;
+      const bool bInteger = std::string("diuoxX").find(type) != std::string::npos;
       if (!val.IsNonComplexScalar() || (bInteger && (!val.IsInteger() || std::abs(val.GetFloat()) >= 9.2e18)))
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), val.GetType(), bInteger ? 'i' : 'f', arg + 1));
 
       std::string spec("%");
-      for (char_type c : flags)
+      for (char c : flags)
       {
         // "#" is not defined for decimal numbers
         if (c != '#' || (type != 'd' && type != 'i' && type != 'u'))
@@ -308,15 +303,15 @@ MUP_NAMESPACE_START
     }
 
     if (arg != argc - 1)
-      throw ParserError(_T("There are more values than conversions."));
+      throw ParserError("There are more values than conversions.");
 
     Return(stack, 0, out);
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunFormat::GetDesc() const
+  const char* FunFormat::GetDesc() const
   {
-    return _T("format(s,a,b,...) - Inserts values into the string s, uses the syntax of printf: format(\"%d: %.2f\", 1, 2.5)");
+    return "format(s,a,b,...) - Inserts values into the string s, uses the syntax of printf: format(\"%d: %.2f\", 1, 2.5)";
   }
 
   //------------------------------------------------------------------------------

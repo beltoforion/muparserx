@@ -75,8 +75,8 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 	pParser->AddValueReader(new BoolValReader);
 
 	// Constants
-	pParser->DefineConst(_T("pi"), (float_type)MUP_CONST_PI);
-	pParser->DefineConst(_T("e"), (float_type)MUP_CONST_E);
+	pParser->DefineConst("pi", (float_type)MUP_CONST_PI);
+	pParser->DefineConst("e", (float_type)MUP_CONST_E);
 
 	// Vector
 	pParser->DefineFun(new FunSizeOf());
@@ -110,9 +110,9 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 	pParser->DefineOprt(new OprtGT);
 	pParser->DefineOprt(new OprtEQ);
 	pParser->DefineOprt(new OprtNEQ);
-	pParser->DefineOprt(new OprtNEQ(_T("~=")));
-	//  pParser->DefineOprt(new OprtLogicAnd(_T("and")));  // add logic and with a different identifier
-	//  pParser->DefineOprt(new OprtLogicOr(_T("or")));    // add logic and with a different identifier
+	pParser->DefineOprt(new OprtNEQ("~="));
+	//  pParser->DefineOprt(new OprtLogicAnd("and"));  // add logic and with a different identifier
+	//  pParser->DefineOprt(new OprtLogicOr("or"));    // add logic and with a different identifier
 
 	  // assignement operators
 	pParser->DefineOprt(new OprtAssign);
@@ -131,22 +131,22 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 
 	// locic short circit operators
 	pParser->DefineOprt(new OprtShortcutLogicOrBegin);
-	pParser->DefineOprt(new OprtShortcutLogicOrBegin(_T("or")));
+	pParser->DefineOprt(new OprtShortcutLogicOrBegin("or"));
 
 	pParser->DefineOprt(new OprtShortcutLogicAndBegin);
-	pParser->DefineOprt(new OprtShortcutLogicAndBegin(_T("and")));
+	pParser->DefineOprt(new OprtShortcutLogicAndBegin("and"));
 }
 
 //------------------------------------------------------------------------------
-string_type PackageCommon::GetDesc() const
+std::string PackageCommon::GetDesc() const
 {
-	return _T("");
+	return "";
 }
 
 //------------------------------------------------------------------------------
-string_type PackageCommon::GetPrefix() const
+std::string PackageCommon::GetPrefix() const
 {
-	return _T("");
+	return "";
 }
 
 MUP_NAMESPACE_END

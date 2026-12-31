@@ -54,39 +54,39 @@ using namespace std;
 MUP_NAMESPACE_START
 
 //------------------------------------------------------------------------------
-const char_type* g_sCmdCode[] = {
-	_T("BRCK. OPEN       "),
-	_T("BRCK. CLOSE      "),
-	_T("IDX OPEN         "),
-	_T("IDX CLOSE        "),
-	_T("SQR BRCK. OPEN   "),
-	_T("SQR BRCK. CLOSE  "),
-	_T("ARG_SEP          "),
-	_T("IF               "),
-	_T("ELSE             "),
-	_T("ENDIF            "),
-	_T("JMP              "),
-	_T("VAL              "),
-	_T("FUNC             "),
-	_T("OPRT_BIN         "),
-	_T("OPRT_IFX         "),
-	_T("OPRT_PFX         "),
-	_T("SC_BEGIN         "),
-	_T("SC_END           "),
-	_T("END              "),
-	_T("SCR_ENDL         "),
-	_T("SCR_CMT          "),
-	_T("SCR_WHILE        "),
-	_T("SCR_GOTO         "),
-	_T("SCR_LABEL        "),
-	_T("SCR_FOR          "),
-	_T("SCR_IF           "),
-	_T("SCR_ELSE         "),
-	_T("SCR_ELIF         "),
-	_T("SCR_ENDIF        "),
-	_T("SCR_FUNC         "),
-	_T("IDX_LAST         "),
-	_T("UNKNOWN          "),
+const char* g_sCmdCode[] = {
+	"BRCK. OPEN       ",
+	"BRCK. CLOSE      ",
+	"IDX OPEN         ",
+	"IDX CLOSE        ",
+	"SQR BRCK. OPEN   ",
+	"SQR BRCK. CLOSE  ",
+	"ARG_SEP          ",
+	"IF               ",
+	"ELSE             ",
+	"ENDIF            ",
+	"JMP              ",
+	"VAL              ",
+	"FUNC             ",
+	"OPRT_BIN         ",
+	"OPRT_IFX         ",
+	"OPRT_PFX         ",
+	"SC_BEGIN         ",
+	"SC_END           ",
+	"END              ",
+	"SCR_ENDL         ",
+	"SCR_CMT          ",
+	"SCR_WHILE        ",
+	"SCR_GOTO         ",
+	"SCR_LABEL        ",
+	"SCR_FOR          ",
+	"SCR_IF           ",
+	"SCR_ELSE         ",
+	"SCR_ELIF         ",
+	"SCR_ENDIF        ",
+	"SCR_FUNC         ",
+	"IDX_LAST         ",
+	"UNKNOWN          ",
 	nullptr };
 
 //------------------------------------------------------------------------------
@@ -99,16 +99,16 @@ bool ParserXBase::s_bDumpRPN = false;
 	  When defining custom binary operators with AddOprt(...) make sure not to choose
 	  names conflicting with these definitions.
 	  */
-const char_type* ParserXBase::c_DefaultOprt[] = {
-	_T("("),
-	_T(")"),
-	_T("("),  // index, the token reader decides by position
-	_T(")"),
-	_T("["),
-	_T("]"),
-	_T(","),
-	_T("?"),
-	_T(":"),
+const char* ParserXBase::c_DefaultOprt[] = {
+	"(",
+	")",
+	"(",  // index, the token reader decides by position
+	")",
+	"[",
+	"]",
+	",",
+	"?",
+	":",
 	0 };
 
 //------------------------------------------------------------------------------
@@ -262,7 +262,7 @@ const IValue& ParserXBase::Eval() const
 	}
 	catch (const std::bad_alloc&)
 	{
-		throw ParserError(_T("Out of memory."));
+		throw ParserError("Out of memory.");
 	}
 }
 
@@ -273,16 +273,16 @@ const IValue& ParserXBase::Eval() const
 
 	  GetOprt is a const function returning a pinter to an array of const char pointers.
 	  */
-const char_type** ParserXBase::GetOprtDef() const
+const char** ParserXBase::GetOprtDef() const
 {
-	return (const char_type**)(&c_DefaultOprt[0]);
+	return (const char**)(&c_DefaultOprt[0]);
 }
 
 //---------------------------------------------------------------------------
 /** \brief Define the set of valid characters to be used in names of
 			  functions, variables, constants.
 			  */
-void ParserXBase::DefineNameChars(const char_type* a_szCharset)
+void ParserXBase::DefineNameChars(const char* a_szCharset)
 {
 	m_sNameChars = a_szCharset;
 }
@@ -293,7 +293,7 @@ void ParserXBase::DefineNameChars(const char_type* a_szCharset)
 			 \param a_szCharset A string containing all characters that can be used
 			 in operator identifiers.
 			 */
-void ParserXBase::DefineOprtChars(const char_type* a_szCharset)
+void ParserXBase::DefineOprtChars(const char* a_szCharset)
 {
 	m_sOprtChars = a_szCharset;
 }
@@ -304,7 +304,7 @@ void ParserXBase::DefineOprtChars(const char_type* a_szCharset)
 			 \param a_szCharset A string containing all characters that can be used
 			 in infix operator identifiers.
 			 */
-void ParserXBase::DefineInfixOprtChars(const char_type* a_szCharset)
+void ParserXBase::DefineInfixOprtChars(const char* a_szCharset)
 {
 	m_sInfixOprtChars = a_szCharset;
 }
@@ -313,7 +313,7 @@ void ParserXBase::DefineInfixOprtChars(const char_type* a_szCharset)
 /** \brief Virtual function that defines the characters allowed in name identifiers.
 	  \sa #ValidOprtChars, #ValidPrefixOprtChars
 	  */
-const char_type* ParserXBase::ValidNameChars() const
+const char* ParserXBase::ValidNameChars() const
 {
 	MUP_VERIFY(m_sNameChars.size());
 	return m_sNameChars.c_str();
@@ -323,7 +323,7 @@ const char_type* ParserXBase::ValidNameChars() const
 /** \brief Virtual function that defines the characters allowed in operator definitions.
 	  \sa #ValidNameChars, #ValidPrefixOprtChars
 	  */
-const char_type* ParserXBase::ValidOprtChars() const
+const char* ParserXBase::ValidOprtChars() const
 {
 	MUP_VERIFY(m_sOprtChars.size());
 	return m_sOprtChars.c_str();
@@ -333,7 +333,7 @@ const char_type* ParserXBase::ValidOprtChars() const
 /** \brief Virtual function that defines the characters allowed in infix operator definitions.
 	  \sa #ValidNameChars, #ValidOprtChars
 	  */
-const char_type* ParserXBase::ValidInfixOprtChars() const
+const char* ParserXBase::ValidInfixOprtChars() const
 {
 	MUP_VERIFY(m_sInfixOprtChars.size());
 	return m_sInfixOprtChars.c_str();
@@ -394,7 +394,7 @@ const ILinAlg& ParserXBase::GetLinAlg() const
 void ParserXBase::SetIndexStyle(EIndexStyle style, int base)
 {
 	if (base != 0 && base != 1)
-		throw ParserError(_T("The first index must be either 0 or 1."));
+		throw ParserError("The first index must be either 0 or 1.");
 
 	m_eIndexStyle = style;
 	m_nIndexBase = base;
@@ -439,12 +439,12 @@ void ParserXBase::AddValueReader(IValueReader* a_pReader)
 	  \param a_szCharSet The characterset
 	  \throw ParserException if the name contains invalid charakters.
 	  */
-void ParserXBase::CheckName(const string_type& a_strName,
-	const string_type& a_szCharSet) const
+void ParserXBase::CheckName(const std::string& a_strName,
+	const std::string& a_szCharSet) const
 {
 	if (!a_strName.length() ||
-		(a_strName.find_first_not_of(a_szCharSet) != string_type::npos) ||
-		(a_strName[0] >= (char_type)'0' && a_strName[0] <= (char_type)'9') ||
+		(a_strName.find_first_not_of(a_szCharSet) != std::string::npos) ||
+		(a_strName[0] >= (char)'0' && a_strName[0] <= (char)'9') ||
 		a_strName == TokenReader::c_ReservedName)
 	{
 		Error(ecINVALID_NAME);
@@ -459,7 +459,7 @@ void ParserXBase::CheckName(const string_type& a_strName,
 	  Triggers first time calculation thus the creation of the bytecode and
 	  scanning of used variables.
 	  */
-void ParserXBase::SetExpr(const string_type& a_sExpr)
+void ParserXBase::SetExpr(const std::string& a_sExpr)
 {
 	m_pTokenReader->SetExpr(a_sExpr);
 	ReInit();
@@ -470,7 +470,7 @@ void ParserXBase::SetExpr(const string_type& a_sExpr)
 	  \param a_sName The variable name
 	  \param a_Var The variable to be added to muParserX
 	  */
-void ParserXBase::DefineVar(const string_type& ident, const Variable& var)
+void ParserXBase::DefineVar(const std::string& ident, const Variable& var)
 {
 	CheckName(ident, ValidNameChars());
 
@@ -479,7 +479,7 @@ void ParserXBase::DefineVar(const string_type& ident, const Variable& var)
 	m_varDef[ident] = ptr_tok_type(var.Clone());
 }
 
-void ParserXBase::CheckForEntityExistence(const string_type& ident, EErrorCodes error_code)
+void ParserXBase::CheckForEntityExistence(const std::string& ident, EErrorCodes error_code)
 {
 	if (IsVarDefined(ident) ||
 		IsConstDefined(ident) ||
@@ -499,7 +499,7 @@ void ParserXBase::CheckForEntityExistence(const string_type& ident, EErrorCodes 
 		which are handed over by reference. Consequently the parser can not change
 		their value.
 		*/
-void ParserXBase::DefineConst(const string_type& ident, const Value& val)
+void ParserXBase::DefineConst(const std::string& ident, const Value& val)
 {
 	CheckName(ident, ValidNameChars());
 
@@ -587,28 +587,28 @@ void ParserXBase::DefineInfixOprt(const TokenPtr<IOprtInfix>& oprt)
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveVar(const string_type& ident)
+void ParserXBase::RemoveVar(const std::string& ident)
 {
 	m_varDef.erase(ident);
 	ReInit();
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveConst(const string_type& ident)
+void ParserXBase::RemoveConst(const std::string& ident)
 {
 	m_valDef.erase(ident);
 	ReInit();
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveFun(const string_type& ident)
+void ParserXBase::RemoveFun(const std::string& ident)
 {
 	m_FunDef.erase(ident);
 	ReInit();
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveOprt(const string_type& ident)
+void ParserXBase::RemoveOprt(const std::string& ident)
 {
 	m_OprtDef.erase(ident);
 	m_OprtShortcutDef.erase(ident);
@@ -616,51 +616,51 @@ void ParserXBase::RemoveOprt(const string_type& ident)
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemovePostfixOprt(const string_type& ident)
+void ParserXBase::RemovePostfixOprt(const std::string& ident)
 {
 	m_PostOprtDef.erase(ident);
 	ReInit();
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveInfixOprt(const string_type& ident)
+void ParserXBase::RemoveInfixOprt(const std::string& ident)
 {
 	m_InfixOprtDef.erase(ident);
 	ReInit();
 }
 
 //---------------------------------------------------------------------------
-bool ParserXBase::IsVarDefined(const string_type& ident) const
+bool ParserXBase::IsVarDefined(const std::string& ident) const
 {
 	return m_varDef.find(ident) != m_varDef.end();
 }
 
 //---------------------------------------------------------------------------
-bool ParserXBase::IsConstDefined(const string_type& ident) const
+bool ParserXBase::IsConstDefined(const std::string& ident) const
 {
 	return m_valDef.find(ident) != m_valDef.end();
 }
 
 //---------------------------------------------------------------------------
-bool ParserXBase::IsFunDefined(const string_type& ident) const
+bool ParserXBase::IsFunDefined(const std::string& ident) const
 {
 	return m_FunDef.find(ident) != m_FunDef.end();
 }
 
 //---------------------------------------------------------------------------
-bool ParserXBase::IsOprtDefined(const string_type& ident) const
+bool ParserXBase::IsOprtDefined(const std::string& ident) const
 {
 	return m_OprtDef.find(ident) != m_OprtDef.end() || m_OprtShortcutDef.find(ident) != m_OprtShortcutDef.end();
 }
 
 //---------------------------------------------------------------------------
-bool ParserXBase::IsPostfixOprtDefined(const string_type& ident) const
+bool ParserXBase::IsPostfixOprtDefined(const std::string& ident) const
 {
 	return m_PostOprtDef.find(ident) != m_PostOprtDef.end();
 }
 
 //---------------------------------------------------------------------------
-bool ParserXBase::IsInfixOprtDefined(const string_type& ident) const
+bool ParserXBase::IsInfixOprtDefined(const std::string& ident) const
 {
 	return m_InfixOprtDef.find(ident) != m_InfixOprtDef.end();
 }
@@ -709,7 +709,7 @@ const fun_maptype& ParserXBase::GetFunDef() const
 
 //---------------------------------------------------------------------------
 /** \brief Retrieve the mathematical expression. */
-const string_type& ParserXBase::GetExpr() const
+const std::string& ParserXBase::GetExpr() const
 {
 	return m_pTokenReader->GetExpr();
 }
@@ -718,7 +718,7 @@ const string_type& ParserXBase::GetExpr() const
 /** \brief Get the version number of muParserX.
 	  \return A string containing the version number of muParserX.
 	  */
-string_type ParserXBase::GetVersion()
+std::string ParserXBase::GetVersion()
 {
 	return MUP_PARSER_VERSION;
 }
@@ -858,7 +858,7 @@ void ParserXBase::CreateRPN() const
 		case  cmSBC:
 		case  cmIC:
 		{
-			ECmdCode eStarter = (ECmdCode)(eCmd - 1);
+			ECmdCode eStarter = (ECmdCode)((int)eCmd - 1);
 			MUP_VERIFY(eStarter == cmSBO || eStarter == cmIO);
 
 			// The argument count for parameterless functions is zero
@@ -1360,7 +1360,7 @@ void  ParserXBase::Error(EErrorCodes a_iErrc, int a_iPos, const IToken* a_pTok) 
 	err.Errc = a_iErrc;
 	err.Pos = a_iPos;
 	err.Expr = m_pTokenReader->GetExpr();
-	err.Ident = (a_pTok) ? a_pTok->GetIdent() : _T("");
+	err.Ident = (a_pTok) ? a_pTok->GetIdent() : "";
 	throw ParserError(err);
 }
 
@@ -1385,7 +1385,7 @@ void ParserXBase::ClearVar()
 	  */
 void ParserXBase::ClearExpr()
 {
-	m_pTokenReader->SetExpr(_T(""));
+	m_pTokenReader->SetExpr("");
 	ReInit();
 }
 
@@ -1483,18 +1483,18 @@ void ParserXBase::StackDump(const Stack<ptr_tok_type>& a_stOprt) const
 	using std::cout;
 	Stack<ptr_tok_type>  stOprt(a_stOprt);
 
-	string_type sInfo = _T("StackDump>  ");
+	std::string sInfo = "StackDump>  ";
 	console() << sInfo;
 
 	if (stOprt.empty())
-		console() << _T("\n") << sInfo << _T("Operator stack is empty.\n");
+		console() << "\n" << sInfo << "Operator stack is empty.\n";
 	else
-		console() << _T("\n") << sInfo << _T("Operator stack:\n");
+		console() << "\n" << sInfo << "Operator stack:\n";
 
 	while (!stOprt.empty())
 	{
 		ptr_tok_type tok = stOprt.pop();
-		console() << sInfo << _T(" ") << g_sCmdCode[tok->GetCode()] << _T(" \"") << tok->GetIdent() << _T("\" \n");
+		console() << sInfo << " " << g_sCmdCode[(int)tok->GetCode()] << " \"" << tok->GetIdent() << "\" \n";
 	}
 
 	console() << endl;

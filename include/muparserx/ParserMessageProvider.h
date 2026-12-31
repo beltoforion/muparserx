@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vector>
+#include <map>
 #include <memory>
 
 #include "Defines.h"
@@ -20,7 +20,7 @@ MUP_NAMESPACE_START
     virtual ~ParserMessageProviderBase();
 
     void Init();
-    string_type GetErrorMsg(EErrorCodes errc) const;
+    std::string GetErrorMsg(EErrorCodes errc) const;
 
   private:
     // Disable CC and assignment operator for this class and derivatives
@@ -28,7 +28,7 @@ MUP_NAMESPACE_START
     ParserMessageProviderBase& operator=(const ParserMessageProviderBase &ref);
 
   protected:
-    std::vector<string_type>  m_vErrMsg;
+    std::map<EErrorCodes, std::string>  m_vErrMsg;
 
     virtual void InitErrorMessages() = 0;
   };

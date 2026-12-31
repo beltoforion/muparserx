@@ -48,7 +48,7 @@ MUP_NAMESPACE_START
 
   //------------------------------------------------------------------------------
   ICallback::ICallback(ECmdCode a_iCode, 
-                       const char_type *a_szName, 
+                       const char *a_szName, 
                        int a_nArgc,
                        int a_nRetc)
     :IToken(a_iCode, a_szName)
@@ -116,16 +116,16 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  string_type ICallback::AsciiDump() const
+  std::string ICallback::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
-    ss << g_sCmdCode[ GetCode() ];
-    ss << _T(" [addr=0x") << std::hex << this << std::dec;
-    ss << _T("; pos=") << GetExprPos();
-    ss << _T("; id=\"") << GetIdent() << "\"";
-    ss << _T("; argc=") << GetArgc() << " (found: " << m_nArgsPresent << ")";
-    ss << _T("]");
+    ss << g_sCmdCode[(int)GetCode()];
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; id=\"" << GetIdent() << "\"";
+    ss << "; argc=" << GetArgc() << " (found: " << m_nArgsPresent << ")";
+    ss << "]";
 
     return ss.str();
   }
@@ -222,7 +222,7 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  void ICallback::Assign(IValue &target, const string_type &val)
+  void ICallback::Assign(IValue &target, const std::string &val)
   {
     target = val;
   }

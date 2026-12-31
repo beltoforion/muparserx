@@ -60,10 +60,10 @@ void ParserErrorMsg::Reset(ParserMessageProviderBase* pProvider)
 }
 
 
-string_type ParserErrorMsg::GetErrorMsg(EErrorCodes eError) const
+std::string ParserErrorMsg::GetErrorMsg(EErrorCodes eError) const
 {
 	if (!m_pInstance.get())
-		return string_type();
+		return std::string();
 	else
 		return m_pInstance->GetErrorMsg(eError);
 }
@@ -83,7 +83,7 @@ ParserErrorMsg::ParserErrorMsg()
 //---------------------------------------------------------------------------
 
 /** \brief Constructs an empty Error context structure. */
-ErrorContext::ErrorContext(EErrorCodes a_iErrc, int a_iPos, string_type a_sIdent)
+ErrorContext::ErrorContext(EErrorCodes a_iErrc, int a_iPos, std::string a_sIdent)
 	:Expr()
 	, Ident(a_sIdent)
 	, Hint()
@@ -95,7 +95,7 @@ ErrorContext::ErrorContext(EErrorCodes a_iErrc, int a_iPos, string_type a_sIdent
 {}
 
 
-ErrorContext::ErrorContext(EErrorCodes iErrc, int iPos, string_type sIdent, char_type cType1, char_type cType2, int nArg)
+ErrorContext::ErrorContext(EErrorCodes iErrc, int iPos, std::string sIdent, char cType1, char cType2, int nArg)
 	:Expr()
 	, Ident(sIdent)
 	, Hint()
@@ -119,7 +119,7 @@ ParserError::ParserError()
 {}
 
 
-ParserError::ParserError(const string_type& sMsg, EErrorCodes ec)
+ParserError::ParserError(const std::string& sMsg, EErrorCodes ec)
 	:m_Err()
 	,m_sMsg(sMsg)
 	,m_ErrMsg(ParserErrorMsg::Instance())
@@ -156,19 +156,19 @@ ParserError& ParserError::operator=(const ParserError& a_Obj)
 
 
 /** \brief Replace all occurences of a substring with another string. */
-void ParserError::ReplaceSubString(string_type& sSource,
-	const string_type& sFind,
-	const string_type& sReplaceWith) const
+void ParserError::ReplaceSubString(std::string& sSource,
+	const std::string& sFind,
+	const std::string& sReplaceWith) const
 {
-	string_type sResult;
-	string_type::size_type iPos(0), iNext(0);
+	std::string sResult;
+	std::string::size_type iPos(0), iNext(0);
 
 	for (;;)
 	{
 		iNext = sSource.find(sFind, iPos);
 		sResult.append(sSource, iPos, iNext - iPos);
 
-		if (iNext == string_type::npos)
+		if (iNext == std::string::npos)
 			break;
 
 		sResult.append(sReplaceWith);
@@ -181,22 +181,22 @@ void ParserError::ReplaceSubString(string_type& sSource,
 
 
 /** \brief Replace all occurences of a substring with another string. */
-void ParserError::ReplaceSubString(string_type& sSource,
-	const string_type& sFind,
+void ParserError::ReplaceSubString(std::string& sSource,
+	const std::string& sFind,
 	int iReplaceWith) const
 {
-	stringstream_type stream;
+	std::stringstream stream;
 	stream << iReplaceWith;
 	ReplaceSubString(sSource, sFind, stream.str());
 }
 
 
 /** \brief Replace all occurences of a substring with another string. */
-void ParserError::ReplaceSubString(string_type& sSource,
-	const string_type& sFind,
-	char_type cReplaceWith) const
+void ParserError::ReplaceSubString(std::string& sSource,
+	const std::string& sFind,
+	char cReplaceWith) const
 {
-	stringstream_type stream;
+	std::stringstream stream;
 	stream << cReplaceWith;
 	ReplaceSubString(sSource, sFind, stream.str());
 }
@@ -204,27 +204,27 @@ void ParserError::ReplaceSubString(string_type& sSource,
 
 void ParserError::Reset()
 {
-	m_sMsg = _T("");
+	m_sMsg = "";
 	m_Err = ErrorContext();
 }
 
 
-const string_type& ParserError::GetExpr() const
+const std::string& ParserError::GetExpr() const
 {
 	return m_Err.Expr;
 }
 
 
-string_type ParserError::GetMsg() const
+std::string ParserError::GetMsg() const
 {
-	string_type sMsg(m_sMsg);
-	ReplaceSubString(sMsg, _T("$EXPR$"), m_Err.Expr);
-	ReplaceSubString(sMsg, _T("$IDENT$"), m_Err.Ident);
-	ReplaceSubString(sMsg, _T("$POS$"), m_Err.Pos);
-	ReplaceSubString(sMsg, _T("$ARG$"), m_Err.Arg);
-	ReplaceSubString(sMsg, _T("$TYPE1$"), m_Err.Type1);
-	ReplaceSubString(sMsg, _T("$TYPE2$"), m_Err.Type2);
-	ReplaceSubString(sMsg, _T("$HINT$"), m_Err.Hint);
+	std::string sMsg(m_sMsg);
+	ReplaceSubString(sMsg, "$EXPR$", m_Err.Expr);
+	ReplaceSubString(sMsg, "$IDENT$", m_Err.Ident);
+	ReplaceSubString(sMsg, "$POS$", m_Err.Pos);
+	ReplaceSubString(sMsg, "$ARG$", m_Err.Arg);
+	ReplaceSubString(sMsg, "$TYPE1$", m_Err.Type1);
+	ReplaceSubString(sMsg, "$TYPE2$", m_Err.Type2);
+	ReplaceSubString(sMsg, "$HINT$", m_Err.Hint);
 	return sMsg;
 }
 
@@ -246,7 +246,7 @@ int ParserError::GetPos() const
 
 
 /** \brief Return string related with this token (if available). */
-const string_type& ParserError::GetToken() const
+const std::string& ParserError::GetToken() const
 {
 	return m_Err.Ident;
 }

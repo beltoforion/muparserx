@@ -58,7 +58,7 @@ MUP_NAMESPACE_START
       typedef ParserXBase parent_type;  
 
       ICallback(ECmdCode a_iCode, 
-                const char_type *a_szName, 
+                const char *a_szName, 
                 int a_nArgNum = 1,
                 int a_nRetNum = 1);
       virtual ~ICallback() override;
@@ -77,8 +77,8 @@ MUP_NAMESPACE_START
         calling Return for the first time!
       */
       virtual void Eval(ptr_val_type *stack, int argc, int nret) = 0;
-      virtual const char_type* GetDesc() const = 0;
-      virtual string_type AsciiDump() const override;
+      virtual const char* GetDesc() const = 0;
+      virtual std::string AsciiDump() const override;
         
       int GetArgc() const;
       int GetArgsPresent() const { return (m_nArgc != -1) ? m_nArgc : m_nArgsPresent; }
@@ -154,7 +154,7 @@ MUP_NAMESPACE_START
 
       static void Assign(IValue &target, const IValue &val);
       static void Assign(IValue &target, const matrix_type &val);
-      static void Assign(IValue &target, const string_type &val);
+      static void Assign(IValue &target, const std::string &val);
 
       parent_type *m_pParent;      ///< Pointer to the parser object using this callback
       int  m_nArgc;                ///< Number of this function can take Arguments.

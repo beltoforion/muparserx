@@ -53,12 +53,12 @@ MUP_NAMESPACE_START
 
   #define MUP_FUNC_COMMON(CLASS, IDENT, DESC)                          \
     CLASS::CLASS()                                                     \
-      :ICallback(cmFUNC, _T(IDENT), 1)                                 \
+      :ICallback(cmFUNC, IDENT, 1)                                 \
     {}                                                                 \
                                                                        \
-    const char_type* CLASS::GetDesc() const                            \
+    const char* CLASS::GetDesc() const                            \
     {                                                                  \
-      return _T(DESC);                                                 \
+      return DESC;                                                 \
     }                                                                  \
                                                                        \
     IToken* CLASS::Clone() const                                       \
@@ -145,7 +145,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------------------
 
   FunCmplxNorm::FunCmplxNorm()
-    :ICallback(cmFUNC, _T("norm"), 1)
+    :ICallback(cmFUNC, "norm", 1)
   {}
 
   //-----------------------------------------------------------------------
@@ -156,13 +156,13 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------
-  const char_type* FunCmplxNorm::GetDesc() const
+  const char* FunCmplxNorm::GetDesc() const
   {
-    return _T("norm(x) - Returns the norm value of the complex number x.")
-           _T(" The norm value of a complex number is the squared magnitude,")
-           _T(" defined as the addition of the square of both the real part")
-           _T(" and the imaginary part (without the imaginary unit). This is")
-           _T(" the square of abs (x).");
+    return "norm(x) - Returns the norm value of the complex number x."
+           " The norm value of a complex number is the squared magnitude,"
+           " defined as the addition of the square of both the real part"
+           " and the imaginary part (without the imaginary unit). This is"
+           " the square of abs (x).";
   }
 
   //-----------------------------------------------------------------------
@@ -178,7 +178,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------------------
 
   FunCmplxPow::FunCmplxPow()
-    :ICallback(cmFUNC, _T("pow"), 2)
+    :ICallback(cmFUNC, "pow", 2)
   {}
 
   //-----------------------------------------------------------------------
@@ -188,9 +188,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------
-  const char_type* FunCmplxPow::GetDesc() const
+  const char* FunCmplxPow::GetDesc() const
   {
-    return _T("pow(x, y) - Raise x to the power of y.");
+    return "pow(x, y) - Raise x to the power of y.";
   }
 
   //-----------------------------------------------------------------------

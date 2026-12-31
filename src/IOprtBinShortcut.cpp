@@ -38,7 +38,7 @@ MUP_NAMESPACE_START
 //
 //---------------------------------------------------------------------------
 
-IOprtBinShortcut::IOprtBinShortcut(ECmdCode eCmd, const char_type* a_szIdent, int nPrec, EOprtAsct eAsc)
+IOprtBinShortcut::IOprtBinShortcut(ECmdCode eCmd, const char* a_szIdent, int nPrec, EOprtAsct eAsc)
 	:IToken(eCmd, a_szIdent)
 	, IPrecedence()
 	, m_nPrec(nPrec)
@@ -65,15 +65,15 @@ int IOprtBinShortcut::GetOffset() const
 }
 
 //---------------------------------------------------------------------------
-string_type IOprtBinShortcut::AsciiDump() const
+std::string IOprtBinShortcut::AsciiDump() const
 {
-	stringstream_type ss;
+	std::stringstream ss;
 
 	ss << GetIdent();
-	ss << _T(" [addr=0x") << std::hex << this << std::dec;
-	ss << _T("; pos=") << GetExprPos();
-	ss << _T("; offset=") << m_nOffset;
-	ss << _T("]");
+	ss << " [addr=0x" << std::hex << this << std::dec;
+	ss << "; pos=" << GetExprPos();
+	ss << "; offset=" << m_nOffset;
+	ss << "]";
 	return ss.str();
 }
 

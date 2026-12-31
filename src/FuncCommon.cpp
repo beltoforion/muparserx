@@ -53,20 +53,20 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunParserID::FunParserID()
-    :ICallback(cmFUNC, _T("parserid"), 0)
+    :ICallback(cmFUNC, "parserid", 0)
   {}
 
   //------------------------------------------------------------------------------
   void FunParserID::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
   {
-    string_type sVer = _T("muParserX V") + GetParent()->GetVersion();
+    std::string sVer = "muParserX V" + GetParent()->GetVersion();
     Return(stack, 0, sVer);
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunParserID::GetDesc() const
+  const char* FunParserID::GetDesc() const
   {
-    return _T("parserid() - muParserX version information");
+    return "parserid() - muParserX version information";
   }
 
   //------------------------------------------------------------------------------
@@ -149,7 +149,7 @@ MUP_NAMESPACE_START
   //
   //------------------------------------------------------------------------------
 
-  FunMax::FunMax() : ICallback(cmFUNC, _T("max"), -1, 2)
+  FunMax::FunMax() : ICallback(cmFUNC, "max", -1, 2)
   {}
 
   //------------------------------------------------------------------------------
@@ -166,9 +166,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunMax::GetDesc() const
+  const char* FunMax::GetDesc() const
   {
-    return _T("max(x,y,...,z), max(v) - Returns the maximum value and its position.");
+    return "max(x,y,...,z), max(v) - Returns the maximum value and its position.";
   }
 
   //------------------------------------------------------------------------------
@@ -183,7 +183,7 @@ MUP_NAMESPACE_START
   //
   //------------------------------------------------------------------------------
 
-  FunMin::FunMin() : ICallback(cmFUNC, _T("min"), -1, 2)
+  FunMin::FunMin() : ICallback(cmFUNC, "min", -1, 2)
   {}
 
   //------------------------------------------------------------------------------
@@ -204,9 +204,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunMin::GetDesc() const
+  const char* FunMin::GetDesc() const
   {
-    return _T("min(x,y,...,z), min(v) - Returns the minimum value and its position.");
+    return "min(x,y,...,z), min(v) - Returns the minimum value and its position.";
   }
 
   //------------------------------------------------------------------------------
@@ -222,7 +222,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunSum::FunSum() 
-    :ICallback(cmFUNC, _T("sum"), -1)
+    :ICallback(cmFUNC, "sum", -1)
   {}
 
   //------------------------------------------------------------------------------
@@ -263,9 +263,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunSum::GetDesc() const
+  const char* FunSum::GetDesc() const
   {
-    return _T("sum(x,y,...,z), sum(v) - Returns the sum of all arguments or of all elements of a vector.");
+    return "sum(x,y,...,z), sum(v) - Returns the sum of all arguments or of all elements of a vector.";
   }
 
   //------------------------------------------------------------------------------
@@ -281,7 +281,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunSizeOf::FunSizeOf()
-    :ICallback(cmFUNC, _T("sizeof"), 1)
+    :ICallback(cmFUNC, "sizeof", 1)
   {}
 
   //------------------------------------------------------------------------------
@@ -297,9 +297,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunSizeOf::GetDesc() const
+  const char* FunSizeOf::GetDesc() const
   {
-    return _T("sizeof(a) - Returns the number of elements in a.");
+    return "sizeof(a) - Returns the number of elements in a.";
   }
 
   //------------------------------------------------------------------------------
@@ -315,7 +315,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunGcd::FunGcd()
-    :ICallback(cmFUNC, _T("gcd"), 2, 3)
+    :ICallback(cmFUNC, "gcd", 2, 3)
   {}
 
   //------------------------------------------------------------------------------
@@ -345,9 +345,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunGcd::GetDesc() const
+  const char* FunGcd::GetDesc() const
   {
-    return _T("[g,u,v]=gcd(a,b) - Returns the greatest common divisor g and factors with g=u*a+v*b.");
+    return "[g,u,v]=gcd(a,b) - Returns the greatest common divisor g and factors with g=u*a+v*b.";
   }
 
   //------------------------------------------------------------------------------
@@ -363,7 +363,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunCart2Pol::FunCart2Pol()
-    :ICallback(cmFUNC, _T("cart2pol"), 2, 2)
+    :ICallback(cmFUNC, "cart2pol", 2, 2)
   {}
 
   //------------------------------------------------------------------------------
@@ -381,9 +381,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunCart2Pol::GetDesc() const
+  const char* FunCart2Pol::GetDesc() const
   {
-    return _T("[theta,r]=cart2pol(x,y) - Converts cartesian into polar coordinates.");
+    return "[theta,r]=cart2pol(x,y) - Converts cartesian into polar coordinates.";
   }
 
   //------------------------------------------------------------------------------
@@ -399,7 +399,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunPol2Cart::FunPol2Cart()
-    :ICallback(cmFUNC, _T("pol2cart"), 2, 2)
+    :ICallback(cmFUNC, "pol2cart", 2, 2)
   {}
 
   //------------------------------------------------------------------------------
@@ -417,9 +417,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunPol2Cart::GetDesc() const
+  const char* FunPol2Cart::GetDesc() const
   {
-    return _T("[x,y]=pol2cart(theta,r) - Converts polar into cartesian coordinates.");
+    return "[x,y]=pol2cart(theta,r) - Converts polar into cartesian coordinates.";
   }
 
   //------------------------------------------------------------------------------
@@ -447,7 +447,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunAny::FunAny()
-    :ICallback(cmFUNC, _T("any"), 1)
+    :ICallback(cmFUNC, "any", 1)
   {}
 
   //------------------------------------------------------------------------------
@@ -458,9 +458,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunAny::GetDesc() const
+  const char* FunAny::GetDesc() const
   {
-    return _T("any(v) - Returns true if at least one element of a boolean vector is true.");
+    return "any(v) - Returns true if at least one element of a boolean vector is true.";
   }
 
   //------------------------------------------------------------------------------
@@ -476,7 +476,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   FunAll::FunAll()
-    :ICallback(cmFUNC, _T("all"), 1)
+    :ICallback(cmFUNC, "all", 1)
   {}
 
   //------------------------------------------------------------------------------
@@ -487,9 +487,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* FunAll::GetDesc() const
+  const char* FunAll::GetDesc() const
   {
-    return _T("all(v) - Returns true if all elements of a boolean vector are true.");
+    return "all(v) - Returns true if all elements of a boolean vector are true.";
   }
 
   //------------------------------------------------------------------------------

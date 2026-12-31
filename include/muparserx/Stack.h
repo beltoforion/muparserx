@@ -88,7 +88,7 @@ MUP_NAMESPACE_START
       value_type pop()
       {
         if (empty())
-          throw ParserError(_T("stack is empty."));
+          throw ParserError("stack is empty.");
 
         value_type el = top();
         m_Cont.pop_back();

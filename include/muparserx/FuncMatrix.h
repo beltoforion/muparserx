@@ -50,7 +50,7 @@ MUP_NAMESPACE_START
     FunMatrixOnes();
     virtual ~FunMatrixOnes();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -65,7 +65,7 @@ MUP_NAMESPACE_START
     FunMatrixZeros();
     virtual ~FunMatrixZeros();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -79,7 +79,7 @@ MUP_NAMESPACE_START
     FunMatrixEye();
     virtual ~FunMatrixEye();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -94,7 +94,7 @@ MUP_NAMESPACE_START
     FunMatrixSize();
     virtual ~FunMatrixSize();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -107,7 +107,7 @@ MUP_NAMESPACE_START
   public:
     FunMatrixSort();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunMatrixSort
 
@@ -120,7 +120,7 @@ MUP_NAMESPACE_START
   public:
     FunMatrixInv();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunMatrixInv
 
@@ -133,7 +133,7 @@ MUP_NAMESPACE_START
   public:
     FunMatrixDet();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunMatrixDet
 

@@ -41,7 +41,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   OprtSign::OprtSign()
-    :IOprtInfix( _T("-"), prINFIX)
+    :IOprtInfix( "-", prINFIX)
   {}
 
   //------------------------------------------------------------------------------
@@ -64,9 +64,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* OprtSign::GetDesc() const 
+  const char* OprtSign::GetDesc() const 
   { 
-    return _T("-x - negative sign operator"); 
+    return "-x - negative sign operator"; 
   }
 
   //------------------------------------------------------------------------------
@@ -82,7 +82,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
 
   OprtSignPos::OprtSignPos()
-    :IOprtInfix( _T("+"), prINFIX)
+    :IOprtInfix( "+", prINFIX)
   {}
 
   //------------------------------------------------------------------------------
@@ -105,9 +105,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* OprtSignPos::GetDesc() const 
+  const char* OprtSignPos::GetDesc() const 
   { 
-    return _T("+x - positive sign operator"); 
+    return "+x - positive sign operator"; 
   }
 
   //------------------------------------------------------------------------------
@@ -123,7 +123,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
 
   OprtAdd::OprtAdd() 
-    :IOprtBin(_T("+"), (int)prADD_SUB, oaLEFT) 
+    :IOprtBin("+", (int)prADD_SUB, oaLEFT) 
   {}
 
   //-----------------------------------------------------------
@@ -144,9 +144,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtAdd::GetDesc() const 
+  const char* OprtAdd::GetDesc() const 
   { 
-    return _T("x+y - Addition for noncomplex values"); 
+    return "x+y - Addition for noncomplex values"; 
   }
   
   //-----------------------------------------------------------
@@ -162,7 +162,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
 
   OprtSub::OprtSub() 
-    :IOprtBin(_T("-"), (int)prADD_SUB, oaLEFT) 
+    :IOprtBin("-", (int)prADD_SUB, oaLEFT) 
   {}
 
   //-----------------------------------------------------------
@@ -183,9 +183,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtSub::GetDesc() const 
+  const char* OprtSub::GetDesc() const 
   { 
-    return _T("subtraction"); 
+    return "subtraction"; 
   }
   
   //-----------------------------------------------------------
@@ -201,7 +201,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
     
   OprtMul::OprtMul() 
-    :IOprtBin(_T("*"), (int)prMUL_DIV, oaLEFT) 
+    :IOprtBin("*", (int)prMUL_DIV, oaLEFT) 
   {}
 
   //-----------------------------------------------------------
@@ -226,9 +226,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtMul::GetDesc() const 
+  const char* OprtMul::GetDesc() const 
   { 
-    return _T("multiplication"); 
+    return "multiplication"; 
   }
   
   //-----------------------------------------------------------
@@ -245,7 +245,7 @@ MUP_NAMESPACE_START
 
 
   OprtDiv::OprtDiv() 
-    :IOprtBin(_T("/"), (int)prMUL_DIV, oaLEFT) 
+    :IOprtBin("/", (int)prMUL_DIV, oaLEFT) 
   {}
 
   //-----------------------------------------------------------
@@ -272,9 +272,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtDiv::GetDesc() const 
+  const char* OprtDiv::GetDesc() const 
   { 
-    return _T("division"); 
+    return "division"; 
   }
   
   //-----------------------------------------------------------
@@ -290,7 +290,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
 
   OprtPow::OprtPow() 
-    :IOprtBin(_T("^"), (int)prPOW, oaRIGHT) 
+    :IOprtBin("^", (int)prPOW, oaRIGHT) 
   {}
                                                                         
   //-----------------------------------------------------------
@@ -330,9 +330,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtPow::GetDesc() const 
+  const char* OprtPow::GetDesc() const 
   { 
-    return _T("x^y - Raises x to the power of y. x may be a square matrix if y is an integer.");
+    return "x^y - Raises x to the power of y. x may be a square matrix if y is an integer.";
   }
 
   //-----------------------------------------------------------

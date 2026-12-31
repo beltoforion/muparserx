@@ -64,20 +64,20 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
   
   // Matrix Operators
   pParser->DefinePostfixOprt(new OprtTranspose());
-  pParser->DefinePostfixOprt(new OprtTranspose(_T(".'"), false));
+  pParser->DefinePostfixOprt(new OprtTranspose(".'", false));
   pParser->DefineOprt(new OprtLeftDiv());
 }
 
 //------------------------------------------------------------------------------
-string_type PackageMatrix::GetDesc() const
+std::string PackageMatrix::GetDesc() const
 {
-  return _T("Operators and functions for matrix operations");
+  return "Operators and functions for matrix operations";
 }
 
 //------------------------------------------------------------------------------
-string_type PackageMatrix::GetPrefix() const
+std::string PackageMatrix::GetPrefix() const
 {
-  return _T("");
+  return "";
 }
 
 MUP_NAMESPACE_END

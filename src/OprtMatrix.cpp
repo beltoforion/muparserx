@@ -46,7 +46,7 @@ MUP_NAMESPACE_START
 //
 //-------------------------------------------------------------------------------------------------
 
-  OprtTranspose::OprtTranspose(const char_type *a_szIdent, bool a_bConjugate)
+  OprtTranspose::OprtTranspose(const char *a_szIdent, bool a_bConjugate)
     :IOprtPostfix(a_szIdent)
     ,m_bConjugate(a_bConjugate)
   {}
@@ -70,10 +70,10 @@ MUP_NAMESPACE_START
   }
 
   //-------------------------------------------------------------------------------------------------
-  const char_type* OprtTranspose::GetDesc() const
+  const char* OprtTranspose::GetDesc() const
   {
-    return m_bConjugate ? _T("foo' - Complex conjugate transpose of a matrix.") 
-                        : _T("foo.' - Transpose of a matrix.");
+    return m_bConjugate ? "foo' - Complex conjugate transpose of a matrix." 
+                        : "foo.' - Transpose of a matrix.";
   }
 
   //-------------------------------------------------------------------------------------------------
@@ -89,7 +89,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------------------------------------------
 
   OprtCreateArray::OprtCreateArray(const std::vector<int> &rows)
-      :ICallback(cmSBC, _T("Array constructor"), -1)
+      :ICallback(cmSBC, "Array constructor", -1)
       ,m_rows(rows)
   {}
 
@@ -121,9 +121,9 @@ MUP_NAMESPACE_START
 	  Value first(false);
 	  for (int i = 0; i < idx; ++i)
 	  {
-		  const char_type type = stack[i]->IsMatrix() ? stack[i]->GetArray().Pack().GetType() : stack[i]->GetType();
+		  const char type = stack[i]->IsMatrix() ? stack[i]->GetArray().Pack().GetType() : stack[i]->GetType();
 		  if (type == 'm' || type == 's' || type == 'v')
-			  first = _T("");
+			  first = "";
 	  }
 
 	  matrix_type m(height, width, first);
@@ -157,9 +157,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------------------------------
-  const char_type* OprtCreateArray::GetDesc() const
+  const char* OprtCreateArray::GetDesc() const
   {
-	  return _T("[,;] - Array construction operator.");
+	  return "[,;] - Array construction operator.";
   }
 
   //-----------------------------------------------------------------------------------------------
@@ -175,7 +175,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
 
   OprtColon::OprtColon() 
-    :IOprtBin(_T(":"), (int)prCOLON, oaLEFT) 
+    :IOprtBin(":", (int)prCOLON, oaLEFT) 
   {}
 
   //-----------------------------------------------------------
@@ -225,9 +225,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------
-  const char_type* OprtColon::GetDesc() const 
+  const char* OprtColon::GetDesc() const 
   { 
-    return _T("a:b, a:step:b - Creates a row vector from a range"); 
+    return "a:b, a:step:b - Creates a row vector from a range"; 
   }
   
   //-----------------------------------------------------------
@@ -243,7 +243,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------------------------------------------
 
   OprtLeftDiv::OprtLeftDiv()
-    :IOprtBin(_T("\\"), (int)prMUL_DIV, oaLEFT)
+    :IOprtBin("\\", (int)prMUL_DIV, oaLEFT)
   {}
 
   //-----------------------------------------------------------------------------------------------
@@ -260,9 +260,9 @@ MUP_NAMESPACE_START
   }
 
   //-----------------------------------------------------------------------------------------------
-  const char_type* OprtLeftDiv::GetDesc() const
+  const char* OprtLeftDiv::GetDesc() const
   {
-    return _T("A\\b - Solves the linear system A*x = b. Returns the least squares solution if A is not a square matrix.");
+    return "A\\b - Solves the linear system A*x = b. Returns the least squares solution if A is not a square matrix.";
   }
 
   //-----------------------------------------------------------------------------------------------

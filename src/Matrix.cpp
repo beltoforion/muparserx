@@ -129,7 +129,7 @@ std::size_t Matrix::CheckedSize(int rows, int cols)
 		throw MatrixError("Invalid matrix dimensions");
 
 	if (cols > 0 && rows > MAX_ELEMENTS / cols)
-		throw ParserError(_T("The matrix is too large."));
+		throw ParserError("The matrix is too large.");
 
 	return static_cast<std::size_t>(rows) * static_cast<std::size_t>(cols);
 }
@@ -239,9 +239,9 @@ int Matrix::GetDim() const
 }
 
 //-----------------------------------------------------------------------------------------------
-char_type Matrix::GetType() const
+char Matrix::GetType() const
 {
-	static const char_type types[] = { 'b', 'f', 'c', 'm' };
+	static const char types[] = { 'b', 'f', 'c', 'm' };
 	return types[GetStorage()];
 }
 

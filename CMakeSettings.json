@@ -11,11 +11,6 @@
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
       "variables": [
-        {
-          "name": "USE_WIDE_STRING",
-          "value": "True",
-          "type": "BOOL"
-        }
       ]
     },
     {
@@ -33,11 +28,6 @@
           "name": "CMAKE_CXX_COMPILER",
           "value": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\Llvm\\x64\\bin\\clang.exe",
           "type": "FILEPATH"
-        },
-        {
-          "name": "USE_WIDE_STRING",
-          "value": "True",
-          "type": "BOOL"
         }
       ]
     }

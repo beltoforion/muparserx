@@ -95,17 +95,13 @@ MUP_NAMESPACE_START
         std::vector<testfun_type> m_vTestFun;
         bool m_bMatlabIndex = false;   ///< Test expressions use m(1,2) instead of m[0,1]
 
-#if defined(MUP_USE_WIDE_STRING)
-        std::wostream *m_stream;
-#else
         std::ostream *m_stream;
-#endif
 
         void AddTest(testfun_type a_pFun);
 
         // Test Double Parser
-        int PairTest(const string_type &a_str, const string_type &a_expected);
-        int EqnTest(const string_type &a_str, Value a_val, bool a_fPass, int nExprVar = -1, bool evaluateOnce = false);
-        int ThrowTest(const string_type &a_str, int a_nErrc, int a_nPos = -1, string_type a_sIdent = string_type());
+        int PairTest(const std::string &a_str, const std::string &a_expected);
+        int EqnTest(const std::string &a_str, Value a_val, bool a_fPass, int nExprVar = -1, bool evaluateOnce = false);
+        int ThrowTest(const std::string &a_str, EErrorCodes a_nErrc, int a_nPos = -1, std::string a_sIdent = std::string());
     }; // ParserTester
 }  // namespace mu

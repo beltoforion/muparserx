@@ -50,7 +50,7 @@ MUP_NAMESPACE_START
 
 #define MUP_UNARY_FUNC(CLASS, IDENT, FUNC, DESC)                     \
     CLASS::CLASS()                                                   \
-    :ICallback(cmFUNC, _T(IDENT), 1)                                 \
+    :ICallback(cmFUNC, IDENT, 1)                                 \
     {}                                                               \
                                                                      \
     void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)    \
@@ -59,9 +59,9 @@ MUP_NAMESPACE_START
         Return(stack, 0, FUNC(stack[0]->GetFloat()));                \
     }                                                                \
                                                                      \
-    const char_type* CLASS::GetDesc() const                          \
+    const char* CLASS::GetDesc() const                          \
     {                                                                \
-      return _T(DESC);                                               \
+      return DESC;                                               \
     }                                                                \
                                                                      \
     IToken* CLASS::Clone() const                                     \
@@ -99,7 +99,7 @@ MUP_NAMESPACE_START
 
 #define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC) \
     CLASS::CLASS()                                                   \
-    :ICallback(cmFUNC, _T(IDENT), 2)                                 \
+    :ICallback(cmFUNC, IDENT, 2)                                 \
     {}                                                               \
                                                                      \
     void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)        \
@@ -107,9 +107,9 @@ MUP_NAMESPACE_START
       Return(stack, 0, FUNC(stack[0]->GetFloat(), stack[1]->GetFloat()));     \
     }                                                                \
                                                                      \
-    const char_type* CLASS::GetDesc() const                          \
+    const char* CLASS::GetDesc() const                          \
     {                                                                \
-      return _T(DESC);                                               \
+      return DESC;                                               \
     }                                                                \
                                                                      \
     IToken* CLASS::Clone() const                                     \

@@ -91,21 +91,21 @@ void PackageNonCmplx::AddToParser(ParserXBase *pParser)
   pParser->DefineOprt(new OprtMul());
   pParser->DefineOprt(new OprtDiv());
   pParser->DefineOprt(new OprtPow);
-  pParser->DefineOprt(new OprtElementwise<OprtMul>(_T(".*")));
-  pParser->DefineOprt(new OprtElementwise<OprtDiv>(_T("./")));
-  pParser->DefineOprt(new OprtElementwise<OprtPow>(_T(".^")));
+  pParser->DefineOprt(new OprtElementwise<OprtMul>(".*"));
+  pParser->DefineOprt(new OprtElementwise<OprtDiv>("./"));
+  pParser->DefineOprt(new OprtElementwise<OprtPow>(".^"));
 }
 
 //------------------------------------------------------------------------------
-string_type PackageNonCmplx::GetDesc() const
+std::string PackageNonCmplx::GetDesc() const
 {
-  return _T("");
+  return "";
 }
 
 //------------------------------------------------------------------------------
-string_type PackageNonCmplx::GetPrefix() const
+std::string PackageNonCmplx::GetPrefix() const
 {
-  return _T("");
+  return "";
 }
 
 MUP_NAMESPACE_END

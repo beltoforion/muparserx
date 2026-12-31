@@ -46,7 +46,7 @@ MUP_NAMESPACE_START
   class IOprtBinShortcut : public IToken, public IPrecedence
   {
   public:
-      IOprtBinShortcut(ECmdCode eCmd, const char_type *a_szIdent, int nPrec, EOprtAsct m_eAsc);
+      IOprtBinShortcut(ECmdCode eCmd, const char *a_szIdent, int nPrec, EOprtAsct m_eAsc);
 
       void SetOffset(int nOffset);
       int GetOffset() const;
@@ -56,7 +56,7 @@ MUP_NAMESPACE_START
       //---------------------------------------------
 
       virtual IToken* Clone() const override;
-      virtual string_type AsciiDump() const override;
+      virtual std::string AsciiDump() const override;
       virtual IPrecedence* AsIPrecedence() override;
 
       //---------------------------------------------

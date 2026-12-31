@@ -50,7 +50,7 @@
 
 MUP_NAMESPACE_START
 
-const char_type *TokenReader::c_ReservedName = _T("end");
+const char *TokenReader::c_ReservedName = "end";
 
 //---------------------------------------------------------------------------
 /** \brief Copy constructor.
@@ -220,7 +220,7 @@ int TokenReader::GetPos() const
 	\return #m_sExpr
 	\throw nothrow
 	*/
-const string_type& TokenReader::GetExpr() const
+const std::string& TokenReader::GetExpr() const
 {
 	return m_sExpr;
 }
@@ -238,20 +238,20 @@ const var_maptype& TokenReader::GetUsedVar() const
 	Sets the expression position index to zero and set Syntax flags to
 	default for initial parsing.
 	*/
-void TokenReader::SetExpr(const string_type &a_sExpr)
+void TokenReader::SetExpr(const std::string &a_sExpr)
 {
 	if (a_sExpr.empty())
-		throw ParserError(_T("Expression is empty!"), ecUNEXPECTED_EOF);
+		throw ParserError("Expression is empty!", ecUNEXPECTED_EOF);
 
 	if (a_sExpr.find_first_not_of(' ') == std::string::npos)
-		throw ParserError(_T("Expression is empty!"), ecUNEXPECTED_EOF);
+		throw ParserError("Expression is empty!", ecUNEXPECTED_EOF);
 
-	if (std::all_of(a_sExpr.begin(), a_sExpr.end(), [](char_type c) { return !std::isgraph(c); }))
-		throw ParserError(_T("Non printable characters in expression found!"));
+	if (std::all_of(a_sExpr.begin(), a_sExpr.end(), [](char c) { return !std::isgraph(c); }))
+		throw ParserError("Non printable characters in expression found!");
 
 	// Check maximum allowed expression length. An arbitrary value small enough so i can debug expressions sent to me
 	if (a_sExpr.length() >= 10000)
-		throw ParserError(_T("Expression longer than 10000 characters!"));
+		throw ParserError("Expression longer than 10000 characters!");
 
 	m_sExpr = a_sExpr; 
 	ReInit();
@@ -305,7 +305,7 @@ void TokenReader::SkipCommentsAndWhitespaces()
 		case  '#':
 		{
 			std::size_t i = m_sExpr.find_first_of('\n', m_nPos + 1);
-			m_nPos = static_cast<int>((i != string_type::npos) ? i : m_sExpr.length());
+			m_nPos = static_cast<int>((i != std::string::npos) ? i : m_sExpr.length());
 		}
 		break;
 
@@ -401,7 +401,7 @@ ptr_tok_type TokenReader::ReadNextToken()
 	//
 	// !!! From this point on there is no exit without an exception possible...
 	//
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
 
 	ErrorContext err;
@@ -439,13 +439,13 @@ void TokenReader::SetParent(ParserXBase *a_pParent)
 	\return The Position of the first character not listed in a_szCharSet.
 	\throw nothrow
 	*/
-int TokenReader::ExtractToken(const char_type *a_szCharSet,
-	string_type &a_sTok,
+int TokenReader::ExtractToken(const char *a_szCharSet,
+	std::string &a_sTok,
 	int a_iPos) const
 {
 	int iEnd = (int)m_sExpr.find_first_not_of(a_szCharSet, a_iPos);
 
-	if (iEnd == (int)string_type::npos)
+	if (iEnd == (int)std::string::npos)
 		iEnd = (int)m_sExpr.length();
 
 	if (iEnd != a_iPos)
@@ -459,18 +459,18 @@ int TokenReader::ExtractToken(const char_type *a_szCharSet,
 */
 bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 {
-	const char_type **pOprtDef = m_pParser->GetOprtDef(),
+	const char **pOprtDef = m_pParser->GetOprtDef(),
 		*szFormula = m_sExpr.c_str();
 	int i;
 
-	if (szFormula[m_nPos] == _T('{') || szFormula[m_nPos] == _T('}'))
-		throw ParserError(ErrorContext(ecUNEXPECTED_CURLY_BRACKET, m_nPos, string_type(1, szFormula[m_nPos])));
+	if (szFormula[m_nPos] == '{' || szFormula[m_nPos] == '}')
+		throw ParserError(ErrorContext(ecUNEXPECTED_CURLY_BRACKET, m_nPos, std::string(1, szFormula[m_nPos])));
 
-	if (szFormula[m_nPos] == _T(';') && IsInLiteral() && !(m_nSynFlags & noCOMMA))
+	if (szFormula[m_nPos] == ';' && IsInLiteral() && !(m_nSynFlags & noCOMMA))
 	{
 		// Next row of a matrix literal. For the parser this is just another argument separator.
 		m_vBrackets.back().rows.push_back(1);
-		a_Tok = CreateSeparator(_T(";"));
+		a_Tok = CreateSeparator(";");
 		++m_nPos;
 		return true;
 	}
@@ -481,10 +481,10 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 		// check string for operator/function
 		for (i = 0; pOprtDef[i]; i++)
 		{
-			std::size_t len(std::char_traits<char_type>::length(pOprtDef[i]));
+			std::size_t len(std::char_traits<char>::length(pOprtDef[i]));
 			if (m_sExpr.compare(m_nPos, len, pOprtDef[i]) == 0)
 			{
-				switch (i)
+				switch ((ECmdCode)i)
 				{
 				case  cmARG_SEP:
 					if (m_nSynFlags & noCOMMA)
@@ -656,7 +656,7 @@ bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
 	{
 		ErrorContext err;
 		err.Errc = e;
-		err.Ident = _T("");
+		err.Ident = "";
 		err.Expr = m_sExpr;
 		err.Pos = m_nPos;
 		throw ParserError(err);
@@ -692,7 +692,7 @@ bool TokenReader::IsEOF(ptr_tok_type &a_Tok)
 	{
 		ErrorContext err;
 		err.Errc = e;
-		err.Ident = _T("");
+		err.Ident = "";
 		err.Expr = m_sExpr;
 		err.Pos = m_nPos;
 		throw ParserError(err);
@@ -707,7 +707,7 @@ bool TokenReader::IsEOF(ptr_tok_type &a_Tok)
 	*/
 bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
 {
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidInfixOprtChars(), sTok, m_nPos);
 
 	if (iEnd == m_nPos)
@@ -752,7 +752,7 @@ bool TokenReader::IsFunTok(ptr_tok_type &a_Tok)
 	if (m_pFunDef->size() == 0)
 		return false;
 
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
 	if (iEnd == m_nPos)
 		return false;
@@ -765,7 +765,7 @@ bool TokenReader::IsFunTok(ptr_tok_type &a_Tok)
 
 		m_nPos = (int)iEnd;
 		a_Tok = ptr_tok_type(item->second->Clone());
-		a_Tok->Compile(_T("xxx"));
+		a_Tok->Compile("xxx");
 
 		if (m_nSynFlags & noFUN)
 			throw ecUNEXPECTED_FUN;
@@ -806,7 +806,7 @@ bool TokenReader::IsPostOpTok(ptr_tok_type &a_Tok)
 	// token readers.
 
 	// Test if there could be a postfix operator
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidOprtChars(), sTok, m_nPos);
 	if (iEnd == m_nPos)
 		return false;
@@ -849,7 +849,7 @@ bool TokenReader::IsPostOpTok(ptr_tok_type &a_Tok)
 /** \brief Check if a string position contains a binary operator. */
 bool TokenReader::IsOprt(ptr_tok_type &a_Tok)
 {
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidOprtChars(), sTok, m_nPos);
 	if (iEnd == m_nPos)
 		return false;
@@ -910,7 +910,7 @@ bool TokenReader::IsOprt(ptr_tok_type &a_Tok)
 /** \brief Check if a string position contains a binary operator with short cut evaluation. */
 bool TokenReader::IsShortCutOprt(ptr_tok_type &a_Tok)
 {
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidOprtChars(), sTok, m_nPos);
 	if (iEnd == m_nPos)
 		return false;
@@ -963,7 +963,7 @@ bool TokenReader::IsValTok(ptr_tok_type &a_Tok)
 	if (m_vValueReader.size() == 0)
 		return false;
 
-	string_type sTok;
+	std::string sTok;
 
 	try
 	{
@@ -982,7 +982,7 @@ bool TokenReader::IsValTok(ptr_tok_type &a_Tok)
 
 				m_nSynFlags = noVAL | noVAR | noFUN | noBO | noIFX | noIO;
 				a_Tok = ptr_tok_type(val.Clone());
-				a_Tok->SetIdent(string_type(sTok.begin(), sTok.begin() + (m_nPos - iStart)));
+				a_Tok->SetIdent(std::string(sTok.begin(), sTok.begin() + (m_nPos - iStart)));
 				return true;
 			}
 		}
@@ -1011,12 +1011,12 @@ bool TokenReader::IsVarOrConstTok(ptr_tok_type &a_Tok)
 	if (!m_pVarDef->size() && !m_pConstDef->size() && !m_pFunDef->size())
 		return false;
 
-	string_type sTok;
+	std::string sTok;
 	int iEnd;
 	try
 	{
 		iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
-		if (iEnd == m_nPos || (sTok.size() > 0 && sTok[0] >= _T('0') && sTok[0] <= _T('9')))
+		if (iEnd == m_nPos || (sTok.size() > 0 && sTok[0] >= '0' && sTok[0] <= '9'))
 			return false;
 
 		// Check for variables
@@ -1065,7 +1065,7 @@ bool TokenReader::IsVarOrConstTok(ptr_tok_type &a_Tok)
 /** \brief Check for the keyword "end" used as an index: v(end) */
 bool TokenReader::IsIndexLast(ptr_tok_type &a_Tok)
 {
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
 	if (iEnd == m_nPos || sTok != c_ReservedName)
 		return false;
@@ -1091,7 +1091,7 @@ bool TokenReader::IsIndexLast(ptr_tok_type &a_Tok)
 
 //---------------------------------------------------------------------------
 /** \brief Create a token separating arguments or the elements of a matrix literal. */
-ptr_tok_type TokenReader::CreateSeparator(const char_type *szIdent)
+ptr_tok_type TokenReader::CreateSeparator(const char *szIdent)
 {
 	m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
 	m_bHasIfElse = false;
@@ -1172,17 +1172,17 @@ bool TokenReader::IsElementSeparator(ptr_tok_type &a_Tok)
 	if (!m_bSpaceBefore || !IsInLiteral() || !(m_nSynFlags & noVAL) || (m_nSynFlags & noOPT))
 		return false;
 
-	const char_type c = m_sExpr[m_nPos];
-	string_type sTok;
+	const char c = m_sExpr[m_nPos];
+	std::string sTok;
 	bool bNewElement;
 	if (ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos) != m_nPos)
 	{
 		// Binary operators may have names too, i.e. "and"
 		bNewElement = !m_pOprtDef->count(sTok) && !m_pOprtShortcutDef->count(sTok);
 	}
-	else if (c == _T('.'))
-		bNewElement = m_sExpr[m_nPos + 1] >= _T('0') && m_sExpr[m_nPos + 1] <= _T('9');
-	else if (c == _T('(') || c == _T('[') || c == _T('"'))
+	else if (c == '.')
+		bNewElement = m_sExpr[m_nPos + 1] >= '0' && m_sExpr[m_nPos + 1] <= '9';
+	else if (c == '(' || c == '[' || c == '"')
 		bNewElement = true;
 	else
 	{
@@ -1200,14 +1200,14 @@ bool TokenReader::IsElementSeparator(ptr_tok_type &a_Tok)
 
 		std::size_t nInfix = MatchLength(*m_pInfixOprtDef);
 		std::size_t nBinary = std::max(MatchLength(*m_pOprtDef), MatchLength(*m_pOprtShortcutDef));
-		bNewElement = nInfix > 0 && (nBinary == 0 || (nBinary <= nInfix && m_sExpr[m_nPos + nInfix] != _T(' ')));
+		bNewElement = nInfix > 0 && (nBinary == 0 || (nBinary <= nInfix && m_sExpr[m_nPos + nInfix] != ' '));
 	}
 
 	if (!bNewElement)
 		return false;
 
 	++m_vBrackets.back().rows.back();
-	a_Tok = CreateSeparator(_T(" "));
+	a_Tok = CreateSeparator(" ");
 	return true;
 }
 
@@ -1216,7 +1216,7 @@ bool TokenReader::IsElementSeparator(ptr_tok_type &a_Tok)
 bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
 {
 	// Only allowed at the beginning of a statement
-	if (m_sExpr[m_nPos] != _T('[') || (m_eLastTokCode != cmUNKNOWN && m_eLastTokCode != cmSCRIPT_NEWLINE))
+	if (m_sExpr[m_nPos] != '[' || (m_eLastTokCode != cmUNKNOWN && m_eLastTokCode != cmSCRIPT_NEWLINE))
 		return false;
 
 	// Find the end of the bracket. There must be an assignment operator next to it, otherwise
@@ -1224,15 +1224,15 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
 	int nEnd = m_nPos, nDepth = 0;
 	do
 	{
-		nEnd = (int)m_sExpr.find_first_of(_T("[]\"\n#"), nEnd);
-		if (nEnd == (int)string_type::npos || (m_sExpr[nEnd] != _T('[') && m_sExpr[nEnd] != _T(']')))
+		nEnd = (int)m_sExpr.find_first_of("[]\"\n#", nEnd);
+		if (nEnd == (int)std::string::npos || (m_sExpr[nEnd] != '[' && m_sExpr[nEnd] != ']'))
 			return false;
 
-		nDepth += (m_sExpr[nEnd++] == _T('[')) ? 1 : -1;
+		nDepth += (m_sExpr[nEnd++] == '[') ? 1 : -1;
 	} while (nDepth > 0);
 
-	int nAssign = (int)m_sExpr.find_first_not_of(_T(' '), nEnd);
-	if (nAssign == (int)string_type::npos || m_sExpr[nAssign] != _T('=') || m_sExpr[nAssign + 1] == _T('='))
+	int nAssign = (int)m_sExpr.find_first_not_of(' ', nEnd);
+	if (nAssign == (int)std::string::npos || m_sExpr[nAssign] != '=' || m_sExpr[nAssign + 1] == '=')
 		return false;
 
 	std::vector<ptr_tok_type> vTargets;
@@ -1240,7 +1240,7 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
 	do
 	{
 		// Targets are separated by a comma or by whitespace
-		if (!vTargets.empty() && m_sExpr[m_nPos] == _T(','))
+		if (!vTargets.empty() && m_sExpr[m_nPos] == ',')
 			++m_nPos;
 		SkipCommentsAndWhitespaces();
 
@@ -1253,15 +1253,15 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
 		SkipCommentsAndWhitespaces();
 
 		if (!bFound || !pTok->AsIValue()->IsVariable() || 
-			(m_nPos == nTargetEnd && m_sExpr[m_nPos] != _T(',') && m_sExpr[m_nPos] != _T(']')))
+			(m_nPos == nTargetEnd && m_sExpr[m_nPos] != ',' && m_sExpr[m_nPos] != ']'))
 		{
-			ErrorContext err(ecASSIGNEMENT_TO_VALUE, nStart, _T("="));
+			ErrorContext err(ecASSIGNEMENT_TO_VALUE, nStart, "=");
 			err.Expr = m_sExpr;
 			throw ParserError(err);
 		}
 
 		vTargets.push_back(pTok);
-	} while (m_sExpr[m_nPos] != _T(']'));
+	} while (m_sExpr[m_nPos] != ']');
 
 	m_nPos = nAssign + 1;
 	m_nSynFlags = noBC | noIO | noSBC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
@@ -1283,14 +1283,14 @@ bool TokenReader::IsComment()
 	*/
 bool TokenReader::IsUndefVarTok(ptr_tok_type &a_Tok)
 {
-	string_type sTok;
+	std::string sTok;
 	int iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
-	if (iEnd == m_nPos || (sTok.size() > 0 && sTok[0] >= _T('0') && sTok[0] <= _T('9')))
+	if (iEnd == m_nPos || (sTok.size() > 0 && sTok[0] >= '0' && sTok[0] <= '9'))
 		return false;
 
 	// An unknown name in front of a bracket is most likely a misspelled function
-	int iNext = (int)m_sExpr.find_first_not_of(_T(' '), iEnd);
-	if (sTok == c_ReservedName || (iNext != (int)string_type::npos && m_sExpr[iNext] == _T('(')))
+	int iNext = (int)m_sExpr.find_first_not_of(' ', iEnd);
+	if (sTok == c_ReservedName || (iNext != (int)std::string::npos && m_sExpr[iNext] == '('))
 		return false;
 
 	if (m_nSynFlags & noVAR)

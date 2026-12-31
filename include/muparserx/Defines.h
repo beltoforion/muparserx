@@ -36,26 +36,8 @@
 */
 #include <cassert>
 
-#if defined(MUP_USE_WIDE_STRING)
-  #if !defined(_T)
-    #define _T(x) L##x
-  #endif // not defined _T
-  #define MUP_STRING_TYPE std::wstring
-#else
-  #ifndef _T
-  /** \brief Macro needed for the "unicodification" of strings. */
-  #define _T(x) x
-  #endif
-  
-  /** \brief The string type used by muParserX. 
-  
-    This macro is needed for UNICODE support.
-  */
-  #define MUP_STRING_TYPE std::string
-#endif
-
 /** \brief A macro containing the version of muParserX. */
-#define MUP_PARSER_VERSION _T("5.0.0 (beta 2, in development)")
+#define MUP_PARSER_VERSION "5.0.0 (beta 2, in development)"
 
 /** \brief A macro for setting the parser namespace. */
 #define MUP_NAMESPACE_START namespace mup {
@@ -77,10 +59,10 @@
 #define MUP_VERIFY(COND)                         \
         if (!(COND))                             \
         {                                        \
-        stringstream_type ss;                    \
-        ss << _T("Assertion \"") _T(#COND) _T("\" failed: ") \
-           << __FILE__ << _T(" line ")           \
-           << __LINE__ << _T(".");               \
+        std::stringstream ss;                    \
+        ss << "Assertion \"" #COND "\" failed: " \
+           << __FILE__ << " line "           \
+           << __LINE__ << ".";               \
         throw ParserError( ss.str() );           \
         }
 

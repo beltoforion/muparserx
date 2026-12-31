@@ -41,7 +41,7 @@ MUP_NAMESPACE_START
 
   //---------------------------------------------------------------------
   /** \brief Make sure the left hand side of an assignment is a variable or a part of one. */
-  static void CheckTarget(const IValue &target, const string_type &ident)
+  static void CheckTarget(const IValue &target, const std::string &ident)
   {
     if (!target.IsVariable())
     {
@@ -69,13 +69,13 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
 
   OprtAssign::OprtAssign() 
-    :IOprtBin(_T("="), (int)prASSIGN, oaLEFT)
+    :IOprtBin("=", (int)prASSIGN, oaLEFT)
   {}
 
   //---------------------------------------------------------------------
-  const char_type* OprtAssign::GetDesc() const 
+  const char* OprtAssign::GetDesc() const 
   { 
-    return _T("'=' assignement operator"); 
+    return "'=' assignement operator"; 
   }
 
   //---------------------------------------------------------------------
@@ -100,7 +100,7 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
 
   OprtMultiAssign::OprtMultiAssign(const std::vector<ptr_tok_type> &targets)
-    :IOprtInfix(_T("[]="), (int)prASSIGN)
+    :IOprtInfix("[]=", (int)prASSIGN)
     ,m_targets(targets)
   {}
 
@@ -122,9 +122,9 @@ MUP_NAMESPACE_START
   }
 
   //---------------------------------------------------------------------
-  const char_type* OprtMultiAssign::GetDesc() const
+  const char* OprtMultiAssign::GetDesc() const
   {
-    return _T("'[a,b]=' multiple assignment operator");
+    return "'[a,b]=' multiple assignment operator";
   }
 
   //---------------------------------------------------------------------
@@ -140,7 +140,7 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
 
   OprtAssignAdd::OprtAssignAdd() 
-    :IOprtBin(_T("+="), (int)prASSIGN, oaLEFT) 
+    :IOprtBin("+=", (int)prASSIGN, oaLEFT) 
   {}
 
   //---------------------------------------------------------------------
@@ -155,9 +155,9 @@ MUP_NAMESPACE_START
   }
 
   //---------------------------------------------------------------------
-  const char_type* OprtAssignAdd::GetDesc() const 
+  const char* OprtAssignAdd::GetDesc() const 
   { 
-    return _T("assignement operator"); 
+    return "assignement operator"; 
   }
 
   //---------------------------------------------------------------------
@@ -173,7 +173,7 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
 
   OprtAssignSub::OprtAssignSub() 
-    :IOprtBin(_T("-="), (int)prASSIGN, oaLEFT) 
+    :IOprtBin("-=", (int)prASSIGN, oaLEFT) 
   {}
 
   //---------------------------------------------------------------------
@@ -188,9 +188,9 @@ MUP_NAMESPACE_START
   }
 
   //---------------------------------------------------------------------
-  const char_type* OprtAssignSub::GetDesc() const 
+  const char* OprtAssignSub::GetDesc() const 
   { 
-    return _T("assignement operator"); 
+    return "assignement operator"; 
   }
 
   //---------------------------------------------------------------------
@@ -206,7 +206,7 @@ MUP_NAMESPACE_START
   //---------------------------------------------------------------------
 
   OprtAssignMul::OprtAssignMul() 
-    :IOprtBin(_T("*="), (int)prASSIGN, oaLEFT) 
+    :IOprtBin("*=", (int)prASSIGN, oaLEFT) 
   {}
 
   //---------------------------------------------------------------------
@@ -226,9 +226,9 @@ MUP_NAMESPACE_START
   }
 
   //---------------------------------------------------------------------
-  const char_type* OprtAssignMul::GetDesc() const 
+  const char* OprtAssignMul::GetDesc() const 
   { 
-    return _T("multiply and assign operator"); 
+    return "multiply and assign operator"; 
   }
 
   //---------------------------------------------------------------------
@@ -243,7 +243,7 @@ MUP_NAMESPACE_START
   //
   //---------------------------------------------------------------------
 
-  OprtAssignDiv::OprtAssignDiv() : IOprtBin(_T("/="), (int)prASSIGN, oaLEFT) 
+  OprtAssignDiv::OprtAssignDiv() : IOprtBin("/=", (int)prASSIGN, oaLEFT) 
   {}
 
   //------------------------------------------------------------------------------
@@ -262,9 +262,9 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  const char_type* OprtAssignDiv::GetDesc() const 
+  const char* OprtAssignDiv::GetDesc() const 
   { 
-     return _T("multiply and divide operator"); 
+     return "multiply and divide operator"; 
   }
 
   //------------------------------------------------------------------------------

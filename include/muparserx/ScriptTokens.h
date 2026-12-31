@@ -53,7 +53,7 @@ MUP_NAMESPACE_START
       //---------------------------------------------
 
       virtual IToken* Clone() const;
-      virtual string_type AsciiDump() const;
+      virtual std::string AsciiDump() const;
 
       int GetStackOffset() const;
       void SetStackOffset(int nOffset);

@@ -37,7 +37,7 @@ MUP_NAMESPACE_START
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicOrBegin::OprtShortcutLogicOrBegin(const char_type* szIdent)
+OprtShortcutLogicOrBegin::OprtShortcutLogicOrBegin(const char* szIdent)
 	:IOprtBinShortcut(cmSHORTCUT_BEGIN, szIdent, (int)prLOGIC_OR, oaLEFT)
 {}
 
@@ -55,7 +55,7 @@ IToken* OprtShortcutLogicOrBegin::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicOrEnd::OprtShortcutLogicOrEnd(const char_type* szIdent)
+OprtShortcutLogicOrEnd::OprtShortcutLogicOrEnd(const char* szIdent)
 	:IOprtBinShortcut(cmSHORTCUT_END, szIdent, (int)prLOGIC_OR, oaLEFT)
 {}
 
@@ -72,7 +72,7 @@ IToken* OprtShortcutLogicOrEnd::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicAndBegin::OprtShortcutLogicAndBegin(const char_type* szIdent)
+OprtShortcutLogicAndBegin::OprtShortcutLogicAndBegin(const char* szIdent)
 	:IOprtBinShortcut(cmSHORTCUT_BEGIN, szIdent, (int)prLOGIC_AND, oaLEFT)
 {}
 
@@ -89,7 +89,7 @@ IToken* OprtShortcutLogicAndBegin::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicAndEnd::OprtShortcutLogicAndEnd(const char_type* szIdent)
+OprtShortcutLogicAndEnd::OprtShortcutLogicAndEnd(const char* szIdent)
 	:IOprtBinShortcut(cmSHORTCUT_END, szIdent, (int)prLOGIC_AND, oaLEFT)
 {}
 

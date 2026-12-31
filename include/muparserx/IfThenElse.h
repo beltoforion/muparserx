@@ -60,7 +60,7 @@ MUP_NAMESPACE_START
       //---------------------------------------------
 
       virtual IToken* Clone() const override;
-      virtual string_type AsciiDump() const override;
+      virtual std::string AsciiDump() const override;
       virtual IPrecedence* AsIPrecedence() override;
 
       //---------------------------------------------

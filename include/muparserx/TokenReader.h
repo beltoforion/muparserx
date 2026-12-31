@@ -61,7 +61,7 @@ MUP_NAMESPACE_START
 
     typedef std::vector<ptr_tok_type> token_buf_type;
 
-    static const char_type *c_ReservedName; ///< The last valid index: v(end)
+    static const char *c_ReservedName; ///< The last valid index: v(end)
 
   private:
 
@@ -82,7 +82,7 @@ MUP_NAMESPACE_START
     void DeleteValReader();
     void SetParent(ParserXBase *a_pParent);
 
-    int ExtractToken(const char_type *a_szCharSet, string_type &a_sTok, int a_iPos) const;
+    int ExtractToken(const char *a_szCharSet, std::string &a_sTok, int a_iPos) const;
 
     void SkipCommentsAndWhitespaces();
     bool IsBuiltIn(ptr_tok_type &t);
@@ -100,7 +100,7 @@ MUP_NAMESPACE_START
     bool IsElementSeparator(ptr_tok_type &t);
     bool IsComment();
     bool IsIndexLast(ptr_tok_type &t);
-    ptr_tok_type CreateSeparator(const char_type *szIdent);
+    ptr_tok_type CreateSeparator(const char *szIdent);
     void OpenBracket(ECmdCode code);
     Bracket CloseBracket();
     ptr_tok_type CreateIndex(const Bracket &bracket) const;
@@ -112,7 +112,7 @@ MUP_NAMESPACE_START
     const ptr_tok_type& Store(const ptr_tok_type &t, int pos);
 
     ParserXBase *m_pParser;  ///< Pointer to the parser bound to this token reader
-    string_type m_sExpr;     ///< The expression beeing currently parsed
+    std::string m_sExpr;     ///< The expression beeing currently parsed
     int  m_nPos;             ///< Current parsing position in the expression
     bool m_bSpaceBefore;     ///< True if there is whitespace in front of the current token
     int  m_nNumIfElse;       ///< Number of "?" waiting for a ":" since the last open bracket
@@ -145,10 +145,10 @@ MUP_NAMESPACE_START
     void AddValueReader(IValueReader *a_pReader);
     void AddSynFlags(int flag);
     int GetPos() const;
-    const string_type& GetExpr() const;
+    const std::string& GetExpr() const;
     const var_maptype& GetUsedVar() const;
     const token_buf_type& GetTokens() const;
-    void SetExpr(const string_type &a_sExpr);
+    void SetExpr(const std::string &a_sExpr);
 
     void ReInit();
     ptr_tok_type ReadNextToken();

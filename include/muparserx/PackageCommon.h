@@ -50,8 +50,8 @@ public:
   
   static IPackage* Instance();
   virtual void AddToParser(ParserXBase *pParser) override;
-  virtual string_type GetDesc() const override;
-  virtual string_type GetPrefix() const override;
+  virtual std::string GetDesc() const override;
+  virtual std::string GetPrefix() const override;
 
 private:
 

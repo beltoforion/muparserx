@@ -76,14 +76,14 @@ MUP_NAMESPACE_START
     };
 
     virtual IToken* Clone() const = 0;
-    virtual string_type ToString() const;
-    virtual string_type AsciiDump() const;
+    virtual std::string ToString() const;
+    virtual std::string AsciiDump() const;
     
     virtual ICallback* AsICallback();
     virtual IValue* AsIValue();
     virtual IPrecedence* AsIPrecedence();
 
-    virtual void Compile(const string_type &sArg);
+    virtual void Compile(const std::string &sArg);
 
     /** \brief return the token code. 
         \sa ECmdCode
@@ -92,9 +92,9 @@ MUP_NAMESPACE_START
 
     int GetExprPos() const;
     
-    const string_type& GetIdent() const;
+    const std::string& GetIdent() const;
     long GetRef() const;
-    void SetIdent(const string_type &a_sIdent);
+    void SetIdent(const std::string &a_sIdent);
     void SetExprPos(int nPos);
 
     void AddFlags(int flags);
@@ -104,7 +104,7 @@ MUP_NAMESPACE_START
 
     explicit IToken(ECmdCode a_iCode);
     virtual ~IToken();
-    IToken(ECmdCode a_iCode, string_type a_sIdent);
+    IToken(ECmdCode a_iCode, std::string a_sIdent);
     IToken(const IToken &ref);
 
     void ResetRef();
@@ -122,7 +122,7 @@ MUP_NAMESPACE_START
     long DecRef() const { return --m_nRefCount; }
 
     ECmdCode m_eCode;
-    string_type m_sIdent;
+    std::string m_sIdent;
     int m_nPosExpr;           ///< Original position of the token in the expression
     mutable std::atomic<long> m_nRefCount; ///< Reference counter.
     int m_flags;
@@ -142,12 +142,12 @@ MUP_NAMESPACE_START
   class GenericToken : public IToken
   {
   public:
-      GenericToken(ECmdCode a_iCode, string_type a_sIdent);
+      GenericToken(ECmdCode a_iCode, std::string a_sIdent);
       explicit GenericToken(ECmdCode a_iCode);
       GenericToken(const GenericToken &a_Tok);      
       virtual ~GenericToken() override;
       virtual IToken* Clone() const override;
-      virtual string_type AsciiDump() const override;
+      virtual std::string AsciiDump() const override;
   };
 
   //------------------------------------------------------------------------------

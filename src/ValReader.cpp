@@ -34,7 +34,8 @@
 	*/
 #include "muparserx/ValReader.h"
 #include "muparserx/Error.h"
-#include "muparserx/StringConversionHelper.h"
+
+#include <cstdlib>
 
 #include <string_view>
 
@@ -55,20 +56,19 @@ DblValReader::~DblValReader()
 {}
 
 
-bool DblValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
+bool DblValReader::IsValue(const char* a_szExpr, int& a_iPos, Value& a_Val)
 {
-	bool stat;
-	int parsedLen;
-	double val = StringConversionHelper<char_type>::ParseDouble(a_szExpr + a_iPos, parsedLen, stat);
-	float_type fVal = val;
+	char *szEnd;
+	float_type fVal = std::strtod(a_szExpr + a_iPos, &szEnd);
+	int parsedLen = (int)(szEnd - (a_szExpr + a_iPos));
 
-	if (!stat)
+	if (parsedLen == 0)
 		return false;
 
 	// The dot belongs to the operator in "2.*A", "2./A" and "2.^A"
 	if (parsedLen > 1 && a_szExpr[a_iPos + parsedLen - 1] == '.')
 	{
-		const char_type next = a_szExpr[a_iPos + parsedLen];
+		const char next = a_szExpr[a_iPos + parsedLen];
 		if (next == '*' || next == '/' || next == '^')
 			--parsedLen;
 	}
@@ -114,17 +114,17 @@ BoolValReader::~BoolValReader()
 {}
 
 
-bool BoolValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
+bool BoolValReader::IsValue(const char* a_szExpr, int& a_iPos, Value& a_Val)
 {
-	const std::basic_string_view<char_type> sExpr(a_szExpr + a_iPos);
+	const std::basic_string_view<char> sExpr(a_szExpr + a_iPos);
 
-	if (sExpr.starts_with(_T("true")))
+	if (sExpr.starts_with("true"))
 	{
 		a_Val = true;
 		a_iPos += 4;
 		return true;
 	}
-	else if (sExpr.starts_with(_T("false")))
+	else if (sExpr.starts_with("false"))
 	{
 		a_Val = false;
 		a_iPos += 5;
@@ -162,16 +162,16 @@ HexValReader::HexValReader()
 	Hex values must start with a "0x" characters. The position a_iPos is advanded in case
 	a hex value was found.
 	*/
-bool HexValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_val)
+bool HexValReader::IsValue(const char* a_szExpr, int& a_iPos, Value& a_val)
 {
-	std::size_t len = std::char_traits<char_type>::length(a_szExpr);
+	std::size_t len = std::char_traits<char>::length(a_szExpr);
 	if (a_iPos >= (int)len || a_szExpr[a_iPos + 1] != 'x' || a_szExpr[a_iPos + 1] == 0 || a_szExpr[a_iPos] != '0')
 		return 0;
 
 	unsigned iVal(0);
 
-	stringstream_type::pos_type nPos(0);
-	stringstream_type ss(a_szExpr + a_iPos + 2);
+	std::stringstream::pos_type nPos(0);
+	std::stringstream ss(a_szExpr + a_iPos + 2);
 	ss >> std::hex >> iVal;
 
 	if (ss.fail())
@@ -217,9 +217,9 @@ BinValReader::~BinValReader()
 {}
 
 
-bool BinValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
+bool BinValReader::IsValue(const char* a_szExpr, int& a_iPos, Value& a_Val)
 {
-	const char_type* szExpr = a_szExpr + a_iPos;
+	const char* szExpr = a_szExpr + a_iPos;
 
 	if (szExpr[0] != '0' || (szExpr[1] != 'b' && szExpr[1] != 'B'))
 		return false;
@@ -238,7 +238,7 @@ bool BinValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
 
 	if (szExpr[i + 2] == '0' || szExpr[i + 2] == '1')
 	{
-		throw ParserError(_T("Binary to integer conversion error (overflow)."));
+		throw ParserError("Binary to integer conversion error (overflow).");
 	}
 
 	a_Val = (float_type)(iVal >> (iBits - i));
@@ -271,12 +271,12 @@ StrValReader::~StrValReader()
 {}
 
 
-string_type StrValReader::Unescape(const char_type* szExpr, int& nPos)
+std::string StrValReader::Unescape(const char* szExpr, int& nPos)
 {
-	string_type out;
+	std::string out;
 	bool bEscape = false;
 
-	for (char_type c = szExpr[nPos]; c != 0; c = szExpr[++nPos])
+	for (char c = szExpr[nPos]; c != 0; c = szExpr[++nPos])
 	{
 		switch (c)
 		{
@@ -323,9 +323,9 @@ string_type StrValReader::Unescape(const char_type* szExpr, int& nPos)
 }
 
 
-bool StrValReader::IsValue(const char_type* a_pszExpr, int& a_iPos, Value& a_Val)
+bool StrValReader::IsValue(const char* a_pszExpr, int& a_iPos, Value& a_Val)
 {
-	const char_type* szExpr = a_pszExpr + a_iPos;
+	const char* szExpr = a_pszExpr + a_iPos;
 	if (szExpr[0] != '"')
 		return false;
 

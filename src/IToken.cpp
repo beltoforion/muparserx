@@ -47,7 +47,6 @@ MUP_NAMESPACE_START
   std::list<IToken*> IToken::s_Tokens;
 #endif
 
-#ifndef MUP_USE_WIDE_STRING
 
   //---------------------------------------------------------------------------
   /** \brief Overloaded streaming operator for outputting the value type 
@@ -62,21 +61,6 @@ MUP_NAMESPACE_START
     return a_Stream << tok.ToString();
   }  
 
-#else
-
-  //---------------------------------------------------------------------------
-  /** \brief Overloaded streaming operator for outputting the value type 
-             into an std::ostream. 
-      \param a_Stream The stream object
-      \param a_Val The value object to be streamed
-
-    This function is only present if MUP_USE_WIDE_STRING is defined.
-  */
-  std::wostream& operator<<(std::wostream &a_Stream, const IToken &tok)
-  {
-    return a_Stream << tok.ToString();
-  }  
-#endif
 
 #ifdef MUP_LEAKAGE_REPORT
 
@@ -89,16 +73,16 @@ MUP_NAMESPACE_START
     if (IToken::s_Tokens.size())
     {
       list<IToken*>::const_iterator item = IToken::s_Tokens.begin();
-      std::vector<int> stat(cmCOUNT, 0);
+      std::vector<int> stat((int)cmCOUNT, 0);
       for (; item!=IToken::s_Tokens.end(); ++item)
       {
         console() << "Addr: 0x" << hex << *item << "  Ident: \"" << (*item)->GetIdent() << "\"";
-        console() << "\tCode: " << g_sCmdCode[(*item)->GetCode()] << "\n"; 
-        stat[(*item)->GetCode()]++;
+        console() << "\tCode: " << g_sCmdCode[(int)(*item)->GetCode()] << "\n"; 
+        stat[(int)(*item)->GetCode()]++;
       }
       console() << "Leaked tokens: " << dec << (int)IToken::s_Tokens.size() << std::endl;
       
-      for (int i=0; i<cmCOUNT; ++i)
+      for (int i=0; i<(int)cmCOUNT; ++i)
         console() << g_sCmdCode[i] << ":" << stat[i] << "\n";
 
       console() << endl;
@@ -125,7 +109,7 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  IToken::IToken(ECmdCode a_iCode, string_type a_sIdent)
+  IToken::IToken(ECmdCode a_iCode, std::string a_sIdent)
     :m_eCode(a_iCode)
     ,m_sIdent(a_sIdent)
     ,m_nPosExpr(-1)
@@ -179,7 +163,7 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  string_type IToken::ToString() const
+  std::string IToken::ToString() const
   {
     return AsciiDump();
   }
@@ -198,22 +182,22 @@ MUP_NAMESPACE_START
 
   //------------------------------------------------------------------------------
   /** \brief Return the token identifier string. */
-  const string_type& IToken::GetIdent() const
+  const std::string& IToken::GetIdent() const
   {
     return m_sIdent;
   }
 
   //------------------------------------------------------------------------------
-  void IToken::SetIdent(const string_type &a_sIdent)
+  void IToken::SetIdent(const std::string &a_sIdent)
   {
     m_sIdent = a_sIdent;
   }
 
   //------------------------------------------------------------------------------
-  string_type IToken::AsciiDump() const
+  std::string IToken::AsciiDump() const
   {
-    stringstream_type ss;
-    ss << g_sCmdCode[m_eCode];
+    std::stringstream ss;
+    ss << g_sCmdCode[(int)m_eCode];
     return ss.str().c_str();
   }
 
@@ -254,7 +238,7 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  void IToken::Compile(const string_type & /*sArg*/)
+  void IToken::Compile(const std::string & /*sArg*/)
   {
   }
 
@@ -264,13 +248,13 @@ MUP_NAMESPACE_START
   //
   //---------------------------------------------------------------------------
 
-  GenericToken::GenericToken(ECmdCode a_iCode, string_type a_sIdent)
+  GenericToken::GenericToken(ECmdCode a_iCode, std::string a_sIdent)
     :IToken(a_iCode, a_sIdent)
   {}
 
   //---------------------------------------------------------------------------
   GenericToken::GenericToken(ECmdCode a_iCode)
-    :IToken(a_iCode, _T(""))
+    :IToken(a_iCode, "")
   {}
 
   //---------------------------------------------------------------------------
@@ -289,12 +273,12 @@ MUP_NAMESPACE_START
   }
   
   //------------------------------------------------------------------------------
-  string_type GenericToken::AsciiDump() const
+  std::string GenericToken::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
-    ss << g_sCmdCode[ GetCode() ];
-    ss << _T(" [addr=0x") << std::hex << this << _T("]");
+    ss << g_sCmdCode[(int)GetCode()];
+    ss << " [addr=0x" << std::hex << this << "]";
 
     return ss.str();
   }

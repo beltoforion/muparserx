@@ -44,7 +44,7 @@ MUP_NAMESPACE_START
   public:
     FunStrLen();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -57,7 +57,7 @@ MUP_NAMESPACE_START
   public:
     FunStrToUpper();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -70,7 +70,7 @@ MUP_NAMESPACE_START
   public:
     FunStrToLower();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 
@@ -83,7 +83,7 @@ MUP_NAMESPACE_START
   public:
     FunStrToDbl ();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunStrToDbl
 
@@ -96,7 +96,7 @@ MUP_NAMESPACE_START
   public:
     FunFormat();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
 }  // namespace mu

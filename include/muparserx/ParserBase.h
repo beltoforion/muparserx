@@ -71,13 +71,13 @@ MUP_NAMESPACE_START
   private:
 
     typedef const IValue& (ParserXBase::*parse_function_type)() const;  
-    static const char_type *c_DefaultOprt[]; 
+    static const char *c_DefaultOprt[]; 
     static bool s_bDumpStack;
     static bool s_bDumpRPN;
 
   public:
 
-    static string_type GetVersion();
+    static std::string GetVersion();
     static void EnableDebugDump(bool bDumpCmd, bool bDumpRPN);
 
     ParserXBase(); 
@@ -87,7 +87,7 @@ MUP_NAMESPACE_START
     
     const IValue& Eval() const;
 
-    void SetExpr(const string_type &a_sExpr);
+    void SetExpr(const std::string &a_sExpr);
     void AddValueReader(IValueReader *a_pReader);
 
     void AddPackage(IPackage *p);
@@ -99,27 +99,27 @@ MUP_NAMESPACE_START
     EIndexStyle GetIndexStyle() const;
     int GetIndexBase() const;
 
-    void DefineConst(const string_type &ident, const Value &val);
-    void DefineVar(const string_type &ident, const Variable &var);
+    void DefineConst(const std::string &ident, const Value &val);
+    void DefineVar(const std::string &ident, const Variable &var);
     void DefineFun(const ptr_cal_type &fun);
     void DefineOprt(const TokenPtr<IOprtBin> &oprt);
     void DefineOprt(const TokenPtr<IOprtBinShortcut> &oprt);
     void DefinePostfixOprt(const TokenPtr<IOprtPostfix> &oprt);
     void DefineInfixOprt(const TokenPtr<IOprtInfix> &oprt);
 
-    bool IsVarDefined(const string_type &ident) const;
-    bool IsConstDefined(const string_type &ident) const;
-    bool IsFunDefined(const string_type &ident) const;
-    bool IsOprtDefined(const string_type &ident) const;
-    bool IsPostfixOprtDefined(const string_type &ident) const;
-    bool IsInfixOprtDefined(const string_type &ident) const;
+    bool IsVarDefined(const std::string &ident) const;
+    bool IsConstDefined(const std::string &ident) const;
+    bool IsFunDefined(const std::string &ident) const;
+    bool IsOprtDefined(const std::string &ident) const;
+    bool IsPostfixOprtDefined(const std::string &ident) const;
+    bool IsInfixOprtDefined(const std::string &ident) const;
 
-    void RemoveVar(const string_type &ident) ;
-    void RemoveConst(const string_type &ident);
-    void RemoveFun(const string_type &ident);
-    void RemoveOprt(const string_type &ident);
-    void RemovePostfixOprt(const string_type &ident);
-    void RemoveInfixOprt(const string_type &ident);
+    void RemoveVar(const std::string &ident) ;
+    void RemoveConst(const std::string &ident);
+    void RemoveFun(const std::string &ident);
+    void RemoveOprt(const std::string &ident);
+    void RemovePostfixOprt(const std::string &ident);
+    void RemoveInfixOprt(const std::string &ident);
 
     // Clear user defined variables, constants or functions
     void ClearVar();
@@ -134,27 +134,27 @@ MUP_NAMESPACE_START
     const var_maptype& GetVar() const;
     const val_maptype& GetConst() const;
     const fun_maptype& GetFunDef() const;
-    const string_type& GetExpr() const;
+    const std::string& GetExpr() const;
 
-    const char_type ** GetOprtDef() const;
-    void DefineNameChars(const char_type *a_szCharset);
-    void DefineOprtChars(const char_type *a_szCharset);
-    void DefineInfixOprtChars(const char_type *a_szCharset);
+    const char ** GetOprtDef() const;
+    void DefineNameChars(const char *a_szCharset);
+    void DefineOprtChars(const char *a_szCharset);
+    void DefineInfixOprtChars(const char *a_szCharset);
     
     void EnableAutoCreateVar(bool bStat);
     void EnableOptimizer(bool bStat);
     bool IsAutoCreateVarEnabled() const;
 
-    const char_type* ValidNameChars() const;
-    const char_type* ValidOprtChars() const;
-    const char_type* ValidInfixOprtChars() const;
+    const char* ValidNameChars() const;
+    const char* ValidOprtChars() const;
+    const char* ValidInfixOprtChars() const;
 
     void  Error(EErrorCodes a_iErrc, 
                 int a_iPos = -1,
                 const IToken *a_pTok = 0) const;
 
     // Allow clients to check syntacticaly correctnes of name against character set.
-    void  CheckName(const string_type &a_sName, const string_type &a_CharSet) const;
+    void  CheckName(const std::string &a_sName, const std::string &a_CharSet) const;
 
   protected:
 
@@ -175,7 +175,7 @@ MUP_NAMESPACE_START
 
     // Used by by DefineVar and DefineConst methods
     // for better checking of var/const/oprt/fun existence.
-    void CheckForEntityExistence(const string_type & ident, EErrorCodes error_code);
+    void CheckForEntityExistence(const std::string & ident, EErrorCodes error_code);
 
     void Assign(const ParserXBase &a_Parser);
     void InitTokenReader();
@@ -198,9 +198,9 @@ MUP_NAMESPACE_START
     std::unique_ptr<TokenReader> m_pTokenReader;
 
     val_vec_type m_valDynVarShadow;  ///< Value objects referenced by variables created at parser runtime
-    string_type m_sNameChars;        ///< Charset for names
-    string_type m_sOprtChars;        ///< Charset for postfix/ binary operator tokens
-    string_type m_sInfixOprtChars;   ///< Charset for infix operator tokens
+    std::string m_sNameChars;        ///< Charset for names
+    std::string m_sOprtChars;        ///< Charset for postfix/ binary operator tokens
+    std::string m_sInfixOprtChars;   ///< Charset for infix operator tokens
     mutable int m_nPos;
 
     /** \brief Index of the final result in the stack array. 

@@ -56,7 +56,7 @@ MUP_NAMESPACE_START
     /** \param whole For each index: true if it is a colon selecting the whole dimension */
     explicit OprtIndex(const std::vector<bool> &whole);
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
 
     /** \brief Must be called if something is assigned to the selected elements */

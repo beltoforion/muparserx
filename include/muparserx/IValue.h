@@ -52,7 +52,7 @@ class IValue : public IToken
 public:
 
 	explicit IValue(ECmdCode a_iCode);
-	IValue(ECmdCode a_iCode, const string_type& a_sIdent);
+	IValue(ECmdCode a_iCode, const std::string& a_sIdent);
 
 	bool operator==(const IValue& a_Val) const;
 	bool operator!=(const IValue& a_Val) const;
@@ -67,7 +67,7 @@ public:
 
 	virtual IValue& operator=(int_type val) = 0;
 	virtual IValue& operator=(float_type val) = 0;
-	virtual IValue& operator=(string_type val) = 0;
+	virtual IValue& operator=(std::string val) = 0;
 	virtual IValue& operator=(bool_type val) = 0;
 	virtual IValue& operator=(const cmplx_type& val) = 0;
 	virtual IValue& operator=(const matrix_type& val) = 0;
@@ -91,13 +91,13 @@ public:
 	virtual float_type GetImag() const = 0;
 	virtual bool GetBool() const = 0;
 	virtual const cmplx_type& GetComplex() const = 0;
-	virtual const string_type& GetString() const = 0;
+	virtual const std::string& GetString() const = 0;
 	virtual const matrix_type& GetArray() const = 0;
-	virtual char_type GetType() const = 0;
+	virtual char GetType() const = 0;
 	virtual int GetRows() const = 0;
 	virtual int GetCols() const = 0;
 
-	virtual string_type ToString() const override;
+	virtual std::string ToString() const override;
 
 	/** \brief Returns the dimension of the value represented by a value object.
 
@@ -122,7 +122,7 @@ public:
 	*/
 	inline bool IsNonComplexScalar() const
 	{
-		char_type t = GetType();
+		char t = GetType();
 		return t == 'f' || t == 'i';
 	}
 
@@ -131,7 +131,7 @@ public:
 	*/
 	inline bool IsScalar() const
 	{
-		char_type t = GetType();
+		char t = GetType();
 		return t == 'f' || t == 'i' || t == 'c';
 	}
 
@@ -141,7 +141,7 @@ public:
 	*/
 	inline bool IsScalarOrBool() const
 	{
-		char_type t = GetType();
+		char t = GetType();
 		return IsScalar() || t == 'b';
 	}
 

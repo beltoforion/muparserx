@@ -53,7 +53,6 @@
 
 MUP_NAMESPACE_START
 
-#ifndef MUP_USE_WIDE_STRING
 
 //---------------------------------------------------------------------------
 /** \brief Overloaded streaming operator for outputting the value type 
@@ -68,21 +67,6 @@ MUP_NAMESPACE_START
     return a_Stream << a_Val.ToString();
 }  
 
-#else
-
-//---------------------------------------------------------------------------
-/** \brief Overloaded streaming operator for outputting the value type
-           into an std::ostream.
-           \param a_Stream The stream object
-           \param a_Val The value object to be streamed
-
-           This function is only present if MUP_USE_WIDE_STRING is defined.
-           */
-           std::wostream& operator<<(std::wostream &a_Stream, const IValue &a_Val)
-{
-    return a_Stream << a_Val.ToString();
-}
-#endif
 
 //---------------------------------------------------------------------------------------------
 Value operator*(const IValue& lhs, const IValue& rhs)
@@ -98,7 +82,7 @@ IValue::IValue(ECmdCode a_iCode)
 }
 
 //---------------------------------------------------------------------------
-IValue::IValue(ECmdCode a_iCode, const string_type &a_sIdent)
+IValue::IValue(ECmdCode a_iCode, const std::string &a_sIdent)
     :IToken(a_iCode, a_sIdent)
 {
     assert(a_iCode == cmVAL);
@@ -121,30 +105,30 @@ IValue* IValue::AsIValue()
 }
 
 //---------------------------------------------------------------------------
-string_type IValue::ToString() const
+std::string IValue::ToString() const
 {
-    stringstream_type ss;
+    std::stringstream ss;
     switch (GetType())
     {
     case 'm':
     {
         const matrix_type &arr(GetArray());
 
-        ss << _T("[");
+        ss << "[";
         for (int i = 0; i < arr.GetRows(); ++i)
         {
             if (i > 0)
-                ss << _T("; ");
+                ss << "; ";
 
             for (int j = 0; j < arr.GetCols(); ++j)
             {
                 if (j > 0)
-                    ss << _T(", ");
+                    ss << ", ";
 
                 ss << arr.At(i, j).ToString();
             }
         }
-        ss << _T("]");
+        ss << "]";
     }
     break;
 
@@ -160,22 +144,22 @@ string_type IValue::ToString() const
         if (im != 0)
         {
             if (im > 0 && re != 0)
-                ss << _T("+");
+                ss << "+";
 
             if (im != 1)
                 ss << im;
 
-            ss << _T("i");
+            ss << "i";
         }
     }
     break;
 
     case 'i':
     case 'f':  ss << std::setprecision(std::numeric_limits<float_type>::digits10) << GetFloat(); break;
-    case 's':  ss << _T("\"") << GetString() << _T("\""); break;
-    case 'b':  ss << ((GetBool() == true) ? _T("true") : _T("false")); break;
-    case 'v':  ss << _T("void"); break;
-    default:   ss << _T("internal error: unknown value type."); break;
+    case 's':  ss << "\"" << GetString() << "\""; break;
+    case 'b':  ss << ((GetBool() == true) ? "true" : "false"); break;
+    case 'v':  ss << "void"; break;
+    default:   ss << "internal error: unknown value type."; break;
     }
 
     return ss.str();
@@ -184,7 +168,7 @@ string_type IValue::ToString() const
 //---------------------------------------------------------------------------
 bool IValue::operator==(const IValue &a_Val) const
 {
-    char_type type1 = GetType(),
+    char type1 = GetType(),
         type2 = a_Val.GetType();
 
     if (type1 == type2 || (IsScalarOrBool() && a_Val.IsScalarOrBool()))
@@ -216,7 +200,7 @@ bool IValue::operator==(const IValue &a_Val) const
 //---------------------------------------------------------------------------
 bool IValue::operator!=(const IValue &a_Val) const
 {
-    char_type type1 = GetType(),
+    char type1 = GetType(),
         type2 = a_Val.GetType();
 
     if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
@@ -248,9 +232,9 @@ bool IValue::operator!=(const IValue &a_Val) const
 //---------------------------------------------------------------------------
 /** \brief Common implementation of the relational operators. */
 template<typename TCompare>
-static bool Compare(const IValue &a, const IValue &b, const char_type *ident, TCompare compare)
+static bool Compare(const IValue &a, const IValue &b, const char *ident, TCompare compare)
 {
-    const char_type type1 = a.GetType(), type2 = b.GetType();
+    const char type1 = a.GetType(), type2 = b.GetType();
     if (type1 != type2 && !(a.IsScalar() && b.IsScalar()))
     {
         // The argument that is not a number is reported
@@ -272,25 +256,25 @@ static bool Compare(const IValue &a, const IValue &b, const char_type *ident, TC
 //---------------------------------------------------------------------------
 bool IValue::operator<(const IValue &a_Val) const
 {
-    return Compare(*this, a_Val, _T("<"), std::less<>());
+    return Compare(*this, a_Val, "<", std::less<>());
 }
 
 //---------------------------------------------------------------------------
 bool IValue::operator>(const IValue &a_Val) const
 {
-    return Compare(*this, a_Val, _T(">"), std::greater<>());
+    return Compare(*this, a_Val, ">", std::greater<>());
 }
 
 //---------------------------------------------------------------------------
 bool IValue::operator>=(const IValue &a_Val) const
 {
-    return Compare(*this, a_Val, _T(">="), std::greater_equal<>());
+    return Compare(*this, a_Val, ">=", std::greater_equal<>());
 }
 
 //---------------------------------------------------------------------------
 bool IValue::operator<=(const IValue &a_Val) const
 {
-    return Compare(*this, a_Val, _T("<="), std::less_equal<>());
+    return Compare(*this, a_Val, "<=", std::less_equal<>());
 }
 
 //---------------------------------------------------------------------------
@@ -308,10 +292,10 @@ IValue& IValue::operator=(const IValue &ref)
     case 'm': return *this = ref.GetArray();
     case 'b': return *this = ref.GetBool();
     case 'v':
-        throw ParserError(_T("Assignment from void type is not possible"));
+        throw ParserError("Assignment from void type is not possible");
 
     default:
-        throw ParserError(_T("Internal error: unexpected data type identifier in IValue& operator=(const IValue &ref)"));
+        throw ParserError("Internal error: unexpected data type identifier in IValue& operator=(const IValue &ref)");
     }
 }
 

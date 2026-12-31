@@ -73,7 +73,7 @@ namespace
 //-----------------------------------------------------------------------
 
 FunMatrixOnes::FunMatrixOnes()
-:ICallback(cmFUNC, _T("ones"), -1)
+:ICallback(cmFUNC, "ones", -1)
 {}
 
 //-----------------------------------------------------------------------
@@ -106,9 +106,9 @@ void FunMatrixOnes::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixOnes::GetDesc() const
+const char* FunMatrixOnes::GetDesc() const
 {
-    return _T("ones(x [, y]) - Returns a matrix whose elements are all 1.");
+    return "ones(x [, y]) - Returns a matrix whose elements are all 1.";
 }
 
 //-----------------------------------------------------------------------
@@ -124,7 +124,7 @@ IToken* FunMatrixOnes::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixZeros::FunMatrixZeros()
-    :ICallback(cmFUNC, _T("zeros"), -1)
+    :ICallback(cmFUNC, "zeros", -1)
 {}
 
 //-----------------------------------------------------------------------
@@ -157,9 +157,9 @@ void FunMatrixZeros::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixZeros::GetDesc() const
+const char* FunMatrixZeros::GetDesc() const
 {
-    return _T("zeros(x [, y]) - Returns a matrix whose elements are all 0.");
+    return "zeros(x [, y]) - Returns a matrix whose elements are all 0.";
 }
 
 //-----------------------------------------------------------------------
@@ -175,7 +175,7 @@ IToken* FunMatrixZeros::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixEye::FunMatrixEye()
-    :ICallback(cmFUNC, _T("eye"), -1)
+    :ICallback(cmFUNC, "eye", -1)
 {}
 
 //-----------------------------------------------------------------------
@@ -208,9 +208,9 @@ void FunMatrixEye::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixEye::GetDesc() const
+const char* FunMatrixEye::GetDesc() const
 {
-    return _T("eye(x, y) - returns a matrix with ones on its diagonal and zeros elsewhere.");
+    return "eye(x, y) - returns a matrix with ones on its diagonal and zeros elsewhere.";
 }
 
 //-----------------------------------------------------------------------
@@ -226,7 +226,7 @@ IToken* FunMatrixEye::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixSize::FunMatrixSize()
-    :ICallback(cmFUNC, _T("size"), -1, 2)
+    :ICallback(cmFUNC, "size", -1, 2)
 {}
 
 //-----------------------------------------------------------------------
@@ -259,9 +259,9 @@ void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int nret)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixSize::GetDesc() const
+const char* FunMatrixSize::GetDesc() const
 {
-    return _T("size(x) - returns the matrix dimensions.");
+    return "size(x) - returns the matrix dimensions.";
 }
 
 //-----------------------------------------------------------------------
@@ -277,7 +277,7 @@ IToken* FunMatrixSize::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixSort::FunMatrixSort()
-:ICallback(cmFUNC, _T("sort"), 1, 2)
+:ICallback(cmFUNC, "sort", 1, 2)
 {}
 
 //-----------------------------------------------------------------------
@@ -317,9 +317,9 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixSort::GetDesc() const
+const char* FunMatrixSort::GetDesc() const
 {
-    return _T("[s,k]=sort(v) - Returns the sorted elements of a vector and their original positions.");
+    return "[s,k]=sort(v) - Returns the sorted elements of a vector and their original positions.";
 }
 
 //-----------------------------------------------------------------------
@@ -335,7 +335,7 @@ IToken* FunMatrixSort::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixInv::FunMatrixInv()
-:ICallback(cmFUNC, _T("inv"), 1)
+:ICallback(cmFUNC, "inv", 1)
 {}
 
 //-----------------------------------------------------------------------
@@ -345,9 +345,9 @@ void FunMatrixInv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixInv::GetDesc() const
+const char* FunMatrixInv::GetDesc() const
 {
-    return _T("inv(A) - Returns the inverse of a square matrix.");
+    return "inv(A) - Returns the inverse of a square matrix.";
 }
 
 //-----------------------------------------------------------------------
@@ -363,7 +363,7 @@ IToken* FunMatrixInv::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixDet::FunMatrixDet()
-:ICallback(cmFUNC, _T("det"), 1)
+:ICallback(cmFUNC, "det", 1)
 {}
 
 //-----------------------------------------------------------------------
@@ -373,9 +373,9 @@ void FunMatrixDet::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char_type* FunMatrixDet::GetDesc() const
+const char* FunMatrixDet::GetDesc() const
 {
-    return _T("det(A) - Returns the determinant of a square matrix.");
+    return "det(A) - Returns the determinant of a square matrix.";
 }
 
 //-----------------------------------------------------------------------

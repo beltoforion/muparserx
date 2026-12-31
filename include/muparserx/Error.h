@@ -52,7 +52,7 @@ MUP_NAMESPACE_START
       static const ParserMessageProviderBase& Instance();
       static void Reset(ParserMessageProviderBase *pProvider);
 
-      string_type GetErrorMsg(EErrorCodes eError) const;
+      std::string GetErrorMsg(EErrorCodes eError) const;
 
   private:
 
@@ -73,21 +73,21 @@ MUP_NAMESPACE_START
       
       All Members are initialised to an invalid state.
     */
-    ErrorContext(EErrorCodes a_iErrc = ecUNDEFINED, int a_iPos = -1, string_type a_sIdent = string_type() );
+    ErrorContext(EErrorCodes a_iErrc = ecUNDEFINED, int a_iPos = -1, std::string a_sIdent = std::string() );
 
     ErrorContext(EErrorCodes a_iErrc, 
                   int a_iPos, 
-                  string_type a_sIdent,
-                  char_type cType1,
-                  char_type cType2,
+                  std::string a_sIdent,
+                  char cType1,
+                  char cType2,
                   int nArg);
 
-    string_type Expr;  ///> The expression string.
-    string_type Ident; ///> The identifier of the token that caused the error.
-    string_type Hint;  ///> Additional message
+    std::string Expr;  ///> The expression string.
+    std::string Ident; ///> The identifier of the token that caused the error.
+    std::string Hint;  ///> Additional message
     EErrorCodes Errc;  ///> The error code
-    char_type Type1;   ///> For type conflicts only! This is the type that was actually found.
-    char_type Type2;   ///> For type conflicts only! This is the type that was expected.
+    char Type1;   ///> For type conflicts only! This is the type that was actually found.
+    char Type2;   ///> For type conflicts only! This is the type that was expected.
     int Arg;           ///> The number of arguments that were expected.
     int Pos;           ///> Position inside the expression where the error occured.
   };
@@ -103,34 +103,34 @@ MUP_NAMESPACE_START
   private:
       //------------------------------------------------------------------------------
       /** \brief Replace all ocuurences of a substring with another string. */
-      void ReplaceSubString(string_type &strSource, 
-                            const string_type &strFind,
-                            const string_type &strReplaceWith) const;
-      void ReplaceSubString(string_type &sSource,
-                            const string_type &sFind,
+      void ReplaceSubString(std::string &strSource, 
+                            const std::string &strFind,
+                            const std::string &strReplaceWith) const;
+      void ReplaceSubString(std::string &sSource,
+                            const std::string &sFind,
                             int iReplaceWith) const;
-      void ReplaceSubString(string_type &sSource,
-                            const string_type &sFind,
-                            char_type cReplaceWith) const;
+      void ReplaceSubString(std::string &sSource,
+                            const std::string &sFind,
+                            char cReplaceWith) const;
       void Reset();
 
   public:
       ParserError();
-      ParserError(const string_type &sMsg, EErrorCodes ec = ecUNDEFINED);
+      ParserError(const std::string &sMsg, EErrorCodes ec = ecUNDEFINED);
       ParserError(const ErrorContext &a_Err);
       ParserError(const ParserError &a_Obj);
       ParserError& operator=(const ParserError &a_Obj);
 
-      const string_type& GetExpr() const;
-      string_type GetMsg() const;
+      const std::string& GetExpr() const;
+      std::string GetMsg() const;
       int GetPos() const;
-      const string_type& GetToken() const;
+      const std::string& GetToken() const;
       EErrorCodes GetCode() const;
       ErrorContext& GetContext();
 
   private:
       ErrorContext m_Err;  ///< Error context data
-      string_type m_sMsg;  ///< The message string with all wildcards still in place.
+      std::string m_sMsg;  ///< The message string with all wildcards still in place.
       const ParserMessageProviderBase &m_ErrMsg;
   };		
 } // namespace mu

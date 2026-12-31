@@ -113,47 +113,47 @@ typedef bool bool_type;
 /** \brief The parsers underlying matrix type. */
 typedef Matrix matrix_type;
 
-/** \brief Parser datatype for strings. */
-typedef MUP_STRING_TYPE string_type;
+/** \brief Parser datatype for strings. The encoding is UTF-8. */
+typedef std::string string_type;
 
 /** \brief Character type of the parser. */
-typedef string_type::value_type char_type;
+typedef char char_type;
 
-typedef std::basic_stringstream<char_type, std::char_traits<char_type>, std::allocator<char_type> > stringstream_type;
+typedef std::stringstream stringstream_type;
 
 /** \brief Type of a vector holding pointers to value reader objects. */
 typedef std::vector<IValueReader*> readervec_type;
 
 /** \brief type for the parser variable storage. */
-typedef std::map<string_type, ptr_tok_type> var_maptype;
+typedef std::map<std::string, ptr_tok_type> var_maptype;
 
 /** \brief type of a container used to store parser values.  */
-typedef std::map<string_type, ptr_tok_type> val_maptype;
+typedef std::map<std::string, ptr_tok_type> val_maptype;
 
 /** \brief Type of a container that binds Callback object pointer
 	     to operator identifiers. */
-typedef std::map<string_type, ptr_tok_type> fun_maptype;
+typedef std::map<std::string, ptr_tok_type> fun_maptype;
 
 /** \brief Type of a container that short circuit operator object pointer*/
-typedef std::map<string_type, ptr_tok_type> oprt_bin_shortcut_maptype;
+typedef std::map<std::string, ptr_tok_type> oprt_bin_shortcut_maptype;
 
 /** \brief Type of a container that binds Callback object pointer
 	     to operator identifiers. 
 */
-typedef std::map<string_type, ptr_tok_type, su::pred::SortByLength<string_type> > oprt_bin_maptype;
+typedef std::map<std::string, ptr_tok_type, su::pred::SortByLength<std::string> > oprt_bin_maptype;
 
 /** \brief Type of a map for storing postfix operators by their name. */
-typedef std::map<string_type, ptr_tok_type> oprt_pfx_maptype;
+typedef std::map<std::string, ptr_tok_type> oprt_pfx_maptype;
 
 /** \brief Type of a map for storing infix operators by their name. */
-typedef std::map<string_type, ptr_tok_type> oprt_ifx_maptype;
+typedef std::map<std::string, ptr_tok_type> oprt_ifx_maptype;
 
 //------------------------------------------------------------------------------
 /** \brief Bytecode values.
       \attention The order of the operator entries must match the order in
 		 ParserXBase::c_DefaultOprt!
   */
-enum ECmdCode
+enum class ECmdCode
 {
     // The following are codes for built in binary operators
     // apart from built in operators the user has the opportunity to
@@ -197,6 +197,7 @@ enum ECmdCode
     cmUNKNOWN           = 31,  ///< uninitialized item
     cmCOUNT                    ///< Dummy entry for counting the enum values
 }; // ECmdCode
+using enum ECmdCode;
 
 
 //------------------------------------------------------------------------------
@@ -204,17 +205,18 @@ enum ECmdCode
 
       Used for debugging purposes only.
   */
-extern const char_type *g_sCmdCode[];
+extern const char *g_sCmdCode[];
 
 //------------------------------------------------------------------------------
 /** \brief The brackets used by the index operator. 
     \sa ParserXBase::SetIndexStyle 
 */
-enum EIndexStyle
+enum class EIndexStyle
 {
     idxPARENTHESES,  ///< m(1,2), the syntax of MATLAB
     idxBRACKETS      ///< m[1,2], the default. Square brackets are used for matrix literals too
 };
+using enum EIndexStyle;
 
 //------------------------------------------------------------------------------
 enum EPackages
@@ -260,12 +262,13 @@ enum ESynCodes
 
 //------------------------------------------------------------------------------
 /** \brief Binary operator associativity values. */
-enum EOprtAsct
+enum class EOprtAsct
 {
     oaNONE  = 0,
     oaLEFT  = 1,
     oaRIGHT = 2
 };
+using enum EOprtAsct;
 
 //------------------------------------------------------------------------------
 /** \brief Parser operator precedence values.
@@ -307,7 +310,7 @@ enum EOprtPrecedence
 
     This is the complete list of all error codes used by muparserx
   */
-enum EErrorCodes
+enum class EErrorCodes
 {
     // Expression syntax errors
     ecUNEXPECTED_OPERATOR       =  0, ///< Unexpected binary operator found
@@ -384,43 +387,20 @@ enum EErrorCodes
     ecCOUNT,                          ///< This is no error code, It just stores just the total number of error codes
     ecUNDEFINED                 = -1  ///< Undefined message, placeholder to detect unassigned error messages
 };
+using enum EErrorCodes;
 
-#if defined(MUP_USE_WIDE_STRING)
 
-//------------------------------------------------------------------------------
-/** \brief Encapsulate wcout. */
-inline std::wostream& console()
-{
-    return std::wcout;
-}
-
-//------------------------------------------------------------------------------
-/** \brief Encapsulate cin. */
-inline std::wistream& console_in()
-{
-    return std::wcin;
-}
-
-#else
-
-/** \brief Encapsulate cout.
-  
-    Used for supporting UNICODE more easily.
-  */
+/** \brief The stream used for messages. */
 inline std::ostream& console()
 {
     return std::cout;
 }
 
-/** \brief Encapsulate cin.
-
-    Used for supporting UNICODE more easily.
-  */
+/** \brief The stream used for input. */
 inline std::istream& console_in()
 {
     return std::cin;
 }
 
-#endif // MUP_USE_WIDE_STRING
 
 }  // namespace mu

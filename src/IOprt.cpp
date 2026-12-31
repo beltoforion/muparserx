@@ -45,7 +45,7 @@ MUP_NAMESPACE_START
   //
   //------------------------------------------------------------------------------
 
-  IOprtBin::IOprtBin(const char_type *a_szIdent, int nPrec, EOprtAsct eAsc)
+  IOprtBin::IOprtBin(const char *a_szIdent, int nPrec, EOprtAsct eAsc)
     :ICallback(cmOPRT_BIN, a_szIdent, 2)
     ,IPrecedence()
     ,m_nPrec(nPrec)
@@ -57,17 +57,17 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  string_type IOprtBin::AsciiDump() const
+  std::string IOprtBin::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
-    ss << g_sCmdCode[ GetCode() ];
-    ss << _T(" [addr=0x") << std::hex << this << std::dec;
-    ss << _T("; pos=") << GetExprPos();
-    ss << _T("; id=\"") << GetIdent() << _T("\"");
-    ss << _T("; prec=") << GetPri();
-    ss << _T("; argc=") << GetArgc();
-    ss << _T("]");
+    ss << g_sCmdCode[(int)GetCode()];
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; id=\"" << GetIdent() << "\"";
+    ss << "; prec=" << GetPri();
+    ss << "; argc=" << GetArgc();
+    ss << "]";
 
     return ss.str();
   }
@@ -96,7 +96,7 @@ MUP_NAMESPACE_START
   //
   //------------------------------------------------------------------------------
 
-  IOprtPostfix::IOprtPostfix(const char_type *a_szIdent)
+  IOprtPostfix::IOprtPostfix(const char *a_szIdent)
     :ICallback(cmOPRT_POSTFIX, a_szIdent, 1)
   {}
 
@@ -105,16 +105,16 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  string_type IOprtPostfix::AsciiDump() const
+  std::string IOprtPostfix::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
-    ss << g_sCmdCode[ GetCode() ];
-    ss << _T(" [addr=0x") << std::hex << this << std::dec;
-    ss << _T("; pos=") << GetExprPos();
-    ss << _T("; id=\"") << GetIdent() << _T("\"");
-    ss << _T("; argc=") << GetArgc();
-    ss << _T("]");
+    ss << g_sCmdCode[(int)GetCode()];
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; id=\"" << GetIdent() << "\"";
+    ss << "; argc=" << GetArgc();
+    ss << "]";
 
     return ss.str();
   }
@@ -125,7 +125,7 @@ MUP_NAMESPACE_START
   //
   //------------------------------------------------------------------------------
 
-  IOprtInfix::IOprtInfix(const char_type *a_szIdent, int nPrec)
+  IOprtInfix::IOprtInfix(const char *a_szIdent, int nPrec)
     :ICallback(cmOPRT_INFIX, a_szIdent, 1)
     ,IPrecedence()
     ,m_nPrec(nPrec)
@@ -136,16 +136,16 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  string_type IOprtInfix::AsciiDump() const
+  std::string IOprtInfix::AsciiDump() const
   {
-    stringstream_type ss;
+    std::stringstream ss;
 
-    ss << g_sCmdCode[ GetCode() ];
-    ss << _T(" [addr=0x") << std::hex << this << std::dec;
-    ss << _T("; pos=") << GetExprPos();
-    ss << _T("; id=\"") << GetIdent() << _T("\"");
-    ss << _T("; argc=") << GetArgc();
-    ss << _T("]");
+    ss << g_sCmdCode[(int)GetCode()];
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; id=\"" << GetIdent() << "\"";
+    ss << "; argc=" << GetArgc();
+    ss << "]";
 
     return ss.str();
   }

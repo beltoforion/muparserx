@@ -29,7 +29,8 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include "muparserx/PackageUnit.h"
-#include "muparserx/StringConversionHelper.h"
+
+#include <cstdlib>
 #include "muparserx/ValReader.h"
 
 #include "muparserx/ParserBase.h"
@@ -38,14 +39,13 @@
 MUP_NAMESPACE_START
 
 //------------------------------------------------------------------------------
-bool UnitValReader::IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val)
+bool UnitValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 {
   // ParseDouble accepts names like "inf" too
-  const char_type *szExpr = a_szExpr + a_iPos;
+  const char *szExpr = a_szExpr + a_iPos;
   if (szExpr[0] != '.' && (szExpr[0] < '0' || szExpr[0] > '9'))
     return false;
 
-  bool stat;
   int len;
   float_type val;
   int pos = a_iPos;
@@ -57,8 +57,10 @@ bool UnitValReader::IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val
   }
   else
   {
-    val = StringConversionHelper<char_type>::ParseDouble(szExpr, len, stat);
-    if (!stat)
+    char *szEnd;
+    val = std::strtod(szExpr, &szEnd);
+    len = (int)(szEnd - szExpr);
+    if (len == 0)
       return false;
   }
 
@@ -74,7 +76,7 @@ bool UnitValReader::IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val
   }
 
   // "5mm" is not a number with a prefix
-  const char_type next = szExpr[len + 1];
+  const char next = szExpr[len + 1];
   if (next == '_' || (next >= '0' && next <= '9') || (next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z'))
     return false;
 
@@ -112,15 +114,15 @@ void PackageUnit::AddToParser(ParserXBase *pParser)
 }
 
 //------------------------------------------------------------------------------
-string_type PackageUnit::GetDesc() const
+std::string PackageUnit::GetDesc() const
 {
-  return _T("Numbers with an SI prefix: 5k, 2.5m");
+  return "Numbers with an SI prefix: 5k, 2.5m";
 }
 
 //------------------------------------------------------------------------------
-string_type PackageUnit::GetPrefix() const
+std::string PackageUnit::GetPrefix() const
 {
-  return _T("");
+  return "";
 }
 
 MUP_NAMESPACE_END

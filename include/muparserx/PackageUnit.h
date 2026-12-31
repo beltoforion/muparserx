@@ -46,7 +46,7 @@ MUP_NAMESPACE_START
 class UnitValReader : public IValueReader
 {
 public:
-  virtual bool IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val) override;
+  virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val) override;
   virtual IValueReader* Clone(TokenReader *pTokenReader) const override;
 };
 
@@ -63,8 +63,8 @@ public:
   
   static IPackage* Instance();
   virtual void AddToParser(ParserXBase *pParser);
-  virtual string_type GetDesc() const;
-  virtual string_type GetPrefix() const;
+  virtual std::string GetDesc() const;
+  virtual std::string GetPrefix() const;
 
 private:
 

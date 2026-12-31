@@ -42,7 +42,7 @@ MUP_NAMESPACE_START
 /** \brief Construct an empty value object of a given type.
 	\param cType The type of the value to construct (default='v').
 	*/
-	Value::Value(char_type cType)
+	Value::Value(char cType)
 	:IValue(cmVAL)
 	, m_val(0, 0)
 	, m_psVal(nullptr)
@@ -54,7 +54,7 @@ MUP_NAMESPACE_START
 	// strings and arrays must allocate their memory
 	switch (cType)
 	{
-	case 's': m_psVal = new string_type(); break;
+	case 's': m_psVal = new std::string(); break;
 	case 'm': m_pvVal = new matrix_type(0, 1); break;
 	}
 }
@@ -82,10 +82,10 @@ Value::Value(bool_type a_bVal)
 {}
 
 //---------------------------------------------------------------------------
-Value::Value(string_type a_sVal)
+Value::Value(std::string a_sVal)
 	:IValue(cmVAL)
 	, m_val()
-	, m_psVal(new string_type(a_sVal))
+	, m_psVal(new std::string(a_sVal))
 	, m_pvVal(nullptr)
 	, m_cType('s')
 	, m_iFlags(flNONE)
@@ -117,10 +117,10 @@ Value::Value(int_type m, int_type n, float_type v)
 {}
 
 //---------------------------------------------------------------------------
-Value::Value(const char_type* a_szVal)
+Value::Value(const char* a_szVal)
 	:IValue(cmVAL)
 	, m_val()
-	, m_psVal(new string_type(a_szVal))
+	, m_psVal(new std::string(a_szVal))
 	, m_pvVal(nullptr)
 	, m_cType('s')
 	, m_iFlags(flNONE)
@@ -194,7 +194,7 @@ Value::Value(const IValue& a_Val)
 		break;
 
 	case 's': if (!m_psVal)
-		m_psVal = new string_type(a_Val.GetString());
+		m_psVal = new std::string(a_Val.GetString());
 			else
 		*m_psVal = a_Val.GetString();
 		break;
@@ -309,7 +309,7 @@ void Value::Assign(const Value& ref)
 	if (ref.m_psVal)
 	{
 		if (!m_psVal)
-			m_psVal = new string_type(*ref.m_psVal);
+			m_psVal = new std::string(*ref.m_psVal);
 		else
 			*m_psVal = *ref.m_psVal;
 	}
@@ -406,12 +406,12 @@ IValue& Value::operator=(float_type val)
 }
 
 //---------------------------------------------------------------------------
-IValue& Value::operator=(string_type a_sVal)
+IValue& Value::operator=(std::string a_sVal)
 {
 	m_val = cmplx_type();
 
 	if (!m_psVal)
-		m_psVal = new string_type(a_sVal);
+		m_psVal = new std::string(a_sVal);
 	else
 		*m_psVal = a_sVal;
 
@@ -424,12 +424,12 @@ IValue& Value::operator=(string_type a_sVal)
 }
 
 //---------------------------------------------------------------------------
-IValue& Value::operator=(const char_type* a_szVal)
+IValue& Value::operator=(const char* a_szVal)
 {
 	m_val = cmplx_type();
 
 	if (!m_psVal)
-		m_psVal = new string_type(a_szVal);
+		m_psVal = new std::string(a_szVal);
 	else
 		*m_psVal = a_szVal;
 
@@ -481,7 +481,7 @@ IValue& Value::operator=(const cmplx_type& val)
 
 //---------------------------------------------------------------------------
 /** \brief Create the error for operands that can't be combined, names the one that is not a number. */
-static ParserError OperandError(const IValue& a, const IValue& b, const char_type* ident)
+static ParserError OperandError(const IValue& a, const IValue& b, const char* ident)
 {
 	const bool bFirst = !a.IsScalar() && !a.IsMatrix();
 	return ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, bFirst ? a.GetType() : b.GetType(), 'f', bFirst ? 1 : 2));
@@ -513,7 +513,7 @@ IValue& Value::operator+=(const IValue& val)
 	else
 	{
 		// Type conflict
-		throw OperandError(*this, val, _T("+"));
+		throw OperandError(*this, val, "+");
 	}
 
 	return *this;
@@ -539,7 +539,7 @@ IValue& Value::operator-=(const IValue& val)
 	else
 	{
 		// There is a typeconflict:
-		throw OperandError(*this, val, _T("-"));
+		throw OperandError(*this, val, "-");
 	}
 
 	return *this;
@@ -590,7 +590,7 @@ IValue& Value::operator*=(const IValue& val)
 	else
 	{
 		// Type conflict
-		throw OperandError(*this, val, _T("*"));
+		throw OperandError(*this, val, "*");
 	}
 
 	return *this;
@@ -602,7 +602,7 @@ IValue& Value::operator*=(const IValue& val)
 	'f' for floating point, 'b' for boolean, 's' for string or
 	'm' for matrix values.
 	*/
-char_type Value::GetType() const
+char Value::GetType() const
 {
 	return m_cType;
 }
@@ -631,7 +631,7 @@ int_type Value::GetInteger() const
 		}
 		else
 		{
-			stringstream_type ss;
+			std::stringstream ss;
 			ss << *this;
 			err.Ident = ss.str();
 		}
@@ -670,7 +670,7 @@ float_type Value::GetImag() const
 		}
 		else
 		{
-			stringstream_type ss;
+			std::stringstream ss;
 			ss << *this;
 			err.Ident = ss.str();
 		}
@@ -694,7 +694,7 @@ const cmplx_type& Value::GetComplex() const
 }
 
 //---------------------------------------------------------------------------
-const string_type& Value::GetString() const
+const std::string& Value::GetString() const
 {
 	CheckType('s');
 	assert(m_psVal != nullptr);
@@ -729,7 +729,7 @@ int Value::GetCols() const
 }
 
 //---------------------------------------------------------------------------
-void Value::CheckType(char_type a_cType) const
+void Value::CheckType(char a_cType) const
 {
 	if (m_cType != a_cType)
 	{
@@ -744,7 +744,7 @@ void Value::CheckType(char_type a_cType) const
 		}
 		else
 		{
-			stringstream_type ss;
+			std::stringstream ss;
 			ss << *this;
 			err.Ident = ss.str();
 		}
@@ -760,28 +760,28 @@ bool Value::IsVariable() const
 }
 
 //---------------------------------------------------------------------------
-string_type Value::AsciiDump() const
+std::string Value::AsciiDump() const
 {
-	stringstream_type ss;
+	std::stringstream ss;
 
-	ss << g_sCmdCode[GetCode()];
-	ss << _T(" [addr=0x") << std::hex << this << std::dec;
-	ss << _T("; pos=") << GetExprPos();
-	ss << _T("; type=\"") << GetType() << _T("\"");
-	ss << _T("; val=");
+	ss << g_sCmdCode[(int)GetCode()];
+	ss << " [addr=0x" << std::hex << this << std::dec;
+	ss << "; pos=" << GetExprPos();
+	ss << "; type=\"" << GetType() << "\"";
+	ss << "; val=";
 
 	switch (m_cType)
 	{
 	case 'i': ss << (int_type)m_val.real(); break;
 	case 'f': ss << m_val.real(); break;
-	case 'm': ss << _T("(matrix)"); break;
+	case 'm': ss << "(matrix)"; break;
 	case 's':
 		assert(m_psVal != nullptr);
-		ss << _T("\"") << m_psVal << _T("\""); break;
+		ss << "\"" << m_psVal << "\""; break;
 	}
 
-	ss << ((IsFlagSet(IToken::flVOLATILE)) ? _T("; ") : _T("; not ")) << _T("vol");
-	ss << _T("]");
+	ss << ((IsFlagSet(IToken::flVOLATILE)) ? "; " : "; not ") << "vol";
+	ss << "]";
 
 	return ss.str();
 }
@@ -814,7 +814,7 @@ Value::operator int_type()
 }
 
 //-----------------------------------------------------------------------------------------------
-Value::operator string_type()
+Value::operator std::string()
 {
 	return GetString();
 }

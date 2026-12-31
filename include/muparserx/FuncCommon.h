@@ -48,7 +48,7 @@ MUP_NAMESPACE_START
   public:
     FunParserID ();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunParserID
 
@@ -61,7 +61,7 @@ MUP_NAMESPACE_START
   public:
     FunMax();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunMax
 
@@ -74,7 +74,7 @@ MUP_NAMESPACE_START
   public:
     FunMin();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunMin
 
@@ -87,7 +87,7 @@ MUP_NAMESPACE_START
   public:
     FunSum();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunSum
 
@@ -101,7 +101,7 @@ MUP_NAMESPACE_START
     FunSizeOf();
     virtual ~FunSizeOf();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunSizeOf
 
@@ -114,7 +114,7 @@ MUP_NAMESPACE_START
   public:
     FunGcd();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunGcd
 
@@ -127,7 +127,7 @@ MUP_NAMESPACE_START
   public:
     FunCart2Pol();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunCart2Pol
 
@@ -140,7 +140,7 @@ MUP_NAMESPACE_START
   public:
     FunPol2Cart();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunPol2Cart
 
@@ -153,7 +153,7 @@ MUP_NAMESPACE_START
   public:
     FunAny();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunAny
 
@@ -166,7 +166,7 @@ MUP_NAMESPACE_START
   public:
     FunAll();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char_type* GetDesc() const override;
+    virtual const char* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunAll
 

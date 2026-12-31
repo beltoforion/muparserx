@@ -49,8 +49,8 @@ public:
   static IPackage* Instance();
 
   virtual void AddToParser(ParserXBase *pParser);
-  virtual string_type GetDesc() const;
-  virtual string_type GetPrefix() const;
+  virtual std::string GetDesc() const;
+  virtual std::string GetPrefix() const;
 
 private:
 

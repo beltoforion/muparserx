@@ -55,13 +55,13 @@ MUP_NAMESPACE_START
   {
   public:
 
-    explicit Value(char_type cType = 'v');
+    explicit Value(char cType = 'v');
 
     Value(int_type val);
     Value(bool_type val);
     Value(float_type val);
-    Value(string_type val);
-    Value(const char_type *val);
+    Value(std::string val);
+    Value(const char *val);
     Value(const cmplx_type &v);
     Value(const matrix_type &val);
 
@@ -81,22 +81,22 @@ MUP_NAMESPACE_START
 
     virtual IValue& operator=(int_type a_iVal) override;
     virtual IValue& operator=(float_type a_fVal) override;
-    virtual IValue& operator=(string_type a_sVal) override;
+    virtual IValue& operator=(std::string a_sVal) override;
     virtual IValue& operator=(bool val) override;
     virtual IValue& operator=(const matrix_type &a_vVal) override;
     virtual IValue& operator=(const cmplx_type &val) override;
-    virtual IValue& operator=(const char_type *a_szVal);
+    virtual IValue& operator=(const char *a_szVal);
     virtual IValue& operator+=(const IValue &val) override;
     virtual IValue& operator-=(const IValue &val) override;
     virtual IValue& operator*=(const IValue &val) override;
 
-    virtual char_type GetType() const override;
+    virtual char GetType() const override;
     virtual int_type GetInteger() const override;
     virtual float_type GetFloat() const override;
     virtual float_type GetImag() const override;
     virtual bool GetBool() const override;
     virtual const cmplx_type& GetComplex() const override;
-    virtual const string_type& GetString() const override;
+    virtual const std::string& GetString() const override;
     virtual const matrix_type& GetArray() const override;
     virtual int GetRows() const override;
     virtual int GetCols() const override;
@@ -106,26 +106,26 @@ MUP_NAMESPACE_START
     virtual IToken* Clone() const override;
     virtual Value* AsValue() override;
 
-    virtual string_type AsciiDump() const override;
+    virtual std::string AsciiDump() const override;
     void BindToCache(ValueCache *pCache);
 	
     // Conversion operators
     operator cmplx_type();
     operator int_type();
-    operator string_type();
+    operator std::string();
     operator float_type();
     operator bool();
 
   private:
 
     cmplx_type   m_val;    ///< Member variable for storing the value of complex, float, int and boolean values
-    string_type *m_psVal;  ///< Variable for storing a string value
+    std::string *m_psVal;  ///< Variable for storing a string value
     matrix_type *m_pvVal;  ///< A Vector for storing array variable content
-    char_type    m_cType;  ///< A byte indicating the type os the represented value
+    char    m_cType;  ///< A byte indicating the type os the represented value
     EFlags       m_iFlags; ///< Additional flags
     ValueCache  *m_pCache; ///< Pointer to the Value Cache
 
-    void CheckType(char_type a_cType) const;
+    void CheckType(char a_cType) const;
     void Assign(const Value &a_Val);
     void Reset();
 
