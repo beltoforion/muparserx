@@ -15,6 +15,9 @@ Bugfixes:
   - Security: Integer overflow when computing the size of large matrices led to out-of-bounds memory access and crashes; affected eye, ones, zeros and matrix multiplication
   - Matrix dimensions and matrix indices exceeding the 32 bit integer range were silently truncated
   - Multiplying a matrix with an empty matrix, i.e. zeros(2,2)*zeros(0), crashed
+  - Issue 108: Binary numbers with 32 digits are now read as unsigned values, just like hex numbers (0b11111111111111111111111111111111 is 4294967295 instead of -1)
+  - Issue 123: Removed the non existing operator "xor" from the documentation
+  - Issue 130: Copying and destroying copies of the same parser in multiple threads could crash (reference counter was not thread safe)
 
 Changes:
   - eye, ones and zeros now raise a ParserError (ecMATRIX_DIMENSION_MISMATCH) if a dimension is smaller than 1 or if the matrix is too large. This includes zeros(0), which used to return an empty matrix.

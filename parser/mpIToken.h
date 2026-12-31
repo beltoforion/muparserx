@@ -37,6 +37,7 @@
 #ifndef MUP_ITOKEN_H
 #define MUP_ITOKEN_H
 
+#include <atomic>
 #include <list>
 #include "mpTypes.h"
 #include "mpFwdDecl.h"
@@ -120,7 +121,7 @@ MUP_NAMESPACE_START
     ECmdCode m_eCode;
     string_type m_sIdent;
     int m_nPosExpr;           ///< Original position of the token in the expression
-    mutable long m_nRefCount; ///< Reference counter.
+    mutable std::atomic<long> m_nRefCount; ///< Reference counter.
     int m_flags;
 
 #ifdef MUP_LEAKAGE_REPORT

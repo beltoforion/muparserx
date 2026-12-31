@@ -218,7 +218,7 @@ bool BinValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
 	//                   store 64 bit integers in double values without 
 	//                   loss. There is no point in accepting them.
 	unsigned iVal = 0, iBits = 32 /*sizeof(iVal)*8*/, i;
-	for (i = 0; (szExpr[i + 2] == '0' || szExpr[i + 2] == '1') && i <= iBits; ++i)
+	for (i = 0; (szExpr[i + 2] == '0' || szExpr[i + 2] == '1') && i < iBits; ++i)
 	{
 		iVal |= (unsigned)(szExpr[i + 2] == '1') << ((iBits - 1) - i);
 	}
@@ -226,12 +226,12 @@ bool BinValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
 	if (i == 0)
 		return false;
 
-	if (i > iBits)
+	if (szExpr[i + 2] == '0' || szExpr[i + 2] == '1')
 	{
 		throw ParserError(_T("Binary to integer conversion error (overflow)."));
 	}
 
-	a_Val = (float_type)((int)(iVal >> (iBits - i)));
+	a_Val = (float_type)(iVal >> (iBits - i));
 	a_iPos += i + 2;
 
 	return true;

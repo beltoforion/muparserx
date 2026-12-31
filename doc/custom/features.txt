@@ -32,7 +32,7 @@ By default the parser supports the following mathematical constants:
   <li>Assignment operators:<br/>
   <b>"=", "+=", "-=", "*=", "/="</b><br/>&nbsp;</li>
   <li>Logical operators:<br/>
-  <b>"and", "or", "xor","==", "!=", ">", "<", "<=", ">="</b><br/>&nbsp;</li>
+  <b>"and", "or", "==", "!=", ">", "<", "<=", ">="</b><br/>&nbsp;</li>
   <li>Bit manipulation:<br/>
   <b>"&", "|", "<<", ">>"</b><br/>&nbsp;</li>
   <li>String concatenation:<br/>

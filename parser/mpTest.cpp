@@ -401,6 +401,12 @@ int ParserTester::TestMatrix()
 
 	iNumErr += EqnTest(_T("size(eye(3,6))"), size_3x6, true);  // check return value dimension
 
+	// invalid dimensions and indices
+	iNumErr += ThrowTest(_T("zeros(0)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("eye(65537)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("eye(4294967297)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("zeros(3,3)[4294967296,0]"), ecINDEX_OUT_OF_BOUNDS);
+
 	// transposition
 	iNumErr += EqnTest(_T("va'*vb"), 16.0, true);
 	iNumErr += EqnTest(_T("2*va'*vb"), 32.0, true);
@@ -1431,8 +1437,9 @@ int ParserTester::TestValReader()
 	iNumErr += EqnTest(_T("0b11111111"), 255., true);
 	iNumErr += EqnTest(_T("b*0b011"), 6.0, true);
 	iNumErr += EqnTest(_T("0b1111111111111111111111111111111"), 2147483647., true);
-	iNumErr += EqnTest(_T("0b10000000000000000000000000000000"), -2147483647. - 1, true);
-	iNumErr += EqnTest(_T("0b11111111111111111111111111111111"), -1., true);
+	iNumErr += EqnTest(_T("0b10000000000000000000000000000000"), 2147483648., true);
+	iNumErr += EqnTest(_T("0b11111111111111111111111111111111"), 4294967295., true);
+	iNumErr += EqnTest(_T("0b11111111111111111111111111111111==0xffffffff"), true, true);
 	iNumErr += ThrowTest(_T("0b100000000000000000000000000000000"), ecUNDEFINED);
 
 	// string value reader
