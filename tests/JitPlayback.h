@@ -90,7 +90,6 @@ private:
         real_fun_type pFun = nullptr;
         const float_type *const *pArg = nullptr;
         std::size_t nJumpTarget = 0;
-        bool bValid = false;
     };
 
     using program_type = std::vector<Operation>;
@@ -132,7 +131,7 @@ private:
     }
 
     // The generated functions have no context, there is one for each slot
-    template <int SLOT> static int Run(float_type *pResult)
+    template <int SLOT> static float_type Run(const float_type *const * /*pArg*/)
     {
         const program_type &program = Slots()[SLOT];
         std::array<float_type, MAX_REGISTERS> reg;
@@ -160,10 +159,7 @@ private:
                 else
                     destroy(1);
                 break;
-            case cdRETURN:
-                if (op.bValid)
-                    *pResult = reg[0];
-                return op.bValid;
+            case cdRETURN: return reg[0];
             }
         }
     }
@@ -223,7 +219,7 @@ private:
             m_program[jump].nJumpTarget = m_program.size();
         }
 
-        void Return(bool bValid) override { Add(cdRETURN).bValid = bValid; }
+        void Return() override { Add(cdRETURN); }
 
         std::shared_ptr<jit_fun_type> Finish() override
         {
@@ -300,7 +296,7 @@ private:
         void Call(real_fun_type pFun, const float_type *const *pArg) override { m_pComp->Call(pFun, pArg); }
         int Jump(ECondition cond) override { return m_pComp->Jump(cond); }
         void SetJumpTarget(int jump) override { m_pComp->SetJumpTarget(jump); }
-        void Return(bool bValid) override { m_pComp->Return(bValid); }
+        void Return() override { m_pComp->Return(); }
 
         std::shared_ptr<jit_fun_type> Finish() override
         {

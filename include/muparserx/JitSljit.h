@@ -74,8 +74,7 @@ private:
             if (m_pComp == nullptr)
                 throw std::bad_alloc();
 
-            // One saved register for the parameter pResult, two scratch registers
-            sljit_emit_enter(Get(), 0, SLJIT_ARGS1(32, P), 2 | SLJIT_ENTER_FLOAT(NUM_REGISTERS), 1, 0);
+            sljit_emit_enter(Get(), 0, SLJIT_ARGS1(F64, P_R), 2 | SLJIT_ENTER_FLOAT(NUM_REGISTERS), 0, 0);
         }
 
         int GetRegisterCount() const override { return NUM_REGISTERS; }
@@ -127,13 +126,7 @@ private:
 
         void SetJumpTarget(int jump) override { sljit_set_label(m_jumps[jump], sljit_emit_label(Get())); }
 
-        void Return(bool bValid) override
-        {
-            if (bValid)
-                sljit_emit_fop1(Get(), SLJIT_MOV_F64, SLJIT_MEM1(SLJIT_S0), 0, SLJIT_FR0, 0);
-
-            sljit_emit_return(Get(), SLJIT_MOV32, SLJIT_IMM, bValid);
-        }
+        void Return() override { sljit_emit_return(Get(), SLJIT_MOV_F64, SLJIT_FR0, 0); }
 
         std::shared_ptr<jit_fun_type> Finish() override
         {

@@ -39,10 +39,8 @@
 namespace mup
 {
 
-/** \brief The generated function.
-      \return 0 if the general parser engine must be used, pResult was not changed in this case.
-  */
-using jit_fun_type = int(float_type *pResult);
+/** \brief The generated function, can be used as a real_fun_type. The parameter is not used. */
+using jit_fun_type = float_type(const float_type *const *pArg);
 
 /** \brief Generates the code for a single expression.
 
@@ -98,10 +96,8 @@ public:
     /** \brief Let a jump continue with the next operation. */
     virtual void SetJumpTarget(int jump) = 0;
 
-    /** \brief Leave the function.
-          \param bValid Return register 0 as the result if true, use the general parser engine otherwise
-      */
-    virtual void Return(bool bValid) = 0;
+    /** \brief Leave the function, the result is register 0. */
+    virtual void Return() = 0;
 
     /** \brief Create the function, called once after all other operations.
           \return The function or a null pointer if this is not possible for any reason

@@ -86,13 +86,20 @@ public:
         }
 
         float_type val = 0;
-        if (m_pCode != nullptr)
+        const Instruction *const pEnd = m_program.data() + m_program.size();
+        for (const Instruction *p = m_program.data(); p < pEnd; ++p)
         {
-            if (!m_pCode.get()(&val))
-                return false;
+            val = p->pFun(p->pArg);
+            *p->pResult = val;
+            if (p->nAction != 0)
+            {
+                if ((p->nAction & acCHECK) && std::isnan(val))
+                    return false;
+
+                if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
+                    p += p->nOffset;
+            }
         }
-        else if (!Interpret(val))
-            return false;
 
         if (m_pTarget != nullptr)
         {
@@ -110,26 +117,6 @@ public:
 
 private:
     struct JitGenerator;
-
-    bool Interpret(float_type &val) const
-    {
-        const Instruction *const pEnd = m_program.data() + m_program.size();
-        for (const Instruction *p = m_program.data(); p < pEnd; ++p)
-        {
-            val = p->pFun(p->pArg);
-            *p->pResult = val;
-            if (p->nAction != 0)
-            {
-                if ((p->nAction & acCHECK) && std::isnan(val))
-                    return false;
-
-                if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
-                    p += p->nOffset;
-            }
-        }
-
-        return true;
-    }
 
     enum EAction
     {
@@ -212,7 +199,7 @@ private:
     int AddJump(const float_type *pCondition, int nAction);
     void SetJumpTarget(int nInstruction);
 
-    void CompileJit(int root, const IJit &jit);
+    bool CompileJit(int root, const IJit &jit);
 
     std::vector<Node> m_nodes;
     std::vector<Instruction> m_program;
@@ -223,7 +210,7 @@ private:
     int m_nLabel = 0;                    ///< Last instruction used as the target of a jump
     bool m_bBool = false;
 
-    /// Machine code replacing m_program, a null pointer if there is none
+    /// Machine code, m_program is a single call of it. A null pointer if there is none
     std::shared_ptr<jit_fun_type> m_pCode;
 
     /// Arguments of the functions called by the machine code

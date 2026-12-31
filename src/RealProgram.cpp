@@ -786,14 +786,18 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
     }
 
     root = Simplify(root);
-    if (pJit != nullptr)
-        CompileJit(root, *pJit);
-
+    const bool bCheck = pJit != nullptr && CompileJit(root, *pJit);
     SplitIntoFormulas(root);
     m_bBool = m_nodes[root].bBool;
     m_values.push_back(0);
     Emit(root, &m_values.back());
     m_nodes.clear();
+
+    if (m_pCode != nullptr)
+    {
+        m_program.clear();
+        AddInstruction(m_pCode.get(), nullptr, 0, &m_values.back(), bCheck ? acCHECK : 0);
+    }
 
     std::sort(m_types.begin(), m_types.end());
     m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());

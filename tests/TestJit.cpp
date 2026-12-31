@@ -281,27 +281,29 @@ int ParserTester::TestJit()
         }
     };
 
-    // The implementation used for testing: (a+b)*b, Nan is reported as "not valid"
+    // The implementation used for testing: (a+b)*b, returns c if the result is not a number
     for (bool bFail : {false, true})
     {
-        float_type a = 1, b = 2, result = 0;
+        float_type a = 1, b = 2;
+        const float_type c = 7;
         auto pComp = JitPlayback(8, bFail).CreateCompiler();
         pComp->Load(0, &a);
         pComp->Calc(roADD, 0, &b);
         pComp->Load(1, &b);
         pComp->Calc(roMUL, 0, 1);
         const int jump = pComp->Jump(IJitCompiler::jcNAN);
-        pComp->Return(true);
+        pComp->Return();
         pComp->SetJumpTarget(jump);
-        pComp->Return(false);
+        pComp->Load(0, &c);
+        pComp->Return();
         auto pFun = pComp->Finish();
         check((pFun == nullptr) == bFail, "Finish must fail if this is requested");
         if (!pFun)
             continue;
 
-        check((*pFun)(&result) != 0 && result == 6, "(a+b)*b");
+        check(pFun.get()(nullptr) == 6, "(a+b)*b");
         a = std::numeric_limits<float_type>::quiet_NaN();
-        check((*pFun)(&result) == 0 && result == 6, "Nan is not valid and leaves the result alone");
+        check(pFun.get()(nullptr) == 7, "jump if the result is not a number");
     }
 
     iNumErr += TestJitWith(std::make_shared<JitPlayback>(), 16, 16);

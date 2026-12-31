@@ -31,6 +31,7 @@
 
 #include "muparserx/RealProgram.h"
 
+#include <limits>
 #include <map>
 #include <utility>
 
@@ -220,24 +221,30 @@ struct RealProgram::JitGenerator
 };
 
 //---------------------------------------------------------------------------
-/** \brief Generate the machine code. If this is not possible the precompiled formulas are used. */
-void RealProgram::CompileJit(int root, const IJit &jit)
+/** \brief Generate the machine code. If this is not possible m_pCode remains a null pointer.
+      \return true if the function returns Nan to request the general parser engine
+  */
+bool RealProgram::CompileJit(int root, const IJit &jit)
 {
+    static const float_type nan = std::numeric_limits<float_type>::quiet_NaN();
+
     const std::unique_ptr<IJitCompiler> pComp = jit.CreateCompiler();
     JitGenerator generator{*this, *pComp, {}, true};
     generator.ToRegister(root);
     if (!generator.m_bValid)
-        return;
+        return false;
 
-    pComp->Return(true);
+    pComp->Return();
     if (!generator.m_invalid.empty())
     {
         for (int jump : generator.m_invalid)
             pComp->SetJumpTarget(jump);
-        pComp->Return(false);
+        pComp->Load(0, &nan);
+        pComp->Return();
     }
 
     m_pCode = pComp->Finish();
+    return !generator.m_invalid.empty();
 }
 
 } // namespace mup
