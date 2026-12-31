@@ -86,6 +86,19 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
+  /** \brief Get the number of elements accessible with GetElement. */
+  static int GetElementCount(ptr_val_type *stack, int argc)
+  {
+    if (argc != 1)
+      return argc;
+
+    if (stack[0]->GetRows() != 1 && stack[0]->GetCols() != 1)
+      throw MatrixError("Vector expected");
+
+    return stack[0]->GetRows() * stack[0]->GetCols();
+  }
+
+  //------------------------------------------------------------------------------
   /** \brief Find the first element for which no other element is better. 
 
     The values are either the elements of a single vector or the arguments. Nan is ignored.
@@ -93,15 +106,7 @@ MUP_NAMESPACE_START
   template<typename TBetter>
   static int FindExtremum(ptr_val_type *stack, int argc, TBetter better, float_type &best)
   {
-    int num = argc;
-    if (argc == 1 && stack[0]->IsMatrix())
-    {
-      if (stack[0]->GetRows() != 1 && stack[0]->GetCols() != 1)
-        throw MatrixError("Vector expected");
-
-      num = stack[0]->GetRows() * stack[0]->GetCols();
-    }
-
+    const int num = GetElementCount(stack, argc);
     int pos = 0;
     best = 0;
     for (int i = 0; i < num; ++i)
@@ -221,19 +226,21 @@ MUP_NAMESPACE_START
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
     float_type sum(0);
+    const int num = GetElementCount(stack, a_iArgc);
 
-    for (int i=0; i<a_iArgc; ++i)
+    for (int i=0; i<num; ++i)
     {
-      switch(stack[i]->GetType())
+      const IValue &elem = GetElement(stack, a_iArgc, i);
+      switch(elem.GetType())
       {
       case 'f': 
-      case 'i': sum += stack[i]->GetFloat();   break;
+      case 'i': sum += elem.GetFloat();   break;
       default:
         {
           ErrorContext err;
           err.Errc = ecTYPE_CONFLICT_FUN;
-          err.Arg = i+1;
-          err.Type1 = stack[i]->GetType();
+          err.Arg = (num == a_iArgc) ? i+1 : 1;
+          err.Type1 = elem.GetType();
           err.Type2 = 'f';
           throw ParserError(err);
         }
@@ -246,7 +253,7 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
   const char_type* FunSum::GetDesc() const
   {
-    return _T("sum(x,y,...,z) - Returns the sum of all arguments.");
+    return _T("sum(x,y,...,z), sum(v) - Returns the sum of all arguments or of all elements of a vector.");
   }
 
   //------------------------------------------------------------------------------

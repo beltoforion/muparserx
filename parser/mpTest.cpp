@@ -405,10 +405,6 @@ int ParserTester::TestMatrix()
 
 	iNumErr += ThrowTest(_T("m1(2,3,4)"), ecINDEX_DIMENSION);
 	iNumErr += ThrowTest(_T("va(2,3)"), ecINDEX_OUT_OF_BOUNDS); // va has 1 column, 3 rows -> the coulumn index is referencing the third column
-	iNumErr += ThrowTest(_T("a+m1"), ecEVAL);
-	iNumErr += ThrowTest(_T("m1+a"), ecEVAL);
-	iNumErr += ThrowTest(_T("a-m1"), ecEVAL);
-	iNumErr += ThrowTest(_T("m1-a"), ecEVAL);
 	iNumErr += ThrowTest(_T("va(,1)"), ecUNEXPECTED_COMMA);
 	iNumErr += ThrowTest(_T("va([1)"), ecUNEXPECTED_PARENS);
 	iNumErr += ThrowTest(_T("[,1]"), ecUNEXPECTED_COMMA);
@@ -782,7 +778,6 @@ int ParserTester::TestErrorCodes()
 	iNumErr += ThrowTest(_T("(1+3i)/(8*9i)-\"hallo\""), ecEVAL);
 	iNumErr += ThrowTest(_T("(1+3i)/(8*9i)*\"hallo\""), ecEVAL);
 	iNumErr += ThrowTest(_T("(1+3i)/(8*9i)/\"hallo\""), ecEVAL);
-	iNumErr += ThrowTest(_T("10+va"), ecEVAL, 2);
 
 	// Type conflicts in binary operators
 	iNumErr += ThrowTest(_T("\"test\" // 8"), ecEVAL, 7);
@@ -1057,8 +1052,6 @@ int ParserTester::TestVector()
 	*m_stream << _T("testing vector operations...");
 
 	// Vector operations
-	iNumErr += ThrowTest(_T("10+2*va"), ecEVAL);   // fail: number + vector
-	iNumErr += ThrowTest(_T("10+va*2"), ecEVAL);   // fail: number + vector
 	iNumErr += ThrowTest(_T("va+vc"), ecMATRIX_DIMENSION_MISMATCH);   // fail: vectors of different size
 	iNumErr += ThrowTest(_T("va-vc"), ecMATRIX_DIMENSION_MISMATCH);   // fail: vectors of different size
 	iNumErr += ThrowTest(_T("va*vc"), ecMATRIX_DIMENSION_MISMATCH);   // fail: vectors of different size
@@ -1472,6 +1465,15 @@ int ParserTester::TestElementwise()
 		{ _T("va*vb'"), _T("[4 3 2;8 6 4;12 9 6]") },
 		{ _T("2*m3"), _T("[2 4;6 8]") },
 		{ _T("m3*2"), _T("[2 4;6 8]") },
+		// matrix and scalar
+		{ _T("m3+1"), _T("[2 3;4 5]") },
+		{ _T("1+m3"), _T("[2 3;4 5]") },
+		{ _T("m3-1"), _T("[0 1;2 3]") },
+		{ _T("1-m3"), _T("[0 -1;-2 -3]") },
+		{ _T("m3/2"), _T("[0.5 1;1.5 2]") },
+		{ _T("10+2*va"), _T("[12;14;16]") },
+		{ _T("(1:3)+a"), _T("[2 3 4]") },
+		{ _T("(va-b)/b"), _T("[-0.5;0;0.5]") },
 		// element-wise operators
 		{ _T("m3.*m3"), _T("[1 4;9 16]") },
 		{ _T("m3 .* m3"), _T("[1 4;9 16]") },
@@ -1540,6 +1542,8 @@ int ParserTester::TestElementwise()
 	iNumErr += EqnTest(_T("arg([1 1i])(1)"), (float_type)0.0, true);
 	iNumErr += EqnTest(_T("sqrt([-4 4])(1)"), cmplx_type(0, 2), true);
 	iNumErr += EqnTest(_T("sqrt(-[4 4])(1)"), cmplx_type(0, 2), true);
+	iNumErr += EqnTest(_T("([1 2]+1i)(1)"), cmplx_type(1, 1), true);
+	iNumErr += EqnTest(_T("([2 4]/1i)(1)"), cmplx_type(0, -2), true);
 	iNumErr += EqnTest(_T("(-[1+2i 3])(1)"), cmplx_type(-1, -2), true);
 
 	// The arguments must not be changed
@@ -1555,7 +1559,7 @@ int ParserTester::TestElementwise()
 	// Only defined for scalars, unlike the element-wise operators.
 	for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
 	{
-		for (const char_type *szExpr : { _T("x^2"), _T("2^x"), _T("(-2)^x"), _T("x/2"), _T("2/x"), _T("x/x"), _T("x+1"), _T("1-x"),
+		for (const char_type *szExpr : { _T("x^2"), _T("2^x"), _T("(-2)^x"), _T("2/x"), _T("x/x"),
 			_T("pow(x,2)"), _T("pow(2,x)"), _T("x+=x"), _T("x+=1"), _T("x*=2"), _T("x/=2"), _T("x&1"), _T("x<<1"), _T("x&&true"), 
 			_T("x ? 1 : 2"), _T("(int)x"), _T("x!"), _T("norm(x)") })
 		{
@@ -1594,6 +1598,11 @@ int ParserTester::TestVectorFun()
 		{ _T("max(-1e31,-1e32)"), _T("-1e31") },
 		{ _T("min(1e31,1e32)"), _T("1e31") },
 		{ _T("max(5)"), _T("5") },
+		{ _T("sum(vb)"), _T("9") },
+		{ _T("sum(1:4)"), _T("10") },
+		{ _T("sum(va.*vb)"), _T("16") },
+		{ _T("sum(5)"), _T("5") },
+		{ _T("sum(1,2,3)"), _T("6") },
 		{ _T("sort(vb)"), _T("[2;3;4]") },
 		{ _T("sort(vb')"), _T("[2 3 4]") },
 		{ _T("sort([3 1 2 1])"), _T("[1 1 2 3]") },
@@ -1627,6 +1636,9 @@ int ParserTester::TestVectorFun()
 
 	iNumErr += ThrowTest(_T("max(m1)"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("min(m1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("sum(m1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("sum(va,3)"), ecEVAL);
+	iNumErr += ThrowTest(_T("sum([1 2i])"), ecEVAL);
 	iNumErr += ThrowTest(_T("sort(m1)"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("max(va,3)"), ecEVAL);
 	iNumErr += ThrowTest(_T("max([1 2i])"), ecEVAL);

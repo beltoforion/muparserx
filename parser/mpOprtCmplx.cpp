@@ -153,7 +153,7 @@ void OprtAddCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
         // Matrix + Matrix
         Return(stack, 0, arg1->GetArray() + arg2->GetArray());
     }
-    else
+    else if (!EvalElementwise(stack, num))
     {
         if (!arg1->IsScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), arg1->GetType(), 'c', 1));
@@ -204,7 +204,7 @@ void OprtSubCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
         // Matrix + Matrix
         Return(stack, 0, arg1->GetArray() - arg2->GetArray());
     }
-    else
+    else if (!EvalElementwise(stack, num))
     {
         if (!stack[0]->IsScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'c', 1));
@@ -288,7 +288,7 @@ void OprtDivCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
     {
         Return(stack, 0, stack[0]->GetFloat() / stack[1]->GetFloat());
     }
-    else
+    else if (stack[1]->IsMatrix() || !EvalElementwise(stack, num)) // dividing by a matrix is not supported
     {
         // multiplication of two imaginary numbers      
         float_type a = stack[0]->GetFloat(),

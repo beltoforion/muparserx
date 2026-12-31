@@ -40,9 +40,10 @@ Changes:
         The index operator uses parentheses and is one based: A(1,2). A(k) counts the elements column by column.
         Ranges: 1:5, 0:0.1:1. They can be used as an index: v(2:4), A(1,:), v(2:end)
         New element-wise operators .*, ./ and .^
+        Scalars can be added to, subtracted from and multiplied with matrices: A+1, 1-A, 2*A, A/2
         Comparison operators and math functions with a single argument work on each element of a matrix
     Multiple return values: [r,c] = size(A), [w,i] = max(v), [w,i] = min(v), [s,i] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
-    max and min accept a vector
+    max, min and sum accept a vector
     Callbacks have a new signature: Eval(ptr_val_type *stack, int argc, int nret)
     C++20 is now the minimum required C++ version to compile the code
 

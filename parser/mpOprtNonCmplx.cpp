@@ -129,11 +129,8 @@ MUP_NAMESPACE_START
   {
     assert(argc==2);
 
-    if (stack[0]->IsMatrix() && stack[1]->IsMatrix())
-    {
-      EvalElementwise(stack, argc);
+    if (EvalElementwise(stack, argc))
       return;
-    }
 
     if (!stack[0]->IsNonComplexScalar())
       throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
@@ -171,11 +168,8 @@ MUP_NAMESPACE_START
   {
     assert(argc==2);
 
-    if (stack[0]->IsMatrix() && stack[1]->IsMatrix())
-    {
-      EvalElementwise(stack, argc);
+    if (EvalElementwise(stack, argc))
       return;
-    }
 
     if (!stack[0]->IsNonComplexScalar())
       throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
@@ -261,6 +255,10 @@ MUP_NAMESPACE_START
   void OprtDiv::Eval(ptr_val_type *stack, int num, int /*nret*/)
   { 
     assert(num==2);
+
+    // Dividing by a matrix is not supported
+    if (!stack[1]->IsMatrix() && EvalElementwise(stack, num))
+      return;
 
     if (!stack[0]->IsNonComplexScalar())
       throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 

@@ -30,7 +30,7 @@ Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 
 - Vollständige MATLAB-Kompatibilität.
 - Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `A(1,:) = ...`, `[]`,
-  `~=`, `~x`, `[~,i] = f(x)`, `.'`, `A^2`, `A/2`, `A+1`, Cell-Arrays.
+  `~=`, `~x`, `[~,i] = f(x)`, `.'`, `A^2`, Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
 
 Was auf keinen Fall passieren darf: Ein Ausdruck aus 4.x liefert in 5.0 ohne Meldung ein
@@ -198,6 +198,7 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
 - `+`, `-`, `*` und die Vorzeichen rechnen in beiden Paketen richtig mit Matrizen. Heute beachten sie
   teilweise nur die erste Spalte. `*` ist immer das Matrixprodukt; `Spalte*Spalte`, im nicht komplexen
   Paket bisher ein Skalarprodukt, wird zum Fehler. **[E]**
+- `A+1`, `1-A` und `A/2` rechnen mit einem Skalar elementweise. `2/A` und `A/B` bleiben Fehler. **[E]**
 - `==` und `!=` rechnen mit mindestens einer Matrix elementweise und liefern eine Matrix aus
   Wahrheitswerten, mit denselben Größenregeln. `<`, `>`, `<=`, `>=` ebenso. **[V für die vier]**
   Der C++-Vergleich `operator==` vergleicht weiterhin als Ganzes. Heute berücksichtigt er dabei nur die
@@ -213,6 +214,7 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
 | Funktion | Rückgabe | Regeln |
 |---|---|---|
 | `[w,i] = max(v)`, `min(v)` | Wert, Position | ein Vektor oder wie bisher Einzelwerte `max(1,2,3)`; bei Gleichstand die erste Position |
+| `sum(v)` | Summe | ein Vektor oder wie bisher Einzelwerte **[E]** |
 | `[s,i] = sort(v)` | sortiert, alte Positionen | aufsteigend, stabil; Ausrichtung des Vektors bleibt erhalten |
 | `[g,u,v] = gcd(a,b)` | ggT und Faktoren | ganze Zahlen; `g = u*a + v*b`, `g >= 0`, `gcd(0,0) = 0` |
 | `s = size(A)`, `[r,c] = size(A)` | ein Ziel: Zeilenvektor `[Zeilen, Spalten]` wie bisher; zwei Ziele: Zeilen, Spalten | `retc = 2`, unterscheidet nach `nret` |
@@ -220,7 +222,7 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
 | `[x,y] = pol2cart(theta,r)` | Koordinaten | Skalare |
 
 - Positionen sind 1-basiert. **[V]**
-- `max`, `min` und `sort` melden bei Matrizen mit mehreren Zeilen und Spalten einen Fehler, weil
+- `max`, `min`, `sum` und `sort` melden bei Matrizen mit mehreren Zeilen und Spalten einen Fehler, weil
   MATLAB dort spaltenweise rechnet. Ebenso `max(v,3)` mit einem Vektor. **[V]**
 
 ## Bekannte Widersprüche zu MATLAB
