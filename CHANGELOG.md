@@ -7,6 +7,7 @@
 
   - Expressions with real numbers are evaluated about ten times faster. They are translated into calls of precompiled formulas with up to four operands. This includes conditions, comparisons, assignments and the built-in functions. Everything else (matrices, strings, complex numbers) works like before, also if the type of a variable changes between two evaluations.
   - Variables can be bound to a `double`: `double x = 1; parser.DefineVar("x", &x);`. This is the fastest way to change a value between two evaluations. Such a variable stores real numbers only, assigning anything else to it is an error.
+  - New function `rand`: `rand()` returns a random number between 0 and 1, `rand(3)` and `rand(2,3)` return matrices of random numbers. The name can no longer be used for your own variables and functions.
   - New method `EvalFloat()`. It returns the result as a `double` and is faster than `Eval()`. A result that is not a real number is an error.
   - Constants and equal terms in sums and products are combined: `2*(a+b)*7` is calculated as `14*(a+b)`, `a+a+a` as `3*a`. This may change the last digits of a result, `(x+1e16)-1e16` is `x`. `parser.EnableOptimizer(false)` calculates exactly in the order given.
   - Your own functions can be evaluated the fast way too. Call `SetRealForm(roFUNCTION, MUP_REAL_FUNC(myfun))` in the constructor of the callback.

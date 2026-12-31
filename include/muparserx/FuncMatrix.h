@@ -84,6 +84,19 @@ public:
 };
 
 //-----------------------------------------------------------------------
+/** \brief Creates random numbers.
+      \ingroup functions
+  */
+class FunMatrixRand : public ICallback
+{
+public:
+    FunMatrixRand();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMatrixRand
+
+//-----------------------------------------------------------------------
 /** \brief Determines the dimensions of a matrix.
       \ingroup functions
   */

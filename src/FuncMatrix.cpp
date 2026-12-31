@@ -43,6 +43,7 @@
 #include <cassert>
 #include <complex>
 #include <iostream>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -63,6 +64,14 @@ int ToMatrixDim(int_type v)
         throw MatrixError("Invalid matrix dimensions");
 
     return static_cast<int>(std::min<int_type>(v, INT_MAX));
+}
+
+/** \brief Returns a random number, 0 is included and 1 is not. */
+float_type Random()
+{
+    // One generator per thread, parsers can be used in several threads
+    static thread_local std::mt19937_64 gen(std::random_device{}());
+    return (float_type)(gen() >> 11) * 0x1p-53;
 }
 } // namespace
 
@@ -198,6 +207,45 @@ const char *FunMatrixEye::GetDesc() const
 
 //-----------------------------------------------------------------------
 IToken *FunMatrixEye::Clone() const { return new FunMatrixEye(*this); }
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixRand
+//
+//-----------------------------------------------------------------------
+
+FunMatrixRand::FunMatrixRand()
+    : ICallback(cmFUNC, "rand", -1)
+{
+    AddFlags(IToken::flVOLATILE);
+}
+
+//-----------------------------------------------------------------------
+void FunMatrixRand::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc > 2)
+        throw ParserError(ErrorContext(ecINVALID_NUMBER_OF_PARAMETERS, GetExprPos(), GetIdent()));
+
+    const int_type m = (argc == 0) ? 1 : stack[0]->GetInteger(), n = (argc < 2) ? m : stack[1]->GetInteger();
+    if (m == 1 && n == 1)
+    {
+        Return(stack, 0, Random()); // unboxing of 1x1 matrices
+        return;
+    }
+
+    matrix_type mat(ToMatrixDim(m), ToMatrixDim(n), 0.0);
+    std::generate_n(mat.GetData<float_type>(), mat.GetRows() * mat.GetCols(), Random);
+    Return(stack, 0, mat);
+}
+
+//-----------------------------------------------------------------------
+const char *FunMatrixRand::GetDesc() const
+{
+    return "rand([x, y]) - Returns a random number between 0 and 1 or a matrix of random numbers.";
+}
+
+//-----------------------------------------------------------------------
+IToken *FunMatrixRand::Clone() const { return new FunMatrixRand(*this); }
 
 //-----------------------------------------------------------------------
 //

@@ -434,6 +434,37 @@ int ParserTester::TestMatrix()
 
     iNumErr += EqnTest("size(eye(3,6))", size_3x6, true); // check return value dimension
 
+    // rand
+    iNumErr += ThrowTest("rand(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
+    iNumErr += ThrowTest("rand(0)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("rand(1e5,1e5)", ecEVAL);
+    iNumErr += ThrowTest("rand(\"a\")", ecEVAL);
+    iNumErr += EqnTest("size(rand(3))", size_3x3, true);
+    iNumErr += EqnTest("size(rand(1,3))", size_1x3, true);
+    iNumErr += EqnTest("size(rand(3,1))", size_3x1, true);
+    iNumErr += EqnTest("size(rand(1))", Value(1, 2, 1.0), true);
+    iNumErr += EqnTest("a>0 && rand()<1 && rand()>=0", true, true);
+    iNumErr += EqnTest("min(rand(1,10000))>=0 && max(rand(10000,1))<1", true, true);
+    iNumErr += EqnTest("abs(sum(rand(1,90000))/90000-0.5)<0.02", true, true);
+    iNumErr += EqnTest("rand()==rand()", false, true);
+    iNumErr += EqnTest("rand()-rand()==0", false, true);
+    iNumErr += EqnTest("rand(1)==rand(1)", false, true);
+    for (const char *szExpr : {"rand()", "1+rand()*2", "rand(1)", "sum(rand(1,3))", "a+rand()"})
+    {
+        // Each evaluation returns another number
+        ParserTester::c_iCount++;
+        Value a = 1.0;
+        ParserX p;
+        p.DefineVar("a", Variable(&a));
+        p.SetExpr(szExpr);
+        const double r1 = p.EvalFloat(), r2 = p.EvalFloat(), r3 = p.EvalFloat();
+        if (r1 == r2 || r2 == r3 || r1 == r3)
+        {
+            *m_stream << "\n  " << szExpr << " returns the same number again";
+            iNumErr++;
+        }
+    }
+
     // invalid dimensions and indices
     iNumErr += ThrowTest("zeros(0)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("eye(65537)", ecEVAL);
