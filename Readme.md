@@ -59,24 +59,29 @@ ctest --test-dir build -C Release
 
 ## Speed
 
-Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 23 times as fast as version 4 and 2.4 times as fast as [muparser](https://github.com/beltoforion/muparser):
+Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 20 times as fast as version 4 and 2.1 times as fast as [muparser](https://github.com/beltoforion/muparser):
 
 ![Evaluations per second of muparserx 5, muparser and muparserx 4 for formulas of different lengths](doc/benchmark.png)
 
+Each point is one formula, the lines show the trend.
+
 | Million evaluations per second (median) | 1 - 50 characters | 51 - 100 | 101 - 150 |
 |---|---|---|---|
-| **muparserx 5** | **76.9** | **36.2** | **25.0** |
+| **muparserx 5, `Eval()`** | **58.4** | **30.9** | **23.0** |
+| muparserx 5, `EvalFloat()` | 76.9 | 36.2 | 25.0 |
 | muparser 2.4.0 (development) | 33.5 | 10.7 | 6.8 |
 | muparserx 4.0.14 | 3.6 | 1.3 | 0.7 |
 
-You get this speed by binding variables to a `double` and calling `EvalFloat()`:
+Bind variables directly to a `double` to get this speed:
 
 ```cpp
 double x = 2.0;
 parser.DefineVar("x", &x);
 parser.SetExpr("sin(x)^2");
-double result = parser.EvalFloat();
+double result = parser.Eval().GetFloat();
 ```
+
+`EvalFloat()` returns the `double` directly and saves a few nanoseconds per call, which matters mostly for short expressions. It reports an error if the result is not a real number.
 
 Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. The fast evaluation is not part of beta 2, it will be in the next release. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
 
