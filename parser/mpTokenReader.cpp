@@ -629,8 +629,8 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 */
 bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
 {
-	// nicht nach:  bionop, infixop, argumentseparator,
-	// erlaubt nach:   Werten, variablen, schließenden klammern, schliessendem index
+	// not after:    binary operators, infix operators, argument separators
+	// allowed after: values, variables, closing brackets, closing index
 	bool bRet(false);
 	try
 	{

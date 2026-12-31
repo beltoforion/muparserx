@@ -52,15 +52,14 @@ struct TokenNotFound : public std::runtime_error
 
 //---------------------------------------------------------------------------
 //
-//  Deklaration:  StringTokens
+//  Declaration:  StringTokens
 //
-//  Zweck:  Klasse zum Zerlegen eines durch beliebige Trennungszeichen
-//          (Tokens) geteilten Strings. Die Teilstrings werden in einem
-//          vector abgelegt und können über ihren Index, oder eine
-//          Suchfunktion angesprochen werden.
+//  Purpose:  Class for splitting a string at arbitrary delimiters. The
+//            substrings (tokens) are stored in a vector and can be accessed
+//            by their index or with a search function.
 //
-//  Einschränkungen:  Die Klasse ist als Template geschrieben. Der Template
-//                    Parameter entspricht dem Typ des Ausgangsstringes.
+//  Limitations:  The class is a template. The template parameter is the
+//                type of the input string.
 //
 //---------------------------------------------------------------------------
 
@@ -76,7 +75,7 @@ private:
 
 public:
 
-    //--- Konstruktor -----------------------------------------------------------
+    //--- Constructor -----------------------------------------------------------
     StringTokens(const string_type &a_sInput, const string_type &a_sDelim = " ")
       :m_delimiter(a_sDelim)
       ,m_tokens()
@@ -84,13 +83,13 @@ public:
       Tokenize(a_sInput, a_sDelim);
     }
 
-    //--- Default Konstruktor ---------------------------------------------------
+    //--- Default constructor ---------------------------------------------------
     StringTokens()
       :m_delimiter(string_type(" "))
       ,m_tokens()
     {}
 
-    //--- Destruktor ------------------------------------------------------------
+    //--- Destructor ------------------------------------------------------------
    ~StringTokens()
     {}
 
@@ -127,9 +126,8 @@ public:
     }
 
     //---------------------------------------------------------------------------
-    // Zweck:  Rückgabe des Tokens, das an idx'ter Stelle gefunden wurde.
-    //         wird ein Index angegeben, der nicht der Tokenanzahl
-    //         entspricht, so wird eine Exception ausgelöst.
+    // Purpose:  Returns the token with the index idx. Throws an exception
+    //           if there is no such token.
     const TData& operator[](unsigned int idx) const
     {
       try

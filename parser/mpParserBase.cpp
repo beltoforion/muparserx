@@ -804,7 +804,7 @@ void ParserXBase::ApplyIfElse(Stack<ptr_tok_type>& a_stOpt) const
 			throw ParserError(err);
 		}
 
-		// If then else hat 3 argumente und erzeugt einen rückgabewert (3-1=2)
+		// If then else has 3 arguments and creates one return value (3-1=2)
 		m_nPos -= 2;
 		m_rpn.Add(ptr_tok_type(new TokenIfThenElse(cmENDIF)));
 	}
@@ -1124,7 +1124,7 @@ const IValue& ParserXBase::ParseFromString() const
 {
 	CreateRPN();
 
-	// Umsachalten auf RPN
+	// Switch to RPN
 	m_vStackBuffer.assign(m_rpn.GetRequiredStackSize(), ptr_val_type());
 	for (std::size_t i = 0; i < m_vStackBuffer.size(); ++i)
 	{
@@ -1150,7 +1150,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 	ptr_val_type* pStack = &m_vStackBuffer[0];
 	if (m_rpn.GetSize() == 0)
 	{
-		// Passiert bei leeren strings oder solchen, die nur Leerzeichen enthalten
+		// Happens if the string is empty or contains only spaces
 		ErrorContext err;
 		err.Expr = m_pTokenReader->GetExpr();
 		err.Errc = ecUNEXPECTED_EOF;

@@ -152,7 +152,7 @@ string_type IValue::ToString() const
         float_type re = GetFloat(),
             im = GetImag();
 
-        // realteil nicht ausgeben, wenn es eine rein imaginäre Zahl ist
+        // omit the real part of a purely imaginary number
         if (im == 0 || re != 0 || (im == 0 && re == 0))
             ss << re;
 
