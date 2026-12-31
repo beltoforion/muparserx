@@ -1,0 +1,28 @@
+#!/bin/sh
+# Creates the demo as a single HTML file. Needs Emscripten (emsdk_env.sh) and Python.
+# Usage: demo/build.sh [output directory]
+set -e
+cd "$(dirname "$0")/.."
+OUT=${1:-build-demo}
+mkdir -p "$OUT/obj"
+
+FLAGS="-std=c++20 -O3 -DNDEBUG -fwasm-exceptions -Iinclude"
+for f in src/*.cpp demo/kernel.cpp; do
+    echo "$f"
+done | xargs -P 8 -I{} sh -c "em++ $FLAGS -c {} -o $OUT/obj/\$(basename {}).o"
+
+em++ -O3 -fwasm-exceptions "$OUT"/obj/*.o -o "$OUT/worker.js" --no-entry --post-js demo/worker.js \
+    -sSINGLE_FILE -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH -sALLOW_TABLE_GROWTH -sSTACK_SIZE=2MB \
+    -sEXPORTED_RUNTIME_METHODS=cwrap,UTF8ToString,HEAPF32
+
+python3 - "$OUT" <<'PYTHON'
+import base64, pathlib, sys
+out = pathlib.Path(sys.argv[1])
+page = pathlib.Path('demo/page.html').read_text()
+for font in ('slab', 'slab-bold', 'sans', 'sans-bold'):
+    page = page.replace(f'@{font}@', base64.b64encode(pathlib.Path(f'demo/fonts/{font}.woff2').read_bytes()).decode())
+worker = (out / 'worker.js').read_text()
+assert '</script' not in worker
+(out / 'muparserx-demo.html').write_text(page.replace('@worker@', worker))
+PYTHON
+ls -lh "$OUT/muparserx-demo.html"
