@@ -87,6 +87,19 @@ MUP_NAMESPACE_START
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class FunStrToDbl
+
+  //------------------------------------------------------------------------------
+  /** \brief Create a string from a format string and values, like printf. 
+      \ingroup functions  
+  */
+  class FunFormat : public ICallback
+  {
+  public:
+    FunFormat();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  };
 }  // namespace mu
 
 #endif

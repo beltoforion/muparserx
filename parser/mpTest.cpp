@@ -886,6 +886,38 @@ int ParserTester::TestStringFun()
 	iNumErr += EqnTest(_T("toupper(\"hello \")//\"world\""), string_type(_T("HELLO world")), true);
 	iNumErr += EqnTest(_T("\"hello \"//toupper(\"world\")//\" !!!\""), string_type(_T("hello WORLD !!!")), true);
 
+	// Formatted output
+	const char_type *szFormat[][2] = {
+		{ _T("format(\"abc\")"), _T("abc") },
+		{ _T("format(\"\")"), _T("") },
+		{ _T("format(\"100%%\")"), _T("100%") },
+		{ _T("format(\"%d: %.2f\", 1, 2.5)"), _T("1: 2.50") },
+		{ _T("format(\"%5d|%-5d|%05d|%+d\", 42, 42, 42, 42)"), _T("   42|42   |00042|+42") },
+		{ _T("format(\"%i %u %x %X %#x %o\", -3, 3, 255, 255, 255, 8)"), _T("-3 3 ff FF 0xff 10") },
+		{ _T("format(\"%e %G\", 1500, 0.5)"), _T("1.500000e+03 0.5") },
+		{ _T("format(\"%8.3f|%-8.1f|\", pi, 2)"), _T("   3.142|2.0     |") },
+		{ _T("format(\"%.f %.0f\", 2.6, 2.6)"), _T("3 3") },
+		{ _T("format(\"%#d\", 5)"), _T("5") },
+		{ _T("format(\"%s|%5s|%-5s|%.2s\", \"abc\", \"abc\", \"abc\", \"abc\")"), _T("abc|  abc|abc  |ab") },
+		{ _T("format(\"%s %s %s %s\", 2.5, true, 1+2i, [1 2;3 4])"), _T("2.5 true 1+2i [1, 2; 3, 4]") },
+		{ _T("format(\"%s\", \"%d %n\")"), _T("%d %n") },
+		{ _T("format(\"%d\", 2^53)"), _T("9007199254740992") },
+		{ _T("format(\"%d\\n\", 5)"), _T("5\n") },
+		{ _T("toupper(format(\"%x\", 171))//\"h\""), _T("ABh") },
+	};
+
+	for (const auto &sz : szFormat)
+		iNumErr += EqnTest(sz[0], string_type(sz[1]), true);
+
+	iNumErr += EqnTest(_T("strlen(format(\"%999.999f\", 1e300))"), (float_type)1301.0, true);
+	iNumErr += ThrowTest(_T("format()"), ecTOO_FEW_PARAMS);
+	for (const char_type *szExpr : { _T("format(5)"), _T("format(\"%d\")"), _T("format(\"%d\", 1, 2)"), _T("format(\"a\", 1)"), 
+		_T("format(\"%d\", 2.5)"), _T("format(\"%d\", 1e19)"), _T("format(\"%d\", \"a\")"), _T("format(\"%f\", 1+2i)"), 
+		_T("format(\"%f\", [1 2])"), _T("format(\"%d\", true)"), _T("format(\"%\", 1)"), _T("format(\"%5\", 1)"), _T("format(\"%5.\", 1)"), 
+		_T("format(\"%n\", 1)"), _T("format(\"%p\", 1)"), _T("format(\"%c\", 1)"), _T("format(\"%ld\", 1)"), _T("format(\"%*d\", 1, 2)"), 
+		_T("format(\"%1000d\", 1)"), _T("format(\"%.99999999999f\", 1)"), _T("format(\"%2$d\", 1, 2)") })
+		iNumErr += ThrowTest(szExpr, ecEVAL);
+
 	Assessment(iNumErr);
 
 	return iNumErr;
@@ -2938,13 +2970,13 @@ int ParserTester::EqnTest(const string_type &a_str, Value a_val, bool a_fPass, i
 		// Add variables
 		Value vVarVal[] = { 1., 2., 3., -2., -1.};
 
-		// m1 ist die Einheitsmatrix
+		// m1 is the identity matrix
 		Value m1(3, 3, 0);
 		m1.At(0, 0) = 1.;
 		m1.At(1, 1) = 1.;
 		m1.At(2, 2) = 1.;
 
-		// m2 ist die Einheitsmatrix
+		// m2 is the identity matrix
 		Value m2(3, 3, 0);
 		m2.At(0, 0) = 1.;  m2.At(0, 1) = 2.;  m2.At(0, 2) = 3.;
 		m2.At(1, 0) = 4.;  m2.At(1, 1) = 5.;  m2.At(1, 2) = 6.;

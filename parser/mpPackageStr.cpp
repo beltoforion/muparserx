@@ -61,6 +61,7 @@ void PackageStr::AddToParser(ParserXBase *pParser)
   pParser->DefineFun(new FunStrToDbl());
   pParser->DefineFun(new FunStrToUpper());
   pParser->DefineFun(new FunStrToLower());
+  pParser->DefineFun(new FunFormat());
 
   // Operators
   pParser->DefineOprt(new OprtStrAdd);

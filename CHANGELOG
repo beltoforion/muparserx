@@ -54,6 +54,7 @@ Changes:
         Comparison operators and math functions with a single argument work on each element of a matrix
     Multiple return values: [r,c] = size(A), [w,k] = max(v), [w,k] = min(v), [s,k] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
     max, min and sum accept a vector
+    New function format, creates strings with the syntax of printf: format("%d: %.2f", 1, 2.5)
     Matrices of real numbers, complex numbers or boolean values use packed storage, this is less memory and a lot faster.
     The postfix operators n, u, m, k, M and G were removed. The prefix is a part of the number now: 5k. The names can be used for variables.
     Reading and evaluating expressions is faster than in version 4
@@ -84,7 +85,7 @@ Migrating from version 4 (4.x -> 5.0):
          an element or create the matrix from a std::vector<float_type> containing the elements column by column. Value::At still returns a
          reference but the matrix can no longer be packed then.
     A==B     -> -        Returns a matrix of boolean values now instead of a single value.
-    "end" is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, cart2pol and pol2cart.
+    "end" is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol and pol2cart.
     Results with a single element are always scalars.
     IValue::ToString writes matrices as [1, 2; 3, 4] instead of {{1, 2}; {3, 4}}.
     Callbacks must be changed, see Readme.md

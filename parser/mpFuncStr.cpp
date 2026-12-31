@@ -35,6 +35,8 @@
 #include <cstdio>
 #include <cwchar>
 #include <algorithm>
+#include <string>
+#include <vector>
 
 #include "mpValue.h"
 #include "mpError.h"
@@ -159,8 +161,8 @@ MUP_NAMESPACE_START
   {
     assert(a_iArgc==1);
     string_type in;
-    double out;   // <- Ich will hier wirklich double, auch wenn der Type long double
-                  // ist. sscanf und long double geht nicht mit GCC!
+    double out;   // <- double is intended here, even if float_type is long double.
+                  // sscanf does not work with long double when using GCC!
 
     in = stack[0]->GetString();
     
@@ -183,5 +185,140 @@ MUP_NAMESPACE_START
   IToken* FunStrToDbl::Clone() const
   {
     return new FunStrToDbl(*this);
+  }
+
+  //------------------------------------------------------------------------------
+  //
+  // Formatted output
+  //
+  //------------------------------------------------------------------------------
+
+  /** \brief Read the width or the precision of a conversion. 
+      \return 0 if there is no number
+  */
+  static int ReadNumber(const string_type &fmt, std::size_t &pos)
+  {
+    int num = 0;
+    for (; fmt[pos] >= '0' && fmt[pos] <= '9'; ++pos)
+    {
+      num = 10 * num + (fmt[pos] - '0');
+      if (num > 999)
+        throw ParserError(_T("Width and precision are limited to 999."));
+    }
+
+    return num;
+  }
+
+  //------------------------------------------------------------------------------
+  template<typename T>
+  static string_type FormatNumber(const std::string &spec, T val)
+  {
+    std::vector<char> buf(std::snprintf(nullptr, 0, spec.c_str(), val) + 1);
+    std::snprintf(buf.data(), buf.size(), spec.c_str(), val);
+    return string_type(buf.begin(), buf.end() - 1);
+  }
+
+  //------------------------------------------------------------------------------
+  FunFormat::FunFormat()
+    :ICallback(cmFUNC, _T("format"), -1)
+  {}
+
+  //------------------------------------------------------------------------------
+  /** \brief Returns the formatted string. 
+
+    The format string is not passed to printf. A conversion that does not match its argument is an 
+    error, it must not cause access to invalid memory.
+  */
+  void FunFormat::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    if (argc < 1)
+      throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
+
+    const string_type fmt = stack[0]->GetString();
+    string_type out;
+    int arg = 0;
+    for (std::size_t i = 0; i < fmt.length(); ++i)
+    {
+      if (fmt[i] != '%')
+      {
+        out += fmt[i];
+        continue;
+      }
+
+      if (fmt[++i] == '%')
+      {
+        out += fmt[i];
+        continue;
+      }
+
+      // %[flags][width][.precision]type
+      string_type flags;
+      for (; fmt[i] == '-' || fmt[i] == '+' || fmt[i] == ' ' || fmt[i] == '0' || fmt[i] == '#'; ++i)
+        flags += fmt[i];
+
+      const std::size_t width = ReadNumber(fmt, i);
+      const bool bPrecision = fmt[i] == '.';
+      const int precision = bPrecision ? ReadNumber(fmt, ++i) : 0;
+      const char_type type = fmt[i];
+      if (string_type(_T("diuoxXeEfFgGs")).find(type) == string_type::npos)
+        throw ParserError(_T("Invalid conversion in the format string."));
+
+      if (++arg >= argc)
+        throw ParserError(_T("There are more conversions than values."));
+
+      const IValue &val = *stack[arg];
+      if (type == 's')
+      {
+        string_type s = (val.GetType() == 's') ? val.GetString() : val.ToString();
+        if (bPrecision)
+          s = s.substr(0, precision);
+
+        if (s.length() < width)
+          s.insert((flags.find('-') != string_type::npos) ? s.length() : 0, width - s.length(), ' ');
+
+        out += s;
+        continue;
+      }
+
+      const bool bInteger = string_type(_T("diuoxX")).find(type) != string_type::npos;
+      if (!val.IsNonComplexScalar() || (bInteger && (!val.IsInteger() || std::abs(val.GetFloat()) >= 9.2e18)))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), val.GetType(), bInteger ? 'i' : 'f', arg + 1));
+
+      std::string spec("%");
+      for (char_type c : flags)
+      {
+        // "#" is not defined for decimal numbers
+        if (c != '#' || (type != 'd' && type != 'i' && type != 'u'))
+          spec += static_cast<char>(c);
+      }
+
+      if (width > 0)
+        spec += std::to_string(width);
+
+      if (bPrecision)
+        spec += "." + std::to_string(precision);
+
+      if (bInteger)
+        out += FormatNumber(spec + "ll" + static_cast<char>(type), static_cast<long long>(val.GetFloat()));
+      else
+        out += FormatNumber(spec + static_cast<char>(type), static_cast<double>(val.GetFloat()));
+    }
+
+    if (arg != argc - 1)
+      throw ParserError(_T("There are more values than conversions."));
+
+    Return(stack, 0, out);
+  }
+
+  //------------------------------------------------------------------------------
+  const char_type* FunFormat::GetDesc() const
+  {
+    return _T("format(s,a,b,...) - Inserts values into the string s, uses the syntax of printf: format(\"%d: %.2f\", 1, 2.5)");
+  }
+
+  //------------------------------------------------------------------------------
+  IToken* FunFormat::Clone() const
+  {
+    return new FunFormat(*this);
   }
 }  // namespace mu
