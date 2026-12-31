@@ -1,10 +1,10 @@
 /*
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
+        \/                     \/           \/     \/           \_/
   Copyright (C) 2026 Ingo Berg, et al.
   All rights reserved.
 
@@ -12,10 +12,10 @@
   modification, are permitted provided that the following conditions are met:
 
    * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
+     this list of conditions and the following disclaimer.
    * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
 
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
@@ -30,24 +30,20 @@
 */
 #include "muparserx/OprtBinShortcut.h"
 
-MUP_NAMESPACE_START
+namespace mup
+{
 //-----------------------------------------------------------------------------------------------
 //
 // class OprtShortcutLogicOrBegin
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicOrBegin::OprtShortcutLogicOrBegin(const char* szIdent)
-	:IOprtBinShortcut(cmSHORTCUT_BEGIN, szIdent, (int)prLOGIC_OR, oaLEFT)
+OprtShortcutLogicOrBegin::OprtShortcutLogicOrBegin(const char *szIdent)
+    : IOprtBinShortcut(cmSHORTCUT_BEGIN, szIdent, (int)prLOGIC_OR, oaLEFT)
 {}
 
-
 //-----------------------------------------------------------------------------------------------
-IToken* OprtShortcutLogicOrBegin::Clone() const
-{
-	return new OprtShortcutLogicOrBegin(*this);
-}
-
+IToken *OprtShortcutLogicOrBegin::Clone() const { return new OprtShortcutLogicOrBegin(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -55,16 +51,12 @@ IToken* OprtShortcutLogicOrBegin::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicOrEnd::OprtShortcutLogicOrEnd(const char* szIdent)
-	:IOprtBinShortcut(cmSHORTCUT_END, szIdent, (int)prLOGIC_OR, oaLEFT)
+OprtShortcutLogicOrEnd::OprtShortcutLogicOrEnd(const char *szIdent)
+    : IOprtBinShortcut(cmSHORTCUT_END, szIdent, (int)prLOGIC_OR, oaLEFT)
 {}
 
-
 //-----------------------------------------------------------------------------------------------
-IToken* OprtShortcutLogicOrEnd::Clone() const
-{
-	return new OprtShortcutLogicOrEnd(*this);
-}
+IToken *OprtShortcutLogicOrEnd::Clone() const { return new OprtShortcutLogicOrEnd(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -72,16 +64,12 @@ IToken* OprtShortcutLogicOrEnd::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicAndBegin::OprtShortcutLogicAndBegin(const char* szIdent)
-	:IOprtBinShortcut(cmSHORTCUT_BEGIN, szIdent, (int)prLOGIC_AND, oaLEFT)
+OprtShortcutLogicAndBegin::OprtShortcutLogicAndBegin(const char *szIdent)
+    : IOprtBinShortcut(cmSHORTCUT_BEGIN, szIdent, (int)prLOGIC_AND, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtShortcutLogicAndBegin::Clone() const
-{
-	return new OprtShortcutLogicAndBegin(*this);
-}
-
+IToken *OprtShortcutLogicAndBegin::Clone() const { return new OprtShortcutLogicAndBegin(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -89,14 +77,11 @@ IToken* OprtShortcutLogicAndBegin::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtShortcutLogicAndEnd::OprtShortcutLogicAndEnd(const char* szIdent)
-	:IOprtBinShortcut(cmSHORTCUT_END, szIdent, (int)prLOGIC_AND, oaLEFT)
+OprtShortcutLogicAndEnd::OprtShortcutLogicAndEnd(const char *szIdent)
+    : IOprtBinShortcut(cmSHORTCUT_END, szIdent, (int)prLOGIC_AND, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtShortcutLogicAndEnd::Clone() const
-{
-	return new OprtShortcutLogicAndEnd(*this);
-}
+IToken *OprtShortcutLogicAndEnd::Clone() const { return new OprtShortcutLogicAndEnd(*this); }
 
-}
+} // namespace mup

@@ -1,21 +1,21 @@
 /*
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
-									   Copyright (C) 2026, Ingo Berg
-									   All rights reserved.
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026, Ingo Berg
+                                       All rights reserved.
 
   Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
    * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
+     this list of conditions and the following disclaimer.
    * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
 
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
@@ -41,159 +41,141 @@
 #include "muparserx/IfThenElse.h"
 #include "muparserx/ScriptTokens.h"
 
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //---------------------------------------------------------------------------
 RPN::RPN()
-	:m_vRPN()
-	, m_nStackPos(-1)
-	, m_nLine(0)
-	, m_nMaxStackPos(0)
-	, m_bEnableOptimizer(false)
+    : m_vRPN()
+    , m_nStackPos(-1)
+    , m_nLine(0)
+    , m_nMaxStackPos(0)
+    , m_bEnableOptimizer(false)
 {}
 
 //---------------------------------------------------------------------------
-RPN::~RPN()
-{}
+RPN::~RPN() {}
 
 //---------------------------------------------------------------------------
 void RPN::Add(ptr_tok_type tok)
 {
-	m_vRPN.push_back(tok);
-	if (tok->AsIValue() != nullptr || tok->GetCode() == cmIDX_LAST)
-	{
-		m_nStackPos++;
-	}
-	else if (tok->AsICallback())
-	{
-		ICallback *pFun = tok->AsICallback();
-		MUP_VERIFY(pFun != nullptr);
-		m_nStackPos -= pFun->GetArgsPresent();
-		m_nMaxStackPos = std::max(m_nStackPos + pFun->GetRetc(), m_nMaxStackPos);
-		m_nStackPos++;
-	}
+    m_vRPN.push_back(tok);
+    if (tok->AsIValue() != nullptr || tok->GetCode() == cmIDX_LAST)
+    {
+        m_nStackPos++;
+    }
+    else if (tok->AsICallback())
+    {
+        ICallback *pFun = tok->AsICallback();
+        MUP_VERIFY(pFun != nullptr);
+        m_nStackPos -= pFun->GetArgsPresent();
+        m_nMaxStackPos = std::max(m_nStackPos + pFun->GetRetc(), m_nMaxStackPos);
+        m_nStackPos++;
+    }
 
-	MUP_VERIFY(m_nStackPos >= 0);
-	m_nMaxStackPos = std::max(m_nStackPos, m_nMaxStackPos);
+    MUP_VERIFY(m_nStackPos >= 0);
+    m_nMaxStackPos = std::max(m_nStackPos, m_nMaxStackPos);
 }
 
 //---------------------------------------------------------------------------
 void RPN::AddNewline(ptr_tok_type tok, int n)
 {
-	static_cast<TokenNewline*>(tok.Get())->SetStackOffset(n);
-	m_vRPN.push_back(tok);
-	m_nStackPos -= n;
-	m_nLine++;
+    static_cast<TokenNewline *>(tok.Get())->SetStackOffset(n);
+    m_vRPN.push_back(tok);
+    m_nStackPos -= n;
+    m_nLine++;
 }
 
 //---------------------------------------------------------------------------
 void RPN::Pop(int num)
 {
-	if (m_vRPN.size() == 0)
-		return;
+    if (m_vRPN.size() == 0)
+        return;
 
-	for (int i = 0; i < num; ++i)
-	{
-		ptr_tok_type tok = m_vRPN.back();
+    for (int i = 0; i < num; ++i)
+    {
+        ptr_tok_type tok = m_vRPN.back();
 
-		if (tok->AsIValue() != 0)
-			m_nStackPos--;
+        if (tok->AsIValue() != 0)
+            m_nStackPos--;
 
-		m_vRPN.pop_back();
-	}
+        m_vRPN.pop_back();
+    }
 }
 
 //---------------------------------------------------------------------------
 void RPN::Reset()
 {
-	m_vRPN.clear();
-	m_nStackPos = -1;
-	m_nMaxStackPos = 0;
-	m_nLine = 0;
+    m_vRPN.clear();
+    m_nStackPos = -1;
+    m_nMaxStackPos = 0;
+    m_nLine = 0;
 }
 
 //---------------------------------------------------------------------------
 /** \brief
 
-	At the moment this will only ass the jump distances to the if-else clauses
-	found in the expression.
+    At the moment this will only ass the jump distances to the if-else clauses
+    found in the expression.
 */
 void RPN::Finalize()
 {
-	// Determine the if-then-else jump offsets
-	Stack<int> stIf, stElse;
-	Stack<int> stScBeg;
-	int idx;
-	for (int i = 0; i < static_cast<int>(m_vRPN.size()); ++i)
-	{
-		switch (m_vRPN[i]->GetCode())
-		{
-		case  cmIF:
-			stIf.push(i);
-			break;
+    // Determine the if-then-else jump offsets
+    Stack<int> stIf, stElse;
+    Stack<int> stScBeg;
+    int idx;
+    for (int i = 0; i < static_cast<int>(m_vRPN.size()); ++i)
+    {
+        switch (m_vRPN[i]->GetCode())
+        {
+        case cmIF: stIf.push(i); break;
 
-		case  cmELSE:
-			stElse.push(i);
-			idx = stIf.pop();
-			static_cast<TokenIfThenElse*>(m_vRPN[idx].Get())->SetOffset(i - idx);
-			break;
+        case cmELSE:
+            stElse.push(i);
+            idx = stIf.pop();
+            static_cast<TokenIfThenElse *>(m_vRPN[idx].Get())->SetOffset(i - idx);
+            break;
 
-		case  cmENDIF:
-			idx = stElse.pop();
-			static_cast<TokenIfThenElse*>(m_vRPN[idx].Get())->SetOffset(i - idx);
-			break;
-		
-		case cmSHORTCUT_BEGIN:
-			stScBeg.push(i);
-			break;
-		
-		case cmSHORTCUT_END:
-			idx = stScBeg.pop();
-			static_cast<IOprtBinShortcut*>(m_vRPN[idx].Get())->SetOffset(i - idx);
-			break;
+        case cmENDIF:
+            idx = stElse.pop();
+            static_cast<TokenIfThenElse *>(m_vRPN[idx].Get())->SetOffset(i - idx);
+            break;
 
-		default:
-			continue;
-		}
-	}
+        case cmSHORTCUT_BEGIN: stScBeg.push(i); break;
+
+        case cmSHORTCUT_END:
+            idx = stScBeg.pop();
+            static_cast<IOprtBinShortcut *>(m_vRPN[idx].Get())->SetOffset(i - idx);
+            break;
+
+        default: continue;
+        }
+    }
 }
 
 //---------------------------------------------------------------------------
-void  RPN::EnableOptimizer(bool bStat)
-{
-	m_bEnableOptimizer = bStat;
-}
+void RPN::EnableOptimizer(bool bStat) { m_bEnableOptimizer = bStat; }
 
 //---------------------------------------------------------------------------
-std::size_t RPN::GetSize() const
-{
-	return m_vRPN.size();
-}
+std::size_t RPN::GetSize() const { return m_vRPN.size(); }
 
 //---------------------------------------------------------------------------
-const token_vec_type& RPN::GetData() const
-{
-	return m_vRPN;
-}
+const token_vec_type &RPN::GetData() const { return m_vRPN; }
 
 //---------------------------------------------------------------------------
-int RPN::GetRequiredStackSize() const
-{
-	return m_nMaxStackPos + 1;
-}
+int RPN::GetRequiredStackSize() const { return m_nMaxStackPos + 1; }
 
 //---------------------------------------------------------------------------
 void RPN::AsciiDump() const
 {
-	console() << "Number of tokens: " << m_vRPN.size() << "\n";
-	console() << "MaxStackPos:       " << m_nMaxStackPos << "\n";
-	for (std::size_t i = 0; i < m_vRPN.size(); ++i)
-	{
-		ptr_tok_type pTok = m_vRPN[i];
-		console() << std::setw(2) << i << " : "
-			<< std::setw(2) << pTok->GetExprPos() << " : "
-			<< pTok->AsciiDump() << std::endl;
-	}
+    console() << "Number of tokens: " << m_vRPN.size() << "\n";
+    console() << "MaxStackPos:       " << m_nMaxStackPos << "\n";
+    for (std::size_t i = 0; i < m_vRPN.size(); ++i)
+    {
+        ptr_tok_type pTok = m_vRPN[i];
+        console() << std::setw(2) << i << " : " << std::setw(2) << pTok->GetExprPos() << " : " << pTok->AsciiDump()
+                  << std::endl;
+    }
 }
 
-MUP_NAMESPACE_END
+} // namespace mup

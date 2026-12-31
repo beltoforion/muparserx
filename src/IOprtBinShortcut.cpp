@@ -1,10 +1,10 @@
 /*
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
+        \/                     \/           \/     \/           \_/
   Copyright (C) 2026 Ingo Berg, et al.
   All rights reserved.
 
@@ -12,10 +12,10 @@
   modification, are permitted provided that the following conditions are met:
 
    * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
+     this list of conditions and the following disclaimer.
    * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
 
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
@@ -30,7 +30,8 @@
 */
 #include "muparserx/IOprtBinShortcut.h"
 
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //---------------------------------------------------------------------------
 // logic operator
@@ -38,61 +39,43 @@ MUP_NAMESPACE_START
 //
 //---------------------------------------------------------------------------
 
-IOprtBinShortcut::IOprtBinShortcut(ECmdCode eCmd, const char* a_szIdent, int nPrec, EOprtAsct eAsc)
-	:IToken(eCmd, a_szIdent)
-	, IPrecedence()
-	, m_nPrec(nPrec)
-	, m_eAsc(eAsc)
-	, m_nOffset()
+IOprtBinShortcut::IOprtBinShortcut(ECmdCode eCmd, const char *a_szIdent, int nPrec, EOprtAsct eAsc)
+    : IToken(eCmd, a_szIdent)
+    , IPrecedence()
+    , m_nPrec(nPrec)
+    , m_eAsc(eAsc)
+    , m_nOffset()
 {}
 
 //---------------------------------------------------------------------------
-IToken* IOprtBinShortcut::Clone() const
-{
-	return new IOprtBinShortcut(*this);
-}
+IToken *IOprtBinShortcut::Clone() const { return new IOprtBinShortcut(*this); }
 
 //---------------------------------------------------------------------------
-void IOprtBinShortcut::SetOffset(int nOffset)
-{
-	m_nOffset = nOffset;
-}
+void IOprtBinShortcut::SetOffset(int nOffset) { m_nOffset = nOffset; }
 
 //---------------------------------------------------------------------------
-int IOprtBinShortcut::GetOffset() const
-{
-	return m_nOffset;
-}
+int IOprtBinShortcut::GetOffset() const { return m_nOffset; }
 
 //---------------------------------------------------------------------------
 std::string IOprtBinShortcut::AsciiDump() const
 {
-	std::stringstream ss;
+    std::stringstream ss;
 
-	ss << GetIdent();
-	ss << " [addr=0x" << std::hex << this << std::dec;
-	ss << "; pos=" << GetExprPos();
-	ss << "; offset=" << m_nOffset;
-	ss << "]";
-	return ss.str();
+    ss << GetIdent();
+    ss << " [addr=0x" << std::hex << this << std::dec;
+    ss << "; pos=" << GetExprPos();
+    ss << "; offset=" << m_nOffset;
+    ss << "]";
+    return ss.str();
 }
 
 //---------------------------------------------------------------------------
-int IOprtBinShortcut::GetPri() const
-{
-	return m_nPrec;
-}
+int IOprtBinShortcut::GetPri() const { return m_nPrec; }
 
 //---------------------------------------------------------------------------
-EOprtAsct IOprtBinShortcut::GetAssociativity() const
-{
-	return m_eAsc;
-}
+EOprtAsct IOprtBinShortcut::GetAssociativity() const { return m_eAsc; }
 
 //---------------------------------------------------------------------------
-IPrecedence* IOprtBinShortcut::AsIPrecedence()
-{
-	return this;
-}
+IPrecedence *IOprtBinShortcut::AsIPrecedence() { return this; }
 
-MUP_NAMESPACE_END
+} // namespace mup

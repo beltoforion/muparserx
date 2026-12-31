@@ -6,53 +6,53 @@
 #include "Defines.h"
 #include "Types.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
+//-----------------------------------------------------------------------------------------------
+/** \brief Base class for Parser Message providing classes. */
+class ParserMessageProviderBase
+{
+    friend class std::unique_ptr<ParserMessageProviderBase>;
 
-  //-----------------------------------------------------------------------------------------------
-  /** \brief Base class for Parser Message providing classes. */
-  class ParserMessageProviderBase
-  {
-  friend class std::unique_ptr<ParserMessageProviderBase>;
-
-  public:
+public:
     ParserMessageProviderBase();
     virtual ~ParserMessageProviderBase();
 
     void Init();
     std::string GetErrorMsg(EErrorCodes errc) const;
 
-  private:
+private:
     // Disable CC and assignment operator for this class and derivatives
     ParserMessageProviderBase(const ParserMessageProviderBase &ref);
-    ParserMessageProviderBase& operator=(const ParserMessageProviderBase &ref);
+    ParserMessageProviderBase &operator=(const ParserMessageProviderBase &ref);
 
-  protected:
-    std::map<EErrorCodes, std::string>  m_vErrMsg;
+protected:
+    std::map<EErrorCodes, std::string> m_vErrMsg;
 
     virtual void InitErrorMessages() = 0;
-  };
+};
 
-  //-----------------------------------------------------------------------------------------------
-  /** \brief English versions of parser messages. */
-  class ParserMessageProviderEnglish : public ParserMessageProviderBase
-  {
-  public:
+//-----------------------------------------------------------------------------------------------
+/** \brief English versions of parser messages. */
+class ParserMessageProviderEnglish : public ParserMessageProviderBase
+{
+public:
     ParserMessageProviderEnglish();
 
-  protected:
+protected:
     virtual void InitErrorMessages();
-  };
+};
 
-  //-----------------------------------------------------------------------------------------------
-  /** \brief German versions of parser messages. */
-  class ParserMessageProviderGerman : public ParserMessageProviderBase
-  {
-  public:
+//-----------------------------------------------------------------------------------------------
+/** \brief German versions of parser messages. */
+class ParserMessageProviderGerman : public ParserMessageProviderBase
+{
+public:
     ParserMessageProviderGerman();
 
-  protected:
+protected:
     virtual void InitErrorMessages();
-  };
+};
 
-MUP_NAMESPACE_END
+} // namespace mup

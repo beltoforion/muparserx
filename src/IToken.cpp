@@ -1,8 +1,8 @@
 /*
                __________                                 ____  ___
     _____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     / 
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \ 
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
         \/                     \/           \/     \/           \_/
                                        Copyright (C) 2026 Ingo Berg
@@ -12,24 +12,24 @@
   Copyright (C) 2026, Ingo Berg
   All rights reserved.
 
-  Redistribution and use in source and binary forms, with or without 
+  Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
-   * Redistributions of source code must retain the above copyright notice, 
+   * Redistributions of source code must retain the above copyright notice,
      this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice, 
-     this list of conditions and the following disclaimer in the documentation 
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
      and/or other materials provided with the distribution.
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT 
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR 
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include "muparserx/IToken.h"
@@ -41,246 +41,197 @@
 
 #include "muparserx/IPrecedence.h"
 
-MUP_NAMESPACE_START
+namespace mup
+{
 
 #ifdef MUP_LEAKAGE_REPORT
-  std::list<IToken*> IToken::s_Tokens;
+std::list<IToken *> IToken::s_Tokens;
 #endif
 
-
-  //---------------------------------------------------------------------------
-  /** \brief Overloaded streaming operator for outputting the value type 
-             into an std::ostream. 
+//---------------------------------------------------------------------------
+/** \brief Overloaded streaming operator for outputting the value type
+             into an std::ostream.
       \param a_Stream The stream object
       \param a_Val The value object to be streamed
 
     This function is only present if MUP_USE_WIDE_STRING is not defined.
   */
-  std::ostream& operator<<(std::ostream &a_Stream, const IToken &tok)
-  {
-    return a_Stream << tok.ToString();
-  }  
-
+std::ostream &operator<<(std::ostream &a_Stream, const IToken &tok) { return a_Stream << tok.ToString(); }
 
 #ifdef MUP_LEAKAGE_REPORT
 
-  void IToken::LeakageReport()
-  {
+void IToken::LeakageReport()
+{
     using namespace std;
 
-    console() << "\n";     
-    console() << "Memory leakage report:\n\n";     
+    console() << "\n";
+    console() << "Memory leakage report:\n\n";
     if (IToken::s_Tokens.size())
     {
-      list<IToken*>::const_iterator item = IToken::s_Tokens.begin();
-      std::vector<int> stat((int)cmCOUNT, 0);
-      for (; item!=IToken::s_Tokens.end(); ++item)
-      {
-        console() << "Addr: 0x" << hex << *item << "  Ident: \"" << (*item)->GetIdent() << "\"";
-        console() << "\tCode: " << g_sCmdCode[(int)(*item)->GetCode()] << "\n"; 
-        stat[(int)(*item)->GetCode()]++;
-      }
-      console() << "Leaked tokens: " << dec << (int)IToken::s_Tokens.size() << std::endl;
-      
-      for (int i=0; i<(int)cmCOUNT; ++i)
-        console() << g_sCmdCode[i] << ":" << stat[i] << "\n";
+        list<IToken *>::const_iterator item = IToken::s_Tokens.begin();
+        std::vector<int> stat((int)cmCOUNT, 0);
+        for (; item != IToken::s_Tokens.end(); ++item)
+        {
+            console() << "Addr: 0x" << hex << *item << "  Ident: \"" << (*item)->GetIdent() << "\"";
+            console() << "\tCode: " << g_sCmdCode[(int)(*item)->GetCode()] << "\n";
+            stat[(int)(*item)->GetCode()]++;
+        }
+        console() << "Leaked tokens: " << dec << (int)IToken::s_Tokens.size() << std::endl;
 
-      console() << endl;
+        for (int i = 0; i < (int)cmCOUNT; ++i)
+            console() << g_sCmdCode[i] << ":" << stat[i] << "\n";
+
+        console() << endl;
     }
     else
     {
-      console() << "No tokens leaked!\n";
+        console() << "No tokens leaked!\n";
     }
-  }
+}
 
 #endif
 
-  //------------------------------------------------------------------------------
-  IToken::IToken(ECmdCode a_iCode)
-    :m_eCode(a_iCode)
-    ,m_sIdent()
-    ,m_nPosExpr(-1)
-    ,m_nRefCount(0)
-    ,m_flags(0)
-  {
+//------------------------------------------------------------------------------
+IToken::IToken(ECmdCode a_iCode)
+    : m_eCode(a_iCode)
+    , m_sIdent()
+    , m_nPosExpr(-1)
+    , m_nRefCount(0)
+    , m_flags(0)
+{
 #ifdef MUP_LEAKAGE_REPORT
     IToken::s_Tokens.push_back(this);
 #endif
-  }
+}
 
-  //------------------------------------------------------------------------------
-  IToken::IToken(ECmdCode a_iCode, std::string a_sIdent)
-    :m_eCode(a_iCode)
-    ,m_sIdent(a_sIdent)
-    ,m_nPosExpr(-1)
-    ,m_nRefCount(0)
-    ,m_flags(0)
-  {
+//------------------------------------------------------------------------------
+IToken::IToken(ECmdCode a_iCode, std::string a_sIdent)
+    : m_eCode(a_iCode)
+    , m_sIdent(a_sIdent)
+    , m_nPosExpr(-1)
+    , m_nRefCount(0)
+    , m_flags(0)
+{
 #ifdef MUP_LEAKAGE_REPORT
     IToken::s_Tokens.push_back(this);
 #endif
-  }
+}
 
-  /** \brief Destructor (trivial). */
-  IToken::~IToken()
-  {
+/** \brief Destructor (trivial). */
+IToken::~IToken()
+{
 #ifdef MUP_LEAKAGE_REPORT
     IToken::s_Tokens.remove(this);
 #endif
-  }
+}
 
-  //------------------------------------------------------------------------------
-  /** \brief Copy constructor. 
+//------------------------------------------------------------------------------
+/** \brief Copy constructor.
       \param ref The token to copy basic state information from.
 
     The copy constructor must be implemented in order not to screw up
     the reference count of the created object. CC's are used in the
-    Clone function and they would start with a reference count != 0 
+    Clone function and they would start with a reference count != 0
     introducing memory leaks if the default CC where used.
   */
-  IToken::IToken(const IToken &ref)
-  {
-    m_eCode  = ref.m_eCode;
+IToken::IToken(const IToken &ref)
+{
+    m_eCode = ref.m_eCode;
     m_sIdent = ref.m_sIdent;
-    m_flags  = ref.m_flags;
+    m_flags = ref.m_flags;
     m_nPosExpr = ref.m_nPosExpr;
 
-    // The following items must be initialised 
+    // The following items must be initialised
     // (rather than just beeing copied)
     m_nRefCount = 0;
-  }
+}
 
-  //------------------------------------------------------------------------------
-  void IToken::ResetRef()
-  {
-    m_nRefCount = 0;
-  }
+//------------------------------------------------------------------------------
+void IToken::ResetRef() { m_nRefCount = 0; }
 
-  //------------------------------------------------------------------------------
-  void IToken::Release()
-  {
-    delete this;
-  }
+//------------------------------------------------------------------------------
+void IToken::Release() { delete this; }
 
-  //------------------------------------------------------------------------------
-  std::string IToken::ToString() const
-  {
-    return AsciiDump();
-  }
+//------------------------------------------------------------------------------
+std::string IToken::ToString() const { return AsciiDump(); }
 
-  //------------------------------------------------------------------------------
-  int IToken::GetExprPos() const
-  {
-    return m_nPosExpr;
-  }
+//------------------------------------------------------------------------------
+int IToken::GetExprPos() const { return m_nPosExpr; }
 
-  //------------------------------------------------------------------------------
-  void IToken::SetExprPos(int nPos)
-  {
-    m_nPosExpr = nPos;
-  }
+//------------------------------------------------------------------------------
+void IToken::SetExprPos(int nPos) { m_nPosExpr = nPos; }
 
-  //------------------------------------------------------------------------------
-  /** \brief Return the token identifier string. */
-  const std::string& IToken::GetIdent() const
-  {
-    return m_sIdent;
-  }
+//------------------------------------------------------------------------------
+/** \brief Return the token identifier string. */
+const std::string &IToken::GetIdent() const { return m_sIdent; }
 
-  //------------------------------------------------------------------------------
-  void IToken::SetIdent(const std::string &a_sIdent)
-  {
-    m_sIdent = a_sIdent;
-  }
+//------------------------------------------------------------------------------
+void IToken::SetIdent(const std::string &a_sIdent) { m_sIdent = a_sIdent; }
 
-  //------------------------------------------------------------------------------
-  std::string IToken::AsciiDump() const
-  {
+//------------------------------------------------------------------------------
+std::string IToken::AsciiDump() const
+{
     std::stringstream ss;
     ss << g_sCmdCode[(int)m_eCode];
     return ss.str().c_str();
-  }
+}
 
-  //------------------------------------------------------------------------------
-  long IToken::GetRef() const
-  {
-    return m_nRefCount;
-  }
+//------------------------------------------------------------------------------
+long IToken::GetRef() const { return m_nRefCount; }
 
-  //---------------------------------------------------------------------------
-  void IToken::AddFlags(int flags)
-  {
-    m_flags |= flags;
-  }
+//---------------------------------------------------------------------------
+void IToken::AddFlags(int flags) { m_flags |= flags; }
 
-  //---------------------------------------------------------------------------
-  bool IToken::IsFlagSet(int flags) const
-  {
-    return (m_flags & flags)==flags;
-  }
+//---------------------------------------------------------------------------
+bool IToken::IsFlagSet(int flags) const { return (m_flags & flags) == flags; }
 
-  //---------------------------------------------------------------------------
-  ICallback* IToken::AsICallback()
-  {
-    return nullptr;
-  }
+//---------------------------------------------------------------------------
+ICallback *IToken::AsICallback() { return nullptr; }
 
-  //---------------------------------------------------------------------------
-  IValue* IToken::AsIValue()
-  {
-    return nullptr;
-  }
+//---------------------------------------------------------------------------
+IValue *IToken::AsIValue() { return nullptr; }
 
-  //---------------------------------------------------------------------------
-  IPrecedence* IToken::AsIPrecedence()
-  {
-    return nullptr;
-  }
+//---------------------------------------------------------------------------
+IPrecedence *IToken::AsIPrecedence() { return nullptr; }
 
-  //------------------------------------------------------------------------------
-  void IToken::Compile(const std::string & /*sArg*/)
-  {
-  }
+//------------------------------------------------------------------------------
+void IToken::Compile(const std::string & /*sArg*/) {}
 
-  //---------------------------------------------------------------------------
-  //
-  // Generic token implementation
-  //
-  //---------------------------------------------------------------------------
+//---------------------------------------------------------------------------
+//
+// Generic token implementation
+//
+//---------------------------------------------------------------------------
 
-  GenericToken::GenericToken(ECmdCode a_iCode, std::string a_sIdent)
-    :IToken(a_iCode, a_sIdent)
-  {}
+GenericToken::GenericToken(ECmdCode a_iCode, std::string a_sIdent)
+    : IToken(a_iCode, a_sIdent)
+{}
 
-  //---------------------------------------------------------------------------
-  GenericToken::GenericToken(ECmdCode a_iCode)
-    :IToken(a_iCode, "")
-  {}
+//---------------------------------------------------------------------------
+GenericToken::GenericToken(ECmdCode a_iCode)
+    : IToken(a_iCode, "")
+{}
 
-  //---------------------------------------------------------------------------
-  GenericToken::~GenericToken()
-  {}
+//---------------------------------------------------------------------------
+GenericToken::~GenericToken() {}
 
-  //---------------------------------------------------------------------------
-  GenericToken::GenericToken(const GenericToken &a_Tok)
-    :IToken(a_Tok)
-  {}
+//---------------------------------------------------------------------------
+GenericToken::GenericToken(const GenericToken &a_Tok)
+    : IToken(a_Tok)
+{}
 
-  //---------------------------------------------------------------------------
-  IToken* GenericToken::Clone() const
-  {
-    return new GenericToken(*this);
-  }
-  
-  //------------------------------------------------------------------------------
-  std::string GenericToken::AsciiDump() const
-  {
+//---------------------------------------------------------------------------
+IToken *GenericToken::Clone() const { return new GenericToken(*this); }
+
+//------------------------------------------------------------------------------
+std::string GenericToken::AsciiDump() const
+{
     std::stringstream ss;
 
     ss << g_sCmdCode[(int)GetCode()];
     ss << " [addr=0x" << std::hex << this << "]";
 
     return ss.str();
-  }
+}
 
-MUP_NAMESPACE_END
+} // namespace mup

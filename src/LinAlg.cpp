@@ -49,299 +49,288 @@
 #include "muparserx/Value.h"
 #include "muparserx/Error.h"
 
-
-MUP_NAMESPACE_START
+namespace mup
+{
 
 namespace
 {
-    const float_type c_eps = std::numeric_limits<float_type>::epsilon();
+const float_type c_eps = std::numeric_limits<float_type>::epsilon();
 
-    float_type Conj(float_type v) { return v; }
-    cmplx_type Conj(const cmplx_type &v) { return std::conj(v); }
+float_type Conj(float_type v) { return v; }
+cmplx_type Conj(const cmplx_type &v) { return std::conj(v); }
 
-    //-----------------------------------------------------------------------
-    template<typename T>
-    void SwapRows(DenseMatrix<T> &m, int r1, int r2)
+//-----------------------------------------------------------------------
+template <typename T> void SwapRows(DenseMatrix<T> &m, int r1, int r2)
+{
+    for (int c = 0; r1 != r2 && c < m.GetCols(); ++c)
+        std::swap(m.At(r1, c), m.At(r2, c));
+}
+
+//-----------------------------------------------------------------------
+/** \brief Largest sum of the absolute values in a column. */
+template <typename T> float_type Norm1(const DenseMatrix<T> &m)
+{
+    float_type norm = 0;
+    for (int c = 0; c < m.GetCols(); ++c)
     {
-        for (int c = 0; r1 != r2 && c < m.GetCols(); ++c)
-            std::swap(m.At(r1, c), m.At(r2, c));
+        float_type sum = 0;
+        for (int r = 0; r < m.GetRows(); ++r)
+            sum += std::abs(m.At(r, c));
+
+        norm = std::max(norm, sum);
     }
 
-    //-----------------------------------------------------------------------
-    /** \brief Largest sum of the absolute values in a column. */
-    template<typename T>
-    float_type Norm1(const DenseMatrix<T> &m)
+    return norm;
+}
+
+//-----------------------------------------------------------------------
+/** \brief Solve R*X = B for an upper triangular matrix. The solution replaces the first rows of B. */
+template <typename T> void SolveUpper(const DenseMatrix<T> &R, int n, DenseMatrix<T> &B)
+{
+    for (int c = 0; c < B.GetCols(); ++c)
     {
-        float_type norm = 0;
-        for (int c = 0; c < m.GetCols(); ++c)
+        for (int k = n - 1; k >= 0; --k)
         {
-            float_type sum = 0;
-            for (int r = 0; r < m.GetRows(); ++r)
-                sum += std::abs(m.At(r, c));
-
-            norm = std::max(norm, sum);
+            B.At(k, c) /= R.At(k, k);
+            for (int r = 0; r < k; ++r)
+                B.At(r, c) -= R.At(r, k) * B.At(k, c);
         }
-
-        return norm;
-    }
-
-    //-----------------------------------------------------------------------
-    /** \brief Solve R*X = B for an upper triangular matrix. The solution replaces the first rows of B. */
-    template<typename T>
-    void SolveUpper(const DenseMatrix<T> &R, int n, DenseMatrix<T> &B)
-    {
-        for (int c = 0; c < B.GetCols(); ++c)
-        {
-            for (int k = n - 1; k >= 0; --k)
-            {
-                B.At(k, c) /= R.At(k, k);
-                for (int r = 0; r < k; ++r)
-                    B.At(r, c) -= R.At(r, k) * B.At(k, c);
-            }
-        }
-    }
-
-    //-----------------------------------------------------------------------
-    /** \brief LU decomposition of a square matrix with partial pivoting. */
-    template<typename T>
-    struct LU
-    {
-        DenseMatrix<T> m;
-        std::vector<int> pivot;
-        bool singular = false; ///< true if one of the pivot elements is zero
-        T det = T(1);
-
-        explicit LU(const DenseMatrix<T> &A)
-            :m(A)
-            ,pivot(A.GetRows())
-        {
-            const int n = m.GetRows();
-            for (int k = 0; k < n; ++k)
-            {
-                int p = k;
-                for (int r = k + 1; r < n; ++r)
-                {
-                    if (std::abs(m.At(r, k)) > std::abs(m.At(p, k)))
-                        p = r;
-                }
-
-                pivot[k] = p;
-                SwapRows(m, k, p);
-                det *= (p == k) ? m.At(k, k) : -m.At(k, k);
-                if (m.At(k, k) == T(0))
-                {
-                    singular = true;
-                    continue;
-                }
-
-                for (int r = k + 1; r < n; ++r)
-                    m.At(r, k) /= m.At(k, k);
-
-                for (int c = k + 1; c < n; ++c)
-                {
-                    for (int r = k + 1; r < n; ++r)
-                        m.At(r, c) -= m.At(r, k) * m.At(k, c);
-                }
-            }
-        }
-
-        void Solve(DenseMatrix<T> &B) const
-        {
-            const int n = m.GetRows();
-            for (int k = 0; k < n; ++k)
-                SwapRows(B, k, pivot[k]);
-
-            for (int c = 0; c < B.GetCols(); ++c)
-            {
-                for (int k = 0; k < n; ++k)
-                {
-                    for (int r = k + 1; r < n; ++r)
-                        B.At(r, c) -= m.At(r, k) * B.At(k, c);
-                }
-            }
-
-            SolveUpper(m, n, B);
-        }
-    };
-
-    //-----------------------------------------------------------------------
-    template<typename T>
-    void SolveSquare(const DenseMatrix<T> &A, const DenseMatrix<T> &B, DenseMatrix<T> &X)
-    {
-        const LU<T> lu(A);
-        if (lu.singular)
-            throw SingularMatrixError();
-
-        // The reciprocal condition number tells if there is a meaningful solution
-        DenseMatrix<T> inv(A.GetRows(), A.GetRows());
-        for (int i = 0; i < A.GetRows(); ++i)
-            inv.At(i, i) = T(1);
-
-        lu.Solve(inv);
-        if (1 / Norm1(inv) / Norm1(A) < c_eps)
-            throw SingularMatrixError();
-
-        X = B;
-        lu.Solve(X);
-    }
-
-    //-----------------------------------------------------------------------
-    /** \brief Least squares solution using Householder reflections with column pivoting. */
-    template<typename T>
-    void SolveLeastSquares(DenseMatrix<T> A, DenseMatrix<T> B, DenseMatrix<T> &X)
-    {
-        const int rows = A.GetRows(), cols = A.GetCols(), num = std::min(rows, cols);
-        std::vector<int> perm(cols);
-        for (int c = 0; c < cols; ++c)
-            perm[c] = c;
-
-        std::vector<T> v(rows);
-        float_type maxNorm = 0;
-        for (int k = 0; k < num; ++k)
-        {
-            // Continue with the column having the largest remaining norm
-            int p = k;
-            float_type norm = -1;
-            for (int c = k; c < cols; ++c)
-            {
-                float_type sum = 0;
-                for (int r = k; r < rows; ++r)
-                    sum += std::norm(A.At(r, c));
-
-                if (sum > norm)
-                {
-                    norm = sum;
-                    p = c;
-                }
-            }
-
-            norm = std::sqrt(norm);
-            maxNorm = std::max(maxNorm, norm);
-            if (norm <= c_eps * std::max(rows, cols) * maxNorm)
-                throw SingularMatrixError();
-
-            std::swap(perm[k], perm[p]);
-            for (int r = 0; p != k && r < rows; ++r)
-                std::swap(A.At(r, k), A.At(r, p));
-
-            // Reflect column k onto the k-th axis
-            const T diag = A.At(k, k);
-            const float_type absDiag = std::abs(diag);
-            const T alpha = (absDiag == 0) ? T(-norm) : -diag / absDiag * norm;
-            for (int r = k; r < rows; ++r)
-                v[r] = A.At(r, k);
-
-            v[k] -= alpha;
-            const float_type scale = norm * (norm + absDiag);
-
-            auto reflect = [&](DenseMatrix<T> &m, int firstCol)
-            {
-                for (int c = firstCol; c < m.GetCols(); ++c)
-                {
-                    T sum = T(0);
-                    for (int r = k; r < rows; ++r)
-                        sum += Conj(v[r]) * m.At(r, c);
-
-                    sum /= scale;
-                    for (int r = k; r < rows; ++r)
-                        m.At(r, c) -= sum * v[r];
-                }
-            };
-
-            reflect(A, k + 1);
-            reflect(B, 0);
-            A.At(k, k) = alpha;
-        }
-
-        SolveUpper(A, num, B);
-
-        // Unknowns that are not needed for the solution remain 0
-        for (int c = 0; c < B.GetCols(); ++c)
-        {
-            for (int k = 0; k < num; ++k)
-                X.At(perm[k], c) = B.At(k, c);
-        }
-    }
-
-    //-----------------------------------------------------------------------
-    template<typename T>
-    void SolveAny(const DenseMatrix<T> &A, const DenseMatrix<T> &B, DenseMatrix<T> &X)
-    {
-        if (A.GetRows() == A.GetCols())
-            SolveSquare(A, B, X);
-        else
-            SolveLeastSquares(A, B, X);
-    }
-
-    //-----------------------------------------------------------------------
-    /** \brief Returns a matrix consisting of either real or complex numbers. */
-    matrix_type GetNumbers(const IValue &val)
-    {
-        const matrix_type m = val.IsMatrix() ? val.GetArray().Pack() : matrix_type(1, 1, Value(val));
-        if (m.GetType() == 'f' || m.GetType() == 'c')
-            return m;
-
-        for (int i = 0; ; ++i)
-        {
-            const Value elem = m.At(i % m.GetRows(), i / m.GetRows());
-            if (!elem.IsScalar())
-                throw ParserError(ErrorContext(ecTYPE_CONFLICT, -1, elem.ToString(), elem.GetType(), 'c', 1));
-        }
-    }
-
-    //-----------------------------------------------------------------------
-    template<typename T>
-    DenseMatrix<T> ToDense(const matrix_type &m)
-    {
-        DenseMatrix<T> out(m.GetRows(), m.GetCols());
-        const std::size_t num = static_cast<std::size_t>(m.GetRows()) * m.GetCols();
-        if (const float_type *pReal = m.GetData<float_type>())
-            std::copy(pReal, pReal + num, out.Data());
-        else if constexpr (std::is_same_v<T, cmplx_type>)
-            std::copy(m.GetData<cmplx_type>(), m.GetData<cmplx_type>() + num, out.Data());
-
-        return out;
-    }
-
-    //-----------------------------------------------------------------------
-    template<typename T>
-    matrix_type Solve(const ILinAlg &linalg, const DenseMatrix<T> &A, const DenseMatrix<T> &B)
-    {
-        DenseMatrix<T> X(A.GetCols(), B.GetCols());
-        try
-        {
-            linalg.Solve(A, B, X);
-        }
-        catch (SingularMatrixError &)
-        {
-            throw ParserError(ErrorContext(ecSINGULAR_MATRIX));
-        }
-
-        std::vector<T> data(X.Data(), X.Data() + static_cast<std::size_t>(X.GetRows()) * X.GetCols());
-        for (T &v : data)
-            v += T(0); // turns -0 into 0
-
-        return matrix_type(X.GetRows(), X.GetCols(), std::move(data));
-    }
-
-    //-----------------------------------------------------------------------
-    template<typename T>
-    matrix_type Inverse(const ILinAlg &linalg, const matrix_type &A)
-    {
-        DenseMatrix<T> identity(A.GetRows(), A.GetRows());
-        for (int i = 0; i < A.GetRows(); ++i)
-            identity.At(i, i) = T(1);
-
-        return Solve(linalg, ToDense<T>(A), identity);
-    }
-
-    //-----------------------------------------------------------------------
-    void CheckSquare(const IValue &A)
-    {
-        if (A.GetRows() != A.GetCols())
-            throw MatrixError("Square matrix expected");
     }
 }
+
+//-----------------------------------------------------------------------
+/** \brief LU decomposition of a square matrix with partial pivoting. */
+template <typename T> struct LU
+{
+    DenseMatrix<T> m;
+    std::vector<int> pivot;
+    bool singular = false; ///< true if one of the pivot elements is zero
+    T det = T(1);
+
+    explicit LU(const DenseMatrix<T> &A)
+        : m(A)
+        , pivot(A.GetRows())
+    {
+        const int n = m.GetRows();
+        for (int k = 0; k < n; ++k)
+        {
+            int p = k;
+            for (int r = k + 1; r < n; ++r)
+            {
+                if (std::abs(m.At(r, k)) > std::abs(m.At(p, k)))
+                    p = r;
+            }
+
+            pivot[k] = p;
+            SwapRows(m, k, p);
+            det *= (p == k) ? m.At(k, k) : -m.At(k, k);
+            if (m.At(k, k) == T(0))
+            {
+                singular = true;
+                continue;
+            }
+
+            for (int r = k + 1; r < n; ++r)
+                m.At(r, k) /= m.At(k, k);
+
+            for (int c = k + 1; c < n; ++c)
+            {
+                for (int r = k + 1; r < n; ++r)
+                    m.At(r, c) -= m.At(r, k) * m.At(k, c);
+            }
+        }
+    }
+
+    void Solve(DenseMatrix<T> &B) const
+    {
+        const int n = m.GetRows();
+        for (int k = 0; k < n; ++k)
+            SwapRows(B, k, pivot[k]);
+
+        for (int c = 0; c < B.GetCols(); ++c)
+        {
+            for (int k = 0; k < n; ++k)
+            {
+                for (int r = k + 1; r < n; ++r)
+                    B.At(r, c) -= m.At(r, k) * B.At(k, c);
+            }
+        }
+
+        SolveUpper(m, n, B);
+    }
+};
+
+//-----------------------------------------------------------------------
+template <typename T> void SolveSquare(const DenseMatrix<T> &A, const DenseMatrix<T> &B, DenseMatrix<T> &X)
+{
+    const LU<T> lu(A);
+    if (lu.singular)
+        throw SingularMatrixError();
+
+    // The reciprocal condition number tells if there is a meaningful solution
+    DenseMatrix<T> inv(A.GetRows(), A.GetRows());
+    for (int i = 0; i < A.GetRows(); ++i)
+        inv.At(i, i) = T(1);
+
+    lu.Solve(inv);
+    if (1 / Norm1(inv) / Norm1(A) < c_eps)
+        throw SingularMatrixError();
+
+    X = B;
+    lu.Solve(X);
+}
+
+//-----------------------------------------------------------------------
+/** \brief Least squares solution using Householder reflections with column pivoting. */
+template <typename T> void SolveLeastSquares(DenseMatrix<T> A, DenseMatrix<T> B, DenseMatrix<T> &X)
+{
+    const int rows = A.GetRows(), cols = A.GetCols(), num = std::min(rows, cols);
+    std::vector<int> perm(cols);
+    for (int c = 0; c < cols; ++c)
+        perm[c] = c;
+
+    std::vector<T> v(rows);
+    float_type maxNorm = 0;
+    for (int k = 0; k < num; ++k)
+    {
+        // Continue with the column having the largest remaining norm
+        int p = k;
+        float_type norm = -1;
+        for (int c = k; c < cols; ++c)
+        {
+            float_type sum = 0;
+            for (int r = k; r < rows; ++r)
+                sum += std::norm(A.At(r, c));
+
+            if (sum > norm)
+            {
+                norm = sum;
+                p = c;
+            }
+        }
+
+        norm = std::sqrt(norm);
+        maxNorm = std::max(maxNorm, norm);
+        if (norm <= c_eps * std::max(rows, cols) * maxNorm)
+            throw SingularMatrixError();
+
+        std::swap(perm[k], perm[p]);
+        for (int r = 0; p != k && r < rows; ++r)
+            std::swap(A.At(r, k), A.At(r, p));
+
+        // Reflect column k onto the k-th axis
+        const T diag = A.At(k, k);
+        const float_type absDiag = std::abs(diag);
+        const T alpha = (absDiag == 0) ? T(-norm) : -diag / absDiag * norm;
+        for (int r = k; r < rows; ++r)
+            v[r] = A.At(r, k);
+
+        v[k] -= alpha;
+        const float_type scale = norm * (norm + absDiag);
+
+        auto reflect = [&](DenseMatrix<T> &m, int firstCol) {
+            for (int c = firstCol; c < m.GetCols(); ++c)
+            {
+                T sum = T(0);
+                for (int r = k; r < rows; ++r)
+                    sum += Conj(v[r]) * m.At(r, c);
+
+                sum /= scale;
+                for (int r = k; r < rows; ++r)
+                    m.At(r, c) -= sum * v[r];
+            }
+        };
+
+        reflect(A, k + 1);
+        reflect(B, 0);
+        A.At(k, k) = alpha;
+    }
+
+    SolveUpper(A, num, B);
+
+    // Unknowns that are not needed for the solution remain 0
+    for (int c = 0; c < B.GetCols(); ++c)
+    {
+        for (int k = 0; k < num; ++k)
+            X.At(perm[k], c) = B.At(k, c);
+    }
+}
+
+//-----------------------------------------------------------------------
+template <typename T> void SolveAny(const DenseMatrix<T> &A, const DenseMatrix<T> &B, DenseMatrix<T> &X)
+{
+    if (A.GetRows() == A.GetCols())
+        SolveSquare(A, B, X);
+    else
+        SolveLeastSquares(A, B, X);
+}
+
+//-----------------------------------------------------------------------
+/** \brief Returns a matrix consisting of either real or complex numbers. */
+matrix_type GetNumbers(const IValue &val)
+{
+    const matrix_type m = val.IsMatrix() ? val.GetArray().Pack() : matrix_type(1, 1, Value(val));
+    if (m.GetType() == 'f' || m.GetType() == 'c')
+        return m;
+
+    for (int i = 0;; ++i)
+    {
+        const Value elem = m.At(i % m.GetRows(), i / m.GetRows());
+        if (!elem.IsScalar())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT, -1, elem.ToString(), elem.GetType(), 'c', 1));
+    }
+}
+
+//-----------------------------------------------------------------------
+template <typename T> DenseMatrix<T> ToDense(const matrix_type &m)
+{
+    DenseMatrix<T> out(m.GetRows(), m.GetCols());
+    const std::size_t num = static_cast<std::size_t>(m.GetRows()) * m.GetCols();
+    if (const float_type *pReal = m.GetData<float_type>())
+        std::copy(pReal, pReal + num, out.Data());
+    else if constexpr (std::is_same_v<T, cmplx_type>)
+        std::copy(m.GetData<cmplx_type>(), m.GetData<cmplx_type>() + num, out.Data());
+
+    return out;
+}
+
+//-----------------------------------------------------------------------
+template <typename T> matrix_type Solve(const ILinAlg &linalg, const DenseMatrix<T> &A, const DenseMatrix<T> &B)
+{
+    DenseMatrix<T> X(A.GetCols(), B.GetCols());
+    try
+    {
+        linalg.Solve(A, B, X);
+    }
+    catch (SingularMatrixError &)
+    {
+        throw ParserError(ErrorContext(ecSINGULAR_MATRIX));
+    }
+
+    std::vector<T> data(X.Data(), X.Data() + static_cast<std::size_t>(X.GetRows()) * X.GetCols());
+    for (T &v : data)
+        v += T(0); // turns -0 into 0
+
+    return matrix_type(X.GetRows(), X.GetCols(), std::move(data));
+}
+
+//-----------------------------------------------------------------------
+template <typename T> matrix_type Inverse(const ILinAlg &linalg, const matrix_type &A)
+{
+    DenseMatrix<T> identity(A.GetRows(), A.GetRows());
+    for (int i = 0; i < A.GetRows(); ++i)
+        identity.At(i, i) = T(1);
+
+    return Solve(linalg, ToDense<T>(A), identity);
+}
+
+//-----------------------------------------------------------------------
+void CheckSquare(const IValue &A)
+{
+    if (A.GetRows() != A.GetCols())
+        throw MatrixError("Square matrix expected");
+}
+} // namespace
 
 //-----------------------------------------------------------------------
 //
@@ -361,16 +350,10 @@ void LinAlg::Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_typ
 }
 
 //-----------------------------------------------------------------------
-float_type LinAlg::Det(const DenseMatrix<float_type> &A) const
-{
-    return LU<float_type>(A).det;
-}
+float_type LinAlg::Det(const DenseMatrix<float_type> &A) const { return LU<float_type>(A).det; }
 
 //-----------------------------------------------------------------------
-cmplx_type LinAlg::Det(const DenseMatrix<cmplx_type> &A) const
-{
-    return LU<cmplx_type>(A).det;
-}
+cmplx_type LinAlg::Det(const DenseMatrix<cmplx_type> &A) const { return LU<cmplx_type>(A).det; }
 
 //-----------------------------------------------------------------------
 //
@@ -410,4 +393,4 @@ Value LinDet(const ILinAlg &linalg, const IValue &A)
     return Value(linalg.Det(ToDense<float_type>(a)));
 }
 
-MUP_NAMESPACE_END
+} // namespace mup

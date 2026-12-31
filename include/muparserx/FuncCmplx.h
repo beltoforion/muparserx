@@ -1,15 +1,15 @@
 /** \file
-	\brief Definition of functions for complex valued operations.
+    \brief Definition of functions for complex valued operations.
 
 <pre>
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
-									   Copyright (C) 2026 Ingo Berg
-									   All rights reserved.
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026 Ingo Berg
+                                       All rights reserved.
 
   muParserX - A C++ math parser library with array and string support
   Copyright (C) 2026, Ingo Berg
@@ -19,10 +19,10 @@
   modification, are permitted provided that the following conditions are met:
 
    * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
+     this list of conditions and the following disclaimer.
    * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
 
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
@@ -40,219 +40,215 @@
 
 #include "ICallback.h"
 
-
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //-----------------------------------------------------------------------
 /** \brief Parser callback object for returning the real part of a complex number.
-	\ingroup functions
+    \ingroup functions
 */
 class FunCmplxReal : public ICallback
 {
 public:
-	FunCmplxReal();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxReal();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 /** \brief Parser callback object for returning the imaginary part of a complex number.
-	\ingroup functions
+    \ingroup functions
 */
 class FunCmplxImag : public ICallback
 {
 public:
-	FunCmplxImag();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxImag();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 /** \brief Parser callback object for returning the complex conjugate of
-		   the complex number.
-	\ingroup functions
+           the complex number.
+    \ingroup functions
 */
 class FunCmplxConj : public ICallback
 {
 public:
-	FunCmplxConj();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxConj();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
-
 
 //-----------------------------------------------------------------------
 /** \brief Parser callback object for returning the phase angle
-		   (or angular component) of a complex number, expressed in radians.
-	\ingroup functions
+           (or angular component) of a complex number, expressed in radians.
+    \ingroup functions
 */
 class FunCmplxArg : public ICallback
 {
 public:
-	FunCmplxArg();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxArg();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 /** \brief Parser callback object for returning the norm value of the
-		   complex number phase angle.
-	\ingroup functions
+           complex number phase angle.
+    \ingroup functions
 */
 class FunCmplxNorm : public ICallback
 {
 public:
-	FunCmplxNorm();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxNorm();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxCos : public ICallback
 {
 public:
-	FunCmplxCos();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxCos();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxSin : public ICallback
 {
 public:
-	FunCmplxSin();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxSin();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxCosH : public ICallback
 {
 public:
-	FunCmplxCosH();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxCosH();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxSinH : public ICallback
 {
 public:
-	FunCmplxSinH();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxSinH();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxTan : public ICallback
 {
 public:
-	FunCmplxTan();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxTan();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxTanH : public ICallback
 {
 public:
-	FunCmplxTanH();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxTanH();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxSqrt : public ICallback
 {
 public:
-	FunCmplxSqrt();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxSqrt();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
-
 
 //-----------------------------------------------------------------------
 class FunCmplxExp : public ICallback
 {
 public:
-	FunCmplxExp();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxExp();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxLn : public ICallback
 {
 public:
-	FunCmplxLn();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxLn();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxLog : public ICallback
 {
 public:
-	FunCmplxLog();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxLog();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxLog10 : public ICallback
 {
 public:
-	FunCmplxLog10();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxLog10();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxLog2 : public ICallback
 {
 public:
-	FunCmplxLog2();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxLog2();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxAbs : public ICallback
 {
 public:
-
-	FunCmplxAbs();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxAbs();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
 class FunCmplxPow : public ICallback
 {
 public:
-
-	FunCmplxPow();
-	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-	virtual const char* GetDesc() const override;
-	virtual IToken* Clone() const override;
+    FunCmplxPow();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
 };
 
-}  // namespace mu
+} // namespace mup

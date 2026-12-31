@@ -38,38 +38,38 @@
 #include "IToken.h"
 #include "IPrecedence.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
+//---------------------------------------------------------------------------
+/** \brief A class for encapsulation if-then-else tokens. */
+class IOprtBinShortcut : public IToken, public IPrecedence
+{
+public:
+    IOprtBinShortcut(ECmdCode eCmd, const char *a_szIdent, int nPrec, EOprtAsct m_eAsc);
 
-  //---------------------------------------------------------------------------
-  /** \brief A class for encapsulation if-then-else tokens. */
-  class IOprtBinShortcut : public IToken, public IPrecedence
-  {
-  public:
-      IOprtBinShortcut(ECmdCode eCmd, const char *a_szIdent, int nPrec, EOprtAsct m_eAsc);
+    void SetOffset(int nOffset);
+    int GetOffset() const;
 
-      void SetOffset(int nOffset);
-      int GetOffset() const;
+    //---------------------------------------------
+    // IToken interface
+    //---------------------------------------------
 
-      //---------------------------------------------
-      // IToken interface
-      //---------------------------------------------
+    virtual IToken *Clone() const override;
+    virtual std::string AsciiDump() const override;
+    virtual IPrecedence *AsIPrecedence() override;
 
-      virtual IToken* Clone() const override;
-      virtual std::string AsciiDump() const override;
-      virtual IPrecedence* AsIPrecedence() override;
+    //---------------------------------------------
+    // IPrecedence interface
+    //---------------------------------------------
 
-      //---------------------------------------------
-      // IPrecedence interface
-      //---------------------------------------------
+    virtual int GetPri() const override;
+    virtual EOprtAsct GetAssociativity() const override;
 
-      virtual int GetPri() const override;
-      virtual EOprtAsct GetAssociativity() const override;
+private:
+    int m_nPrec;
+    EOprtAsct m_eAsc;
+    int m_nOffset;
+};
 
-  private:
-      int m_nPrec;
-      EOprtAsct m_eAsc;
-      int m_nOffset;
-  };
-
-MUP_NAMESPACE_END
+} // namespace mup

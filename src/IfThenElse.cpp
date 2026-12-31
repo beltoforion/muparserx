@@ -1,8 +1,8 @@
 /*
                __________                                 ____  ___
     _____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     / 
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \ 
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
         \/                     \/           \/     \/           \_/
                                        Copyright (C) 2026 Ingo Berg
@@ -12,63 +12,55 @@
   Copyright (C) 2026, Ingo Berg
   All rights reserved.
 
-  Redistribution and use in source and binary forms, with or without 
+  Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
-   * Redistributions of source code must retain the above copyright notice, 
+   * Redistributions of source code must retain the above copyright notice,
      this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice, 
-     this list of conditions and the following disclaimer in the documentation 
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
      and/or other materials provided with the distribution.
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT 
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR 
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include "muparserx/IfThenElse.h"
 
-MUP_NAMESPACE_START
+namespace mup
+{
 
-  //---------------------------------------------------------------------------
-  //
-  // If part of if-then-else clauses
-  //
-  //---------------------------------------------------------------------------
+//---------------------------------------------------------------------------
+//
+// If part of if-then-else clauses
+//
+//---------------------------------------------------------------------------
 
-  TokenIfThenElse::TokenIfThenElse(ECmdCode eCode)
-    :IToken(eCode, g_sCmdCode[(int)eCode])
-    ,IPrecedence()
-    ,m_nOffset()
-  {}
+TokenIfThenElse::TokenIfThenElse(ECmdCode eCode)
+    : IToken(eCode, g_sCmdCode[(int)eCode])
+    , IPrecedence()
+    , m_nOffset()
+{}
 
-  //---------------------------------------------------------------------------
-  IToken* TokenIfThenElse::Clone() const
-  {
-    return new TokenIfThenElse(*this);
-  }
+//---------------------------------------------------------------------------
+IToken *TokenIfThenElse::Clone() const { return new TokenIfThenElse(*this); }
 
-  //---------------------------------------------------------------------------
-  void TokenIfThenElse::SetOffset(int nOffset)
-  {
-    m_nOffset = nOffset;
-  }
+//---------------------------------------------------------------------------
+void TokenIfThenElse::SetOffset(int nOffset) { m_nOffset = nOffset; }
 
-  //---------------------------------------------------------------------------
-  int TokenIfThenElse::GetOffset() const
-  {
-    return m_nOffset;
-  }
+//---------------------------------------------------------------------------
+int TokenIfThenElse::GetOffset() const { return m_nOffset; }
 
-  //---------------------------------------------------------------------------
-  std::string TokenIfThenElse::AsciiDump() const
-  {
+//---------------------------------------------------------------------------
+std::string TokenIfThenElse::AsciiDump() const
+{
     std::stringstream ss;
 
     ss << GetIdent();
@@ -77,24 +69,15 @@ MUP_NAMESPACE_START
     ss << "; offset=" << m_nOffset;
     ss << "]";
     return ss.str();
-  }
-  
-  //---------------------------------------------------------------------------
-  int TokenIfThenElse::GetPri() const
-  {
-    return (int)prIF_THEN_ELSE;
-  }
+}
 
-  //---------------------------------------------------------------------------
-  EOprtAsct TokenIfThenElse::GetAssociativity() const
-  {
-    return oaNONE;
-  }
+//---------------------------------------------------------------------------
+int TokenIfThenElse::GetPri() const { return (int)prIF_THEN_ELSE; }
 
-  //---------------------------------------------------------------------------
-  IPrecedence* TokenIfThenElse::AsIPrecedence()
-  {
-    return this;
-  }
+//---------------------------------------------------------------------------
+EOprtAsct TokenIfThenElse::GetAssociativity() const { return oaNONE; }
 
-MUP_NAMESPACE_END
+//---------------------------------------------------------------------------
+IPrecedence *TokenIfThenElse::AsIPrecedence() { return this; }
+
+} // namespace mup

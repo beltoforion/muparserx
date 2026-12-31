@@ -6,31 +6,31 @@
 <pre>
                __________                                 ____  ___
     _____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     / 
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \ 
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
         \/                     \/           \/     \/           \_/
                                        Copyright (C) 2026, Ingo Berg
                                        All rights reserved.
 
-  Redistribution and use in source and binary forms, with or without 
+  Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
-   * Redistributions of source code must retain the above copyright notice, 
+   * Redistributions of source code must retain the above copyright notice,
      this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice, 
-     this list of conditions and the following disclaimer in the documentation 
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
      and/or other materials provided with the distribution.
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT 
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR 
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 </pre>
 */
@@ -55,37 +55,36 @@
 #include "RPN.h"
 #include "ValueCache.h"
 
-MUP_NAMESPACE_START
-  
-  /** \brief Implementation of the parser engine.
+namespace mup
+{
+
+/** \brief Implementation of the parser engine.
       \author Ingo Berg
 
     This is the muParser core. It provides the parsing logic and manages
-    the callback functions, operators, variables and constants. Do not 
+    the callback functions, operators, variables and constants. Do not
     instantiate this class directly. Create an instance of mup::ParserX instead.
   */
-  class ParserXBase
-  {
-  friend class TokenReader;
+class ParserXBase
+{
+    friend class TokenReader;
 
-  private:
-
-    typedef const IValue& (ParserXBase::*parse_function_type)() const;  
-    static const char *c_DefaultOprt[]; 
+private:
+    typedef const IValue &(ParserXBase::*parse_function_type)() const;
+    static const char *c_DefaultOprt[];
     static bool s_bDumpStack;
     static bool s_bDumpRPN;
 
-  public:
-
+public:
     static std::string GetVersion();
     static void EnableDebugDump(bool bDumpCmd, bool bDumpRPN);
 
-    ParserXBase(); 
-    ParserXBase( const ParserXBase &a_Parser );
-    ParserXBase& operator=(const ParserXBase &a_Parser);
+    ParserXBase();
+    ParserXBase(const ParserXBase &a_Parser);
+    ParserXBase &operator=(const ParserXBase &a_Parser);
     virtual ~ParserXBase();
-    
-    const IValue& Eval() const;
+
+    const IValue &Eval() const;
 
     void SetExpr(const std::string &a_sExpr);
     void AddValueReader(IValueReader *a_pReader);
@@ -93,7 +92,7 @@ MUP_NAMESPACE_START
     void AddPackage(IPackage *p);
 
     void SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg);
-    const ILinAlg& GetLinAlg() const;
+    const ILinAlg &GetLinAlg() const;
 
     void SetIndexStyle(EIndexStyle style, int base);
     EIndexStyle GetIndexStyle() const;
@@ -114,7 +113,7 @@ MUP_NAMESPACE_START
     bool IsPostfixOprtDefined(const std::string &ident) const;
     bool IsInfixOprtDefined(const std::string &ident) const;
 
-    void RemoveVar(const std::string &ident) ;
+    void RemoveVar(const std::string &ident);
     void RemoveConst(const std::string &ident);
     void RemoveFun(const std::string &ident);
     void RemoveOprt(const std::string &ident);
@@ -130,52 +129,48 @@ MUP_NAMESPACE_START
     void ClearOprt();
     void DumpRPN() const;
 
-    const var_maptype& GetExprVar() const;
-    const var_maptype& GetVar() const;
-    const val_maptype& GetConst() const;
-    const fun_maptype& GetFunDef() const;
-    const std::string& GetExpr() const;
+    const var_maptype &GetExprVar() const;
+    const var_maptype &GetVar() const;
+    const val_maptype &GetConst() const;
+    const fun_maptype &GetFunDef() const;
+    const std::string &GetExpr() const;
 
-    const char ** GetOprtDef() const;
+    const char **GetOprtDef() const;
     void DefineNameChars(const char *a_szCharset);
     void DefineOprtChars(const char *a_szCharset);
     void DefineInfixOprtChars(const char *a_szCharset);
-    
+
     void EnableAutoCreateVar(bool bStat);
     void EnableOptimizer(bool bStat);
     bool IsAutoCreateVarEnabled() const;
 
-    const char* ValidNameChars() const;
-    const char* ValidOprtChars() const;
-    const char* ValidInfixOprtChars() const;
+    const char *ValidNameChars() const;
+    const char *ValidOprtChars() const;
+    const char *ValidInfixOprtChars() const;
 
-    void  Error(EErrorCodes a_iErrc, 
-                int a_iPos = -1,
-                const IToken *a_pTok = 0) const;
+    void Error(EErrorCodes a_iErrc, int a_iPos = -1, const IToken *a_pTok = 0) const;
 
     // Allow clients to check syntacticaly correctnes of name against character set.
-    void  CheckName(const std::string &a_sName, const std::string &a_CharSet) const;
+    void CheckName(const std::string &a_sName, const std::string &a_CharSet) const;
 
-  protected:
+protected:
+    fun_maptype m_FunDef;                        ///< Function definitions
+    oprt_pfx_maptype m_PostOprtDef;              ///< Postfix operator callbacks
+    oprt_ifx_maptype m_InfixOprtDef;             ///< Infix operator callbacks.
+    oprt_bin_maptype m_OprtDef;                  ///< Binary operator callbacks
+    oprt_bin_shortcut_maptype m_OprtShortcutDef; ///< short circuit operator definitions
+    val_maptype m_valDef;                        ///< Definition of parser constants
+    var_maptype m_varDef;                        ///< user defind variables.
 
-    fun_maptype  m_FunDef;           ///< Function definitions
-    oprt_pfx_maptype m_PostOprtDef;  ///< Postfix operator callbacks
-    oprt_ifx_maptype m_InfixOprtDef; ///< Infix operator callbacks.
-    oprt_bin_maptype m_OprtDef;      ///< Binary operator callbacks
-    oprt_bin_shortcut_maptype   m_OprtShortcutDef;        ///< short circuit operator definitions
-    val_maptype  m_valDef;           ///< Definition of parser constants
-    var_maptype  m_varDef;           ///< user defind variables.
-
-  private:
-
-    void  ReInit() const;
-    void  ClearExpr();
-    void  CreateRPN() const;
-    void  StackDump(const Stack<ptr_tok_type> &a_stOprt) const;
+private:
+    void ReInit() const;
+    void ClearExpr();
+    void CreateRPN() const;
+    void StackDump(const Stack<ptr_tok_type> &a_stOprt) const;
 
     // Used by by DefineVar and DefineConst methods
     // for better checking of var/const/oprt/fun existence.
-    void CheckForEntityExistence(const std::string & ident, EErrorCodes error_code);
+    void CheckForEntityExistence(const std::string &ident, EErrorCodes error_code);
 
     void Assign(const ParserXBase &a_Parser);
     void InitTokenReader();
@@ -184,11 +179,11 @@ MUP_NAMESPACE_START
     void ApplyOprtShortcut(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyIfElse(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyRemainingOprt(Stack<ptr_tok_type> &a_stOpt) const;
-    const IValue& ParseFromString() const; 
-    const IValue& ParseFromRPN() const; 
+    const IValue &ParseFromString() const;
+    const IValue &ParseFromRPN() const;
 
-    /** \brief Pointer to the parser function. 
-    
+    /** \brief Pointer to the parser function.
+
 
       Eval() calls the function whose address is stored there.
     */
@@ -197,42 +192,41 @@ MUP_NAMESPACE_START
     /** \brief Managed pointer to the token reader object. */
     std::unique_ptr<TokenReader> m_pTokenReader;
 
-    val_vec_type m_valDynVarShadow;  ///< Value objects referenced by variables created at parser runtime
-    std::string m_sNameChars;        ///< Charset for names
-    std::string m_sOprtChars;        ///< Charset for postfix/ binary operator tokens
-    std::string m_sInfixOprtChars;   ///< Charset for infix operator tokens
+    val_vec_type m_valDynVarShadow; ///< Value objects referenced by variables created at parser runtime
+    std::string m_sNameChars;       ///< Charset for names
+    std::string m_sOprtChars;       ///< Charset for postfix/ binary operator tokens
+    std::string m_sInfixOprtChars;  ///< Charset for infix operator tokens
     mutable int m_nPos;
 
-    /** \brief Index of the final result in the stack array. 
-    
+    /** \brief Index of the final result in the stack array.
+
       The parser supports expressions using with commas for seperating
       multiple expression. Each comma will increase this number.
       (i.e. "a=10,b=15,c=a*b")
 
     */
-    mutable int m_nFinalResultIdx;          
+    mutable int m_nFinalResultIdx;
 
     /** \brief A flag indicating querying of expression variables is underway.
-      
 
-      If this flag is set the parser is momentarily querying the expression 
-      variables. In these cases undefined variable errors must be ignored cause 
-      the whole point of querying the expression variables is for finding out 
+
+      If this flag is set the parser is momentarily querying the expression
+      variables. In these cases undefined variable errors must be ignored cause
+      the whole point of querying the expression variables is for finding out
       which variables mut be defined.
 
     */
-    mutable bool m_bIsQueryingExprVar;    
+    mutable bool m_bIsQueryingExprVar;
 
-    mutable bool m_bAutoCreateVar;      ///< If this flag is set unknown variables will be defined automatically
+    mutable bool m_bAutoCreateVar; ///< If this flag is set unknown variables will be defined automatically
 
     std::shared_ptr<const ILinAlg> m_pLinAlg; ///< Used by A\b, inv, det and A^-1. Shared by copies of the parser
-    EIndexStyle m_eIndexStyle;          ///< The brackets used by the index operator
-    int m_nIndexBase;                   ///< Index of the first element, either 0 or 1
+    EIndexStyle m_eIndexStyle;                ///< The brackets used by the index operator
+    int m_nIndexBase;                         ///< Index of the first element, either 0 or 1
 
-    mutable RPN m_rpn;                  ///< reverse polish notation
+    mutable RPN m_rpn; ///< reverse polish notation
     mutable val_vec_type m_vStackBuffer;
     mutable std::vector<int> m_vIndexedValues; ///< Stack positions of the values being indexed, required by "end"
-    mutable ValueCache m_cache;         ///< A cache for recycling value items instead of deleting them
-
-  };
-} // namespace mu
+    mutable ValueCache m_cache;                ///< A cache for recycling value items instead of deleting them
+};
+} // namespace mup

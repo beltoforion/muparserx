@@ -39,7 +39,7 @@
 /** \file
     \brief Adapter for the Eigen library (https://eigen.tuxfamily.org).
 
-  This file is not used by muparserx itself. Include it in your own code if you 
+  This file is not used by muparserx itself. Include it in your own code if you
   want to use Eigen:
 
   \code
@@ -54,60 +54,60 @@
 
 #include "ILinAlg.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
-
-  //------------------------------------------------------------------------------
-  /** \brief Linear algebra based on Eigen. */
-  class LinAlgEigen : public ILinAlg
-  {
-  public:
-    virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type> &B, DenseMatrix<float_type> &X) const override 
-    { 
-      SolveAny(A, B, X); 
+//------------------------------------------------------------------------------
+/** \brief Linear algebra based on Eigen. */
+class LinAlgEigen : public ILinAlg
+{
+public:
+    virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type> &B,
+                       DenseMatrix<float_type> &X) const override
+    {
+        SolveAny(A, B, X);
     }
 
-    virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B, DenseMatrix<cmplx_type> &X) const override 
-    { 
-      SolveAny(A, B, X); 
+    virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B,
+                       DenseMatrix<cmplx_type> &X) const override
+    {
+        SolveAny(A, B, X);
     }
 
     virtual float_type Det(const DenseMatrix<float_type> &A) const override { return ToEigen(A).determinant(); }
     virtual cmplx_type Det(const DenseMatrix<cmplx_type> &A) const override { return ToEigen(A).determinant(); }
 
-  private:
-    template<typename T>
-    using matrix = Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>;
+private:
+    template <typename T> using matrix = Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>;
 
-    template<typename T>
-    static Eigen::Map<const matrix<T>> ToEigen(const DenseMatrix<T> &m)
+    template <typename T> static Eigen::Map<const matrix<T>> ToEigen(const DenseMatrix<T> &m)
     {
-      return Eigen::Map<const matrix<T>>(m.Data(), m.GetRows(), m.GetCols());
+        return Eigen::Map<const matrix<T>>(m.Data(), m.GetRows(), m.GetCols());
     }
 
-    template<typename T>
-    static void SolveAny(const DenseMatrix<T> &A, const DenseMatrix<T> &B, DenseMatrix<T> &X)
+    template <typename T> static void SolveAny(const DenseMatrix<T> &A, const DenseMatrix<T> &B, DenseMatrix<T> &X)
     {
-      Eigen::Map<matrix<T>> x(X.Data(), X.GetRows(), X.GetCols());
+        Eigen::Map<matrix<T>> x(X.Data(), X.GetRows(), X.GetCols());
 
-      if (A.GetRows() == A.GetCols())
-      {
-        const Eigen::PartialPivLU<matrix<T>> lu(ToEigen(A));
-        if ((lu.matrixLU().diagonal().array() == T(0)).any() || lu.rcond() < std::numeric_limits<float_type>::epsilon())
-          throw SingularMatrixError();
+        if (A.GetRows() == A.GetCols())
+        {
+            const Eigen::PartialPivLU<matrix<T>> lu(ToEigen(A));
+            if ((lu.matrixLU().diagonal().array() == T(0)).any() ||
+                lu.rcond() < std::numeric_limits<float_type>::epsilon())
+                throw SingularMatrixError();
 
-        x = lu.solve(ToEigen(B));
-      }
-      else
-      {
-        Eigen::ColPivHouseholderQR<matrix<T>> qr(ToEigen(A));
-        qr.setThreshold(std::numeric_limits<float_type>::epsilon() * std::max(A.GetRows(), A.GetCols()));
-        if (qr.rank() < std::min(A.GetRows(), A.GetCols()))
-          throw SingularMatrixError();
+            x = lu.solve(ToEigen(B));
+        }
+        else
+        {
+            Eigen::ColPivHouseholderQR<matrix<T>> qr(ToEigen(A));
+            qr.setThreshold(std::numeric_limits<float_type>::epsilon() * std::max(A.GetRows(), A.GetCols()));
+            if (qr.rank() < std::min(A.GetRows(), A.GetCols()))
+                throw SingularMatrixError();
 
-        x = qr.solve(ToEigen(B));
-      }
+            x = qr.solve(ToEigen(B));
+        }
     }
-  };
+};
 
-MUP_NAMESPACE_END
+} // namespace mup

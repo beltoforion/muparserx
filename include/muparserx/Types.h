@@ -7,9 +7,9 @@
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-	    \/                     \/           \/     \/           \_/
-				       Copyright (C) 2026, Ingo Berg
-				       All rights reserved.
+        \/                     \/           \/     \/           \_/
+                       Copyright (C) 2026, Ingo Berg
+                       All rights reserved.
 
   Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
@@ -47,12 +47,12 @@
 #include <stdexcept>
 
 //--- muParserX framework ---------------------------------------------------
-#include "SortPred.h"  // We need the string utils sorting predicates
+#include "SortPred.h" // We need the string utils sorting predicates
 #include "Defines.h"
 #include "MatrixError.h"
 
-
-MUP_NAMESPACE_START
+namespace mup
+{
 
 // Forward declarations
 class IValueReader;
@@ -71,17 +71,16 @@ class TokenReader;
 class IOprtBinShortcut;
 
 // smart pointer types
-template<typename T>
-class TokenPtr;
+template <typename T> class TokenPtr;
 
 /** \brief Type of a managed pointer storing parser tokens. */
-typedef TokenPtr<IToken>   ptr_tok_type;
+typedef TokenPtr<IToken> ptr_tok_type;
 
 /** \brief Type of a managed pointer storing callback tokens. */
 typedef TokenPtr<ICallback> ptr_cal_type;
 
 /** \brief Type of a managed pointer storing value tokens. */
-typedef TokenPtr<IValue>   ptr_val_type;
+typedef TokenPtr<IValue> ptr_val_type;
 
 /** \brief Type of a managed pointer storing binary operator tokens. */
 typedef TokenPtr<IOprtBin> ptr_binop_type;
@@ -122,7 +121,7 @@ typedef char char_type;
 typedef std::stringstream stringstream_type;
 
 /** \brief Type of a vector holding pointers to value reader objects. */
-typedef std::vector<IValueReader*> readervec_type;
+typedef std::vector<IValueReader *> readervec_type;
 
 /** \brief type for the parser variable storage. */
 typedef std::map<std::string, ptr_tok_type> var_maptype;
@@ -131,16 +130,16 @@ typedef std::map<std::string, ptr_tok_type> var_maptype;
 typedef std::map<std::string, ptr_tok_type> val_maptype;
 
 /** \brief Type of a container that binds Callback object pointer
-	     to operator identifiers. */
+         to operator identifiers. */
 typedef std::map<std::string, ptr_tok_type> fun_maptype;
 
 /** \brief Type of a container that short circuit operator object pointer*/
 typedef std::map<std::string, ptr_tok_type> oprt_bin_shortcut_maptype;
 
 /** \brief Type of a container that binds Callback object pointer
-	     to operator identifiers. 
+         to operator identifiers.
 */
-typedef std::map<std::string, ptr_tok_type, su::pred::SortByLength<std::string> > oprt_bin_maptype;
+typedef std::map<std::string, ptr_tok_type, su::pred::SortByLength<std::string>> oprt_bin_maptype;
 
 /** \brief Type of a map for storing postfix operators by their name. */
 typedef std::map<std::string, ptr_tok_type> oprt_pfx_maptype;
@@ -151,54 +150,53 @@ typedef std::map<std::string, ptr_tok_type> oprt_ifx_maptype;
 //------------------------------------------------------------------------------
 /** \brief Bytecode values.
       \attention The order of the operator entries must match the order in
-		 ParserXBase::c_DefaultOprt!
+         ParserXBase::c_DefaultOprt!
   */
 enum class ECmdCode
 {
     // The following are codes for built in binary operators
     // apart from built in operators the user has the opportunity to
     // add user defined operators.
-    cmBO                =  0,  ///< Operator item:  opening bracket
-    cmBC                =  1,  ///< Operator item:  closing bracket
-    cmIO                =  2,  ///< Operator item:  index operator opening
-    cmIC                =  3,  ///< Operator item:  index operator closing
-    cmSBO               =  4,  ///< Operator item:  square bracket (opening a matrix literal)
-    cmSBC               =  5,  ///< Operator item:  square bracket (closing a matrix literal)
-    cmARG_SEP           =  6,  ///< Operator item:  comma
-    cmIF                =  7,  ///< Ternary if then else operator
-    cmELSE              =  8,  ///< Ternary if then else operator
-    cmENDIF             =  9,  ///< Ternary if then else operator
-    cmJMP               = 10,  ///< Reserved for future use
-    cmVAL               = 11,  ///< value item
-    cmFUNC              = 12,  ///< Code for a function item
-    cmOPRT_BIN          = 13,  ///< Binary operator
-    cmOPRT_INFIX        = 14,  ///< Infix operator
-    cmOPRT_POSTFIX      = 15,  ///< Postfix operator
-    cmSHORTCUT_BEGIN    = 16,  ///< Short circuit operator && / ||
-    cmSHORTCUT_END      = 17,  ///< Short circuit operator && / ||
-    cmEOE               = 18,  ///< End of expression
+    cmBO = 0,              ///< Operator item:  opening bracket
+    cmBC = 1,              ///< Operator item:  closing bracket
+    cmIO = 2,              ///< Operator item:  index operator opening
+    cmIC = 3,              ///< Operator item:  index operator closing
+    cmSBO = 4,             ///< Operator item:  square bracket (opening a matrix literal)
+    cmSBC = 5,             ///< Operator item:  square bracket (closing a matrix literal)
+    cmARG_SEP = 6,         ///< Operator item:  comma
+    cmIF = 7,              ///< Ternary if then else operator
+    cmELSE = 8,            ///< Ternary if then else operator
+    cmENDIF = 9,           ///< Ternary if then else operator
+    cmJMP = 10,            ///< Reserved for future use
+    cmVAL = 11,            ///< value item
+    cmFUNC = 12,           ///< Code for a function item
+    cmOPRT_BIN = 13,       ///< Binary operator
+    cmOPRT_INFIX = 14,     ///< Infix operator
+    cmOPRT_POSTFIX = 15,   ///< Postfix operator
+    cmSHORTCUT_BEGIN = 16, ///< Short circuit operator && / ||
+    cmSHORTCUT_END = 17,   ///< Short circuit operator && / ||
+    cmEOE = 18,            ///< End of expression
 
     // The following codes are reserved in case i will ever turn this
     // into a scripting language
-    cmSCRIPT_NEWLINE    = 19,  ///< Newline
-    cmSCRIPT_COMMENT    = 20,
-    cmSCRIPT_WHILE      = 21,  ///< Reserved for future use
-    cmSCRIPT_GOTO       = 22,  ///< Reserved for future use
-    cmSCRIPT_LABEL      = 23,  ///< Reserved for future use
-    cmSCRIPT_FOR        = 24,  ///< Reserved for future use
-    cmSCRIPT_IF         = 25,  ///< Reserved for future use
-    cmSCRIPT_ELSE       = 26,  ///< Reserved for future use
-    cmSCRIPT_ELSEIF     = 27,  ///< Reserved for future use
-    cmSCRIPT_ENDIF      = 28,  ///< Reserved for future use
-    cmSCRIPT_FUNCTION   = 29,  ///< Reserved for future use
+    cmSCRIPT_NEWLINE = 19, ///< Newline
+    cmSCRIPT_COMMENT = 20,
+    cmSCRIPT_WHILE = 21,    ///< Reserved for future use
+    cmSCRIPT_GOTO = 22,     ///< Reserved for future use
+    cmSCRIPT_LABEL = 23,    ///< Reserved for future use
+    cmSCRIPT_FOR = 24,      ///< Reserved for future use
+    cmSCRIPT_IF = 25,       ///< Reserved for future use
+    cmSCRIPT_ELSE = 26,     ///< Reserved for future use
+    cmSCRIPT_ELSEIF = 27,   ///< Reserved for future use
+    cmSCRIPT_ENDIF = 28,    ///< Reserved for future use
+    cmSCRIPT_FUNCTION = 29, ///< Reserved for future use
 
     // misc codes
-    cmIDX_LAST          = 30,  ///< The last valid index, "end" in "v(end)"
-    cmUNKNOWN           = 31,  ///< uninitialized item
-    cmCOUNT                    ///< Dummy entry for counting the enum values
+    cmIDX_LAST = 30, ///< The last valid index, "end" in "v(end)"
+    cmUNKNOWN = 31,  ///< uninitialized item
+    cmCOUNT          ///< Dummy entry for counting the enum values
 }; // ECmdCode
 using enum ECmdCode;
-
 
 //------------------------------------------------------------------------------
 /** \brief Strings assigned to the enum codes of ECmdCode.
@@ -208,26 +206,26 @@ using enum ECmdCode;
 extern const char *g_sCmdCode[];
 
 //------------------------------------------------------------------------------
-/** \brief The brackets used by the index operator. 
-    \sa ParserXBase::SetIndexStyle 
+/** \brief The brackets used by the index operator.
+    \sa ParserXBase::SetIndexStyle
 */
 enum class EIndexStyle
 {
-    idxPARENTHESES,  ///< m(1,2), the syntax of MATLAB
-    idxBRACKETS      ///< m[1,2], the default. Square brackets are used for matrix literals too
+    idxPARENTHESES, ///< m(1,2), the syntax of MATLAB
+    idxBRACKETS     ///< m[1,2], the default. Square brackets are used for matrix literals too
 };
 using enum EIndexStyle;
 
 //------------------------------------------------------------------------------
 enum EPackages
 {
-    pckCOMMON          = 1 << 0,
-    pckUNIT            = 1 << 1,
-    pckCOMPLEX         = 1 << 2,
-    pckNON_COMPLEX     = 1 << 3,
-    pckSTRING          = 1 << 4,
-    pckMATRIX          = 1 << 5,
-    pckALL_COMPLEX     = pckCOMMON | pckCOMPLEX | pckSTRING | pckUNIT | pckMATRIX,
+    pckCOMMON = 1 << 0,
+    pckUNIT = 1 << 1,
+    pckCOMPLEX = 1 << 2,
+    pckNON_COMPLEX = 1 << 3,
+    pckSTRING = 1 << 4,
+    pckMATRIX = 1 << 5,
+    pckALL_COMPLEX = pckCOMMON | pckCOMPLEX | pckSTRING | pckUNIT | pckMATRIX,
     pckALL_NON_COMPLEX = pckCOMMON | pckNON_COMPLEX | pckSTRING | pckUNIT | pckMATRIX
 };
 
@@ -240,70 +238,70 @@ enum EPackages
   */
 enum ESynCodes
 {
-    noBO      = 1 <<  0,  ///< to avoid i.e. "cos(7)("
-    noBC      = 1 <<  1,  ///< to avoid i.e. "sin)" or "()"
-    noIO      = 1 <<  2,  ///< An opening bracket "(" does not start an index
-    noSBC     = 1 <<  3,  ///< No closing square bracket "]"
-    noVAL     = 1 <<  6,  ///< to avoid i.e. "tan 2" or "sin(8)3.14"
-    noVAR     = 1 <<  7,  ///< to avoid i.e. "sin a" or "sin(8)a"
-    noCOMMA   = 1 <<  8,  ///< to avoid i.e. ",," or "+," ...
-    noFUN     = 1 <<  9,  ///< to avoid i.e. "sqrt cos" or "(1)sin"
-    noOPT     = 1 << 10,  ///< to avoid i.e. "(+)"
-    noPFX     = 1 << 11,  ///< to avoid i.e. "(5!!)" "sin!"
-    noIFX     = 1 << 12,  ///< to avoid i.e. "++4" "!!4"
-    noEND     = 1 << 13,  ///< to avoid unexpected end of expression
-    noIF      = 1 << 14,
-    noELSE    = 1 << 15,
-    noNEWLINE = 1 << 16,  ///< to avoid i.e. "a+\nb" or "sin(\na)"
+    noBO = 1 << 0,    ///< to avoid i.e. "cos(7)("
+    noBC = 1 << 1,    ///< to avoid i.e. "sin)" or "()"
+    noIO = 1 << 2,    ///< An opening bracket "(" does not start an index
+    noSBC = 1 << 3,   ///< No closing square bracket "]"
+    noVAL = 1 << 6,   ///< to avoid i.e. "tan 2" or "sin(8)3.14"
+    noVAR = 1 << 7,   ///< to avoid i.e. "sin a" or "sin(8)a"
+    noCOMMA = 1 << 8, ///< to avoid i.e. ",," or "+," ...
+    noFUN = 1 << 9,   ///< to avoid i.e. "sqrt cos" or "(1)sin"
+    noOPT = 1 << 10,  ///< to avoid i.e. "(+)"
+    noPFX = 1 << 11,  ///< to avoid i.e. "(5!!)" "sin!"
+    noIFX = 1 << 12,  ///< to avoid i.e. "++4" "!!4"
+    noEND = 1 << 13,  ///< to avoid unexpected end of expression
+    noIF = 1 << 14,
+    noELSE = 1 << 15,
+    noNEWLINE = 1 << 16, ///< to avoid i.e. "a+\nb" or "sin(\na)"
 
     sfSTART_OF_LINE = noOPT | noBC | noPFX | noCOMMA | noIO | noSBC | noIF | noELSE,
-    sfALLOW_NONE    = ~0  ///< All of he above flags set
+    sfALLOW_NONE = ~0 ///< All of he above flags set
 };
 
 //------------------------------------------------------------------------------
 /** \brief Binary operator associativity values. */
 enum class EOprtAsct
 {
-    oaNONE  = 0,
-    oaLEFT  = 1,
+    oaNONE = 0,
+    oaLEFT = 1,
     oaRIGHT = 2
 };
 using enum EOprtAsct;
 
 //------------------------------------------------------------------------------
 /** \brief Parser operator precedence values.
-  
+
     These are predefined values for the operator precedence.
   */
 enum EOprtPrecedence
 {
     // assignment operators
-    prASSIGN       = -1,
+    prASSIGN = -1,
 
     // if-then-else
-    prIF_THEN_ELSE =  0,
+    prIF_THEN_ELSE = 0,
 
     // binary operators
-    prLOGIC_OR     =  1,
+    prLOGIC_OR = 1,
     //  prLOGIC_XOR    =  2,
-    prLOGIC_AND    =  3,
-    prBIT_OR       =  4,
-    prBIT_XOR      =  5,
-    prBIT_AND      =  6,
+    prLOGIC_AND = 3,
+    prBIT_OR = 4,
+    prBIT_XOR = 5,
+    prBIT_AND = 6,
 
-    prRELATIONAL1  =  7, ///< For "==", "!="
-    prRELATIONAL2  =  8, ///< Relational operators "<", "<=", ">", ">="
-    prSHIFT        =  9, ///< Shift operators "<<", ">>"
-    
-    prCOLON        = 10, ///< Colon operator
+    prRELATIONAL1 = 7, ///< For "==", "!="
+    prRELATIONAL2 = 8, ///< Relational operators "<", "<=", ">", ">="
+    prSHIFT = 9,       ///< Shift operators "<<", ">>"
 
-    prADD_SUB      = 11, ///< addition
-    prMUL_DIV      = 12, ///< multiplication/division
-    prPOW          = 13, ///< power operator priority (highest)
+    prCOLON = 10, ///< Colon operator
+
+    prADD_SUB = 11, ///< addition
+    prMUL_DIV = 12, ///< multiplication/division
+    prPOW = 13,     ///< power operator priority (highest)
 
     // infix operators
-    prINFIX        = 12, ///< Signs have a higher priority than ADD_SUB, but lower than power operator
-    prPOSTFIX      = 12  ///< Postfix operator priority (currently unused)
+    prINFIX = 12,  ///< Signs have a higher priority than ADD_SUB, but lower than power operator
+    prPOSTFIX = 12 ///< Postfix operator priority (currently unused)
 };
 
 /** \brief Error codes.
@@ -313,94 +311,86 @@ enum EOprtPrecedence
 enum class EErrorCodes
 {
     // Expression syntax errors
-    ecUNEXPECTED_OPERATOR       =  0, ///< Unexpected binary operator found
-    ecUNASSIGNABLE_TOKEN        =  1, ///< Token cant be identified.
-    ecUNEXPECTED_EOF            =  2, ///< Unexpected end of expression. (Example: "2+sin(")
-    ecUNEXPECTED_COMMA          =  3, ///< An unexpected comma has been found. (Example: "1,23")
-    ecUNEXPECTED_VAL            =  4, ///< An unexpected value token has been found
-    ecUNEXPECTED_VAR            =  5, ///< An unexpected variable token has been found
-    ecUNEXPECTED_PARENS         =  6, ///< Unexpected Parenthesis, opening or closing
-    ecUNEXPECTED_STR            =  7, ///< A string has been found at an inapropriate position
-    ecUNEXPECTED_CONDITIONAL    =  8,
-    ecUNEXPECTED_NEWLINE        =  9,
-    ecSTRING_EXPECTED           = 10, ///< A string function has been called with a different type of argument
-    ecVAL_EXPECTED              = 11, ///< A numerical function has been called with a non value type of argument
-    ecMISSING_PARENS            = 12, ///< Missing parens. (Example: "3*sin(3")
-    ecMISSING_ELSE_CLAUSE       = 13,
-    ecMISPLACED_COLON           = 14,
-    ecUNEXPECTED_FUN            = 15, ///< Unexpected function found. (Example: "sin(8)cos(9)")
-    ecUNTERMINATED_STRING       = 16, ///< unterminated string constant. (Example: "3*valueof("hello)")
-    ecTOO_MANY_PARAMS           = 17, ///< Too many function parameters
-    ecTOO_FEW_PARAMS            = 18, ///< Too few function parameters. (Example: "ite(1<2,2)")
-    ecTYPE_CONFLICT             = 19, ///< Generic type conflict
-    ecTYPE_CONFLICT_FUN         = 20, ///< Function argument type conflict.
-    ecTYPE_CONFLICT_IDX         = 21, ///< Function argument type conflict.
-    ecINVALID_TYPE              = 22,
-    ecINVALID_TYPECAST          = 23, ///< Invalid Value token cast.
-    ecARRAY_SIZE_MISMATCH       = 24, ///< Array size mismatch during a vector operation
-    ecNOT_AN_ARRAY              = 25, ///< Using the index operator on a scalar variable
-    ecUNEXPECTED_SQR_BRACKET    = 26, ///< Invalid use of the index operator
-	ecUNEXPECTED_CURLY_BRACKET  = 27, ///< Invalid use of the index operator
+    ecUNEXPECTED_OPERATOR = 0, ///< Unexpected binary operator found
+    ecUNASSIGNABLE_TOKEN = 1,  ///< Token cant be identified.
+    ecUNEXPECTED_EOF = 2,      ///< Unexpected end of expression. (Example: "2+sin(")
+    ecUNEXPECTED_COMMA = 3,    ///< An unexpected comma has been found. (Example: "1,23")
+    ecUNEXPECTED_VAL = 4,      ///< An unexpected value token has been found
+    ecUNEXPECTED_VAR = 5,      ///< An unexpected variable token has been found
+    ecUNEXPECTED_PARENS = 6,   ///< Unexpected Parenthesis, opening or closing
+    ecUNEXPECTED_STR = 7,      ///< A string has been found at an inapropriate position
+    ecUNEXPECTED_CONDITIONAL = 8,
+    ecUNEXPECTED_NEWLINE = 9,
+    ecSTRING_EXPECTED = 10, ///< A string function has been called with a different type of argument
+    ecVAL_EXPECTED = 11,    ///< A numerical function has been called with a non value type of argument
+    ecMISSING_PARENS = 12,  ///< Missing parens. (Example: "3*sin(3")
+    ecMISSING_ELSE_CLAUSE = 13,
+    ecMISPLACED_COLON = 14,
+    ecUNEXPECTED_FUN = 15,      ///< Unexpected function found. (Example: "sin(8)cos(9)")
+    ecUNTERMINATED_STRING = 16, ///< unterminated string constant. (Example: "3*valueof("hello)")
+    ecTOO_MANY_PARAMS = 17,     ///< Too many function parameters
+    ecTOO_FEW_PARAMS = 18,      ///< Too few function parameters. (Example: "ite(1<2,2)")
+    ecTYPE_CONFLICT = 19,       ///< Generic type conflict
+    ecTYPE_CONFLICT_FUN = 20,   ///< Function argument type conflict.
+    ecTYPE_CONFLICT_IDX = 21,   ///< Function argument type conflict.
+    ecINVALID_TYPE = 22,
+    ecINVALID_TYPECAST = 23,         ///< Invalid Value token cast.
+    ecARRAY_SIZE_MISMATCH = 24,      ///< Array size mismatch during a vector operation
+    ecNOT_AN_ARRAY = 25,             ///< Using the index operator on a scalar variable
+    ecUNEXPECTED_SQR_BRACKET = 26,   ///< Invalid use of the index operator
+    ecUNEXPECTED_CURLY_BRACKET = 27, ///< Invalid use of the index operator
 
-    ecINVALID_NAME              = 28, ///< Invalid function, variable or constant name.
-    ecBUILTIN_OVERLOAD          = 29, ///< Trying to overload builtin operator
-    ecINVALID_FUN_PTR           = 30, ///< Invalid callback function pointer
-    ecINVALID_VAR_PTR           = 31, ///< Invalid variable pointer
-    ecINVALID_PARAMETER         = 32, ///< Invalid function parameter
+    ecINVALID_NAME = 28,      ///< Invalid function, variable or constant name.
+    ecBUILTIN_OVERLOAD = 29,  ///< Trying to overload builtin operator
+    ecINVALID_FUN_PTR = 30,   ///< Invalid callback function pointer
+    ecINVALID_VAR_PTR = 31,   ///< Invalid variable pointer
+    ecINVALID_PARAMETER = 32, ///< Invalid function parameter
     ecINVALID_NUMBER_OF_PARAMETERS = 33,
 
-    ecNAME_CONFLICT             = 34, ///< Name conflict
-    ecOPT_PRI                   = 35, ///< Invalid operator priority
-    ecASSIGNEMENT_TO_VALUE      = 36, ///< Assignment to operator (3=4 instead of a=4)
+    ecNAME_CONFLICT = 34,        ///< Name conflict
+    ecOPT_PRI = 35,              ///< Invalid operator priority
+    ecASSIGNEMENT_TO_VALUE = 36, ///< Assignment to operator (3=4 instead of a=4)
 
     //
-    ecDOMAIN_ERROR              = 37, ///< Trying to use func/oprtr with out-of-domain input args
-    ecDIV_BY_ZERO               = 38, ///< Division by zero (currently unused)
-    ecGENERIC                   = 39, ///< Generic error
+    ecDOMAIN_ERROR = 37, ///< Trying to use func/oprtr with out-of-domain input args
+    ecDIV_BY_ZERO = 38,  ///< Division by zero (currently unused)
+    ecGENERIC = 39,      ///< Generic error
 
-    ecINDEX_OUT_OF_BOUNDS       = 40, ///< Array index is out of bounds
-    ecINDEX_DIMENSION           = 41,
-    ecMISSING_SQR_BRACKET       = 42, ///< The index operator was not closed properly (i.e. "v[3")
-	ecMISSING_CURLY_BRACKET     = 43,
-    ecEVAL                      = 44, ///< Error while evaluating function / operator
-    ecOVERFLOW                  = 45, ///< Overflow (possibly) occurred
-    
+    ecINDEX_OUT_OF_BOUNDS = 40, ///< Array index is out of bounds
+    ecINDEX_DIMENSION = 41,
+    ecMISSING_SQR_BRACKET = 42, ///< The index operator was not closed properly (i.e. "v[3")
+    ecMISSING_CURLY_BRACKET = 43,
+    ecEVAL = 44,     ///< Error while evaluating function / operator
+    ecOVERFLOW = 45, ///< Overflow (possibly) occurred
+
     // Matrix errors
     ecMATRIX_DIMENSION_MISMATCH = 46,
 
     // string related errors
-    ecUNKNOWN_ESCAPE_SEQUENCE   = 47,
+    ecUNKNOWN_ESCAPE_SEQUENCE = 47,
 
     // already-defined item errors
-    ecVARIABLE_DEFINED          = 48, ///< Variable is already defined
-    ecCONSTANT_DEFINED          = 49, ///< Constant is already defined
-    ecFUNOPRT_DEFINED           = 50, ///< Function/operator is already defined
+    ecVARIABLE_DEFINED = 48, ///< Variable is already defined
+    ecCONSTANT_DEFINED = 49, ///< Constant is already defined
+    ecFUNOPRT_DEFINED = 50,  ///< Function/operator is already defined
 
     // internal errors
-    ecINTERNAL_ERROR            = 51, ///< Internal error of any kind.
+    ecINTERNAL_ERROR = 51, ///< Internal error of any kind.
 
-    ecMULTI_ASSIGN              = 52, ///< Invalid right hand side of a multiple assignment
-    ecEMPTY_MATRIX              = 53, ///< The result would be an empty matrix, i.e. "3:1"
-    ecSINGULAR_MATRIX           = 54, ///< A matrix is singular or close to singular
+    ecMULTI_ASSIGN = 52,    ///< Invalid right hand side of a multiple assignment
+    ecEMPTY_MATRIX = 53,    ///< The result would be an empty matrix, i.e. "3:1"
+    ecSINGULAR_MATRIX = 54, ///< A matrix is singular or close to singular
 
     // The last two are special entries
-    ecCOUNT,                          ///< This is no error code, It just stores just the total number of error codes
-    ecUNDEFINED                 = -1  ///< Undefined message, placeholder to detect unassigned error messages
+    ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes
+    ecUNDEFINED = -1 ///< Undefined message, placeholder to detect unassigned error messages
 };
 using enum EErrorCodes;
 
-
 /** \brief The stream used for messages. */
-inline std::ostream& console()
-{
-    return std::cout;
-}
+inline std::ostream &console() { return std::cout; }
 
 /** \brief The stream used for input. */
-inline std::istream& console_in()
-{
-    return std::cin;
-}
+inline std::istream &console_in() { return std::cin; }
 
-
-}  // namespace mu
+} // namespace mup

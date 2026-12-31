@@ -6,31 +6,31 @@
 <pre>
                __________                                 ____  ___
     _____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     / 
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \ 
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
         \/                     \/           \/     \/           \_/
   Copyright (C) 2026 Ingo Berg, et. al.
   All rights reserved.
 
-  Redistribution and use in source and binary forms, with or without 
+  Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
-   * Redistributions of source code must retain the above copyright notice, 
+   * Redistributions of source code must retain the above copyright notice,
      this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice, 
-     this list of conditions and the following disclaimer in the documentation 
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
      and/or other materials provided with the distribution.
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT 
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR 
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 </pre>
 */
@@ -40,7 +40,9 @@
 #define MUP_PARSER_VERSION "5.0.0 (beta 2, in development)"
 
 /** \brief A macro for setting the parser namespace. */
-#define MUP_NAMESPACE_START namespace mup {
+#define MUP_NAMESPACE_START \
+    namespace mup           \
+    {
 
 /** \brief Closing bracket for the parser namespace macro. */
 #define MUP_NAMESPACE_END }
@@ -51,32 +53,30 @@
 #define MUP_INT_TYPE int64_t
 
 /** \brief Verifies whether a given condition is met.
-	
+
   If the condition is not met an exception is thrown otherwise nothing happens.
-  This macro is used for implementing asserts. Unlike MUP_ASSERT, MUP_VERIFY 
+  This macro is used for implementing asserts. Unlike MUP_ASSERT, MUP_VERIFY
   will not be removed in release builds.
 */
-#define MUP_VERIFY(COND)                         \
-        if (!(COND))                             \
-        {                                        \
-        std::stringstream ss;                    \
-        ss << "Assertion \"" #COND "\" failed: " \
-           << __FILE__ << " line "           \
-           << __LINE__ << ".";               \
-        throw ParserError( ss.str() );           \
-        }
+#define MUP_VERIFY(COND)                                                                     \
+    if (!(COND))                                                                             \
+    {                                                                                        \
+        std::stringstream ss;                                                                \
+        ss << "Assertion \"" #COND "\" failed: " << __FILE__ << " line " << __LINE__ << "."; \
+        throw ParserError(ss.str());                                                         \
+    }
 
 #if defined(_DEBUG)
-  #define MUP_TOK_CAST(TYPE, POINTER)  dynamic_cast<TYPE>(POINTER);
+#define MUP_TOK_CAST(TYPE, POINTER) dynamic_cast<TYPE>(POINTER);
 
-  /** \brief Debug macro to force an abortion of the programm with a certain message.
+/** \brief Debug macro to force an abortion of the programm with a certain message.
   */
-  #define MUP_FAIL(MSG)    \
-          bool MSG=false;  \
-          assert(MSG);
+#define MUP_FAIL(MSG) \
+    bool MSG = false; \
+    assert(MSG);
 
-  #define MUP_LEAKAGE_REPORT
+#define MUP_LEAKAGE_REPORT
 #else
-  #define MUP_FAIL(MSG)
-  #define MUP_TOK_CAST(TYPE, POINTER)  static_cast<TYPE>(POINTER);
+#define MUP_FAIL(MSG)
+#define MUP_TOK_CAST(TYPE, POINTER) static_cast<TYPE>(POINTER);
 #endif

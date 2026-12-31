@@ -1,31 +1,31 @@
 /*
                __________                                 ____  ___
     _____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     / 
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \ 
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
         \/                     \/           \/     \/           \_/
                                        Copyright (C) 2026, Ingo Berg
                                        All rights reserved.
 
-  Redistribution and use in source and binary forms, with or without 
+  Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
-   * Redistributions of source code must retain the above copyright notice, 
+   * Redistributions of source code must retain the above copyright notice,
      this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice, 
-     this list of conditions and the following disclaimer in the documentation 
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
      and/or other materials provided with the distribution.
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT 
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR 
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include <algorithm>
@@ -37,8 +37,8 @@
 #include "muparserx/LinAlg.h"
 #include "muparserx/ParserBase.h"
 
-
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -46,127 +46,117 @@ MUP_NAMESPACE_START
 //
 //-------------------------------------------------------------------------------------------------
 
-  OprtTranspose::OprtTranspose(const char *a_szIdent, bool a_bConjugate)
-    :IOprtPostfix(a_szIdent)
-    ,m_bConjugate(a_bConjugate)
-  {}
+OprtTranspose::OprtTranspose(const char *a_szIdent, bool a_bConjugate)
+    : IOprtPostfix(a_szIdent)
+    , m_bConjugate(a_bConjugate)
+{}
 
-  //-------------------------------------------------------------------------------------------------
-  void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
-  {
+//-------------------------------------------------------------------------------------------------
+void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+{
     if (stack[0]->IsMatrix())
     {
-      matrix_type matrix = stack[0]->GetArray();
-      matrix.Transpose();
-      if (m_bConjugate)
-        matrix.Conjugate();
+        matrix_type matrix = stack[0]->GetArray();
+        matrix.Transpose();
+        if (m_bConjugate)
+            matrix.Conjugate();
 
-      Return(stack, 0, matrix);
+        Return(stack, 0, matrix);
     }
     else if (m_bConjugate && stack[0]->IsComplex())
-      Return(stack, 0, std::conj(stack[0]->GetComplex()));
+        Return(stack, 0, std::conj(stack[0]->GetComplex()));
     else
-      Return(stack, 0, *stack[0]);
-  }
+        Return(stack, 0, *stack[0]);
+}
 
-  //-------------------------------------------------------------------------------------------------
-  const char* OprtTranspose::GetDesc() const
-  {
-    return m_bConjugate ? "foo' - Complex conjugate transpose of a matrix." 
-                        : "foo.' - Transpose of a matrix.";
-  }
+//-------------------------------------------------------------------------------------------------
+const char *OprtTranspose::GetDesc() const
+{
+    return m_bConjugate ? "foo' - Complex conjugate transpose of a matrix." : "foo.' - Transpose of a matrix.";
+}
 
-  //-------------------------------------------------------------------------------------------------
-  IToken* OprtTranspose::Clone() const
-  {
-    return new OprtTranspose(*this); 
-  }
+//-------------------------------------------------------------------------------------------------
+IToken *OprtTranspose::Clone() const { return new OprtTranspose(*this); }
 
-  //-----------------------------------------------------------------------------------------------
-  //
-  //  class  OprtCreateArray
-  //
-  //-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------
+//
+//  class  OprtCreateArray
+//
+//-----------------------------------------------------------------------------------------------
 
-  OprtCreateArray::OprtCreateArray(const std::vector<int> &rows)
-      :ICallback(cmSBC, "Array constructor", -1)
-      ,m_rows(rows)
-  {}
+OprtCreateArray::OprtCreateArray(const std::vector<int> &rows)
+    : ICallback(cmSBC, "Array constructor", -1)
+    , m_rows(rows)
+{}
 
-  //-----------------------------------------------------------------------------------------------
-  void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
-  {
-	  // Determine the dimension of the result. All elements of a row must have the same height,
-	  // all rows must have the same width.
-	  int height = 0, width = 0, idx = 0;
-	  for (std::size_t r = 0; r < m_rows.size(); ++r)
-	  {
-		  int rowHeight = stack[idx]->GetRows(), rowWidth = 0;
-		  for (int i = 0; i < m_rows[r]; ++i, ++idx)
-		  {
-			  if (stack[idx]->GetRows() != rowHeight)
-				  throw MatrixError("Matrix dimension mismatch");
+//-----------------------------------------------------------------------------------------------
+void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    // Determine the dimension of the result. All elements of a row must have the same height,
+    // all rows must have the same width.
+    int height = 0, width = 0, idx = 0;
+    for (std::size_t r = 0; r < m_rows.size(); ++r)
+    {
+        int rowHeight = stack[idx]->GetRows(), rowWidth = 0;
+        for (int i = 0; i < m_rows[r]; ++i, ++idx)
+        {
+            if (stack[idx]->GetRows() != rowHeight)
+                throw MatrixError("Matrix dimension mismatch");
 
-			  rowWidth += stack[idx]->GetCols();
-		  }
+            rowWidth += stack[idx]->GetCols();
+        }
 
-		  if (r > 0 && rowWidth != width)
-			  throw MatrixError("Matrix dimension mismatch");
+        if (r > 0 && rowWidth != width)
+            throw MatrixError("Matrix dimension mismatch");
 
-		  width = rowWidth;
-		  height += rowHeight;
-	  }
+        width = rowWidth;
+        height += rowHeight;
+    }
 
-	  // A single string prevents the conversion of all other elements
-	  Value first(false);
-	  for (int i = 0; i < idx; ++i)
-	  {
-		  const char type = stack[i]->IsMatrix() ? stack[i]->GetArray().Pack().GetType() : stack[i]->GetType();
-		  if (type == 'm' || type == 's' || type == 'v')
-			  first = "";
-	  }
+    // A single string prevents the conversion of all other elements
+    Value first(false);
+    for (int i = 0; i < idx; ++i)
+    {
+        const char type = stack[i]->IsMatrix() ? stack[i]->GetArray().Pack().GetType() : stack[i]->GetType();
+        if (type == 'm' || type == 's' || type == 'v')
+            first = "";
+    }
 
-	  matrix_type m(height, width, first);
-	  int row = 0;
-	  idx = 0;
-	  for (int elements : m_rows)
-	  {
-		  int rowHeight = stack[idx]->GetRows(), col = 0;
-		  for (int i = 0; i < elements; ++i, ++idx)
-		  {
-			  const IValue &elem = *stack[idx];
-			  if (elem.IsMatrix())
-			  {
-				  const matrix_type &src = elem.GetArray();
-				  for (int y = 0; y < src.GetRows(); ++y)
-				  {
-					  for (int x = 0; x < src.GetCols(); ++x)
-						  m.Set(row + y, col + x, src.At(y, x));
-				  }
-			  }
-			  else
-				  m.Set(row, col, elem);
+    matrix_type m(height, width, first);
+    int row = 0;
+    idx = 0;
+    for (int elements : m_rows)
+    {
+        int rowHeight = stack[idx]->GetRows(), col = 0;
+        for (int i = 0; i < elements; ++i, ++idx)
+        {
+            const IValue &elem = *stack[idx];
+            if (elem.IsMatrix())
+            {
+                const matrix_type &src = elem.GetArray();
+                for (int y = 0; y < src.GetRows(); ++y)
+                {
+                    for (int x = 0; x < src.GetCols(); ++x)
+                        m.Set(row + y, col + x, src.At(y, x));
+                }
+            }
+            else
+                m.Set(row, col, elem);
 
-			  col += elem.GetCols();
-		  }
+            col += elem.GetCols();
+        }
 
-		  row += rowHeight;
-	  }
+        row += rowHeight;
+    }
 
-	  Return(stack, 0, m);
-  }
+    Return(stack, 0, m);
+}
 
-  //-----------------------------------------------------------------------------------------------
-  const char* OprtCreateArray::GetDesc() const
-  {
-	  return "[,;] - Array construction operator.";
-  }
+//-----------------------------------------------------------------------------------------------
+const char *OprtCreateArray::GetDesc() const { return "[,;] - Array construction operator."; }
 
-  //-----------------------------------------------------------------------------------------------
-  IToken* OprtCreateArray::Clone() const
-  {
-	  return new OprtCreateArray(*this);
-  }
+//-----------------------------------------------------------------------------------------------
+IToken *OprtCreateArray::Clone() const { return new OprtCreateArray(*this); }
 
 //-----------------------------------------------------------
 //
@@ -174,34 +164,33 @@ MUP_NAMESPACE_START
 //
 //-----------------------------------------------------------
 
-  OprtColon::OprtColon() 
-    :IOprtBin(":", (int)prCOLON, oaLEFT) 
-  {}
+OprtColon::OprtColon()
+    : IOprtBin(":", (int)prCOLON, oaLEFT)
+{}
 
-  //-----------------------------------------------------------
-  /** \brief Turn "a:b" into "a:step:b". 
+//-----------------------------------------------------------
+/** \brief Turn "a:b" into "a:step:b".
       \return false if there already is a step
   */
-  bool OprtColon::AddStep()
-  {
+bool OprtColon::AddStep()
+{
     if (GetArgc() == 3)
-      return false;
+        return false;
 
     SetArgc(3);
     return true;
-  }
+}
 
-  //-----------------------------------------------------------
-  void OprtColon::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  { 
+//-----------------------------------------------------------
+void OprtColon::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
     for (int i = 0; i < argc; ++i)
     {
-      if (!stack[i]->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[i]->GetType(), 'f', i + 1)); 
+        if (!stack[i]->IsNonComplexScalar())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[i]->GetType(), 'f', i + 1));
     }
 
-    const float_type first = stack[0]->GetFloat(),
-                     step = (argc == 3) ? stack[1]->GetFloat() : 1,
+    const float_type first = stack[0]->GetFloat(), step = (argc == 3) ? stack[1]->GetFloat() : 1,
                      last = stack[argc - 1]->GetFloat();
 
     // Tolerance for rounding errors: 0:0.1:0.3 must have 4 elements
@@ -209,66 +198,57 @@ MUP_NAMESPACE_START
     const float_type num = std::floor((last - first) / step + tol / std::fabs(step)) + 1;
 
     if (step == 0 || num < 1)
-      throw ParserError(ErrorContext(ecEMPTY_MATRIX, GetExprPos(), GetIdent()));
+        throw ParserError(ErrorContext(ecEMPTY_MATRIX, GetExprPos(), GetIdent()));
 
     if (std::isnan(num))
-      throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
+        throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
 
     std::vector<float_type> data(matrix_type::CheckedSize(1, (int)std::min(num, (float_type)INT_MAX)));
     for (std::size_t i = 0; i < data.size(); ++i)
     {
-      const float_type v = (i == 0) ? first : first + i * step; // step may be infinite
-      data[i] = (step > 0) ? std::min(v, last) : std::max(v, last);
+        const float_type v = (i == 0) ? first : first + i * step; // step may be infinite
+        data[i] = (step > 0) ? std::min(v, last) : std::max(v, last);
     }
 
-    Return(stack, 0, matrix_type(1, (int)num, std::move(data))); 
-  }
+    Return(stack, 0, matrix_type(1, (int)num, std::move(data)));
+}
 
-  //-----------------------------------------------------------
-  const char* OprtColon::GetDesc() const 
-  { 
-    return "a:b, a:step:b - Creates a row vector from a range"; 
-  }
-  
-  //-----------------------------------------------------------
-  IToken* OprtColon::Clone() const
-  { 
-    return new OprtColon(*this); 
-  }
+//-----------------------------------------------------------
+const char *OprtColon::GetDesc() const { return "a:b, a:step:b - Creates a row vector from a range"; }
 
-  //-----------------------------------------------------------------------------------------------
-  //
-  //  class  OprtLeftDiv
-  //
-  //-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------
+IToken *OprtColon::Clone() const { return new OprtColon(*this); }
 
-  OprtLeftDiv::OprtLeftDiv()
-    :IOprtBin("\\", (int)prMUL_DIV, oaLEFT)
-  {}
+//-----------------------------------------------------------------------------------------------
+//
+//  class  OprtLeftDiv
+//
+//-----------------------------------------------------------------------------------------------
 
-  //-----------------------------------------------------------------------------------------------
-  void OprtLeftDiv::Eval(ptr_val_type *stack, int argc, int /*nret*/)
-  {
+OprtLeftDiv::OprtLeftDiv()
+    : IOprtBin("\\", (int)prMUL_DIV, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtLeftDiv::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
     if (stack[0]->IsMatrix())
-      Return(stack, 0, LinSolve(GetParent()->GetLinAlg(), *stack[0], *stack[1]));
+        Return(stack, 0, LinSolve(GetParent()->GetLinAlg(), *stack[0], *stack[1]));
     else if (EvalElementwise(stack, argc))
-      return;
+        return;
     else if (stack[0]->IsComplex() || stack[1]->IsComplex())
-      Return(stack, 0, stack[1]->GetComplex() / stack[0]->GetComplex());
+        Return(stack, 0, stack[1]->GetComplex() / stack[0]->GetComplex());
     else
-      Return(stack, 0, stack[1]->GetFloat() / stack[0]->GetFloat());
-  }
+        Return(stack, 0, stack[1]->GetFloat() / stack[0]->GetFloat());
+}
 
-  //-----------------------------------------------------------------------------------------------
-  const char* OprtLeftDiv::GetDesc() const
-  {
+//-----------------------------------------------------------------------------------------------
+const char *OprtLeftDiv::GetDesc() const
+{
     return "A\\b - Solves the linear system A*x = b. Returns the least squares solution if A is not a square matrix.";
-  }
+}
 
-  //-----------------------------------------------------------------------------------------------
-  IToken* OprtLeftDiv::Clone() const
-  {
-    return new OprtLeftDiv(*this); 
-  }
+//-----------------------------------------------------------------------------------------------
+IToken *OprtLeftDiv::Clone() const { return new OprtLeftDiv(*this); }
 
-MUP_NAMESPACE_END
+} // namespace mup

@@ -1,21 +1,21 @@
 /*
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
-									   Copyright (C) 2026, Ingo Berg
-									   All rights reserved.
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026, Ingo Berg
+                                       All rights reserved.
 
   Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
    * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
+     this list of conditions and the following disclaimer.
    * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
 
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
@@ -40,113 +40,107 @@
 #include "muparserx/ValReader.h"
 
 /** \brief Pi (what else?). */
-#define MUP_CONST_PI  3.141592653589793238462643
+#define MUP_CONST_PI 3.141592653589793238462643
 //#define MUP_CONST_PI    3.14159265358979323846264338327950288419716939937510L
 
 /** \brief The eulerian number. */
-#define MUP_CONST_E   2.718281828459045235360287
+#define MUP_CONST_E 2.718281828459045235360287
 
-
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //------------------------------------------------------------------------------
 std::unique_ptr<PackageCommon> PackageCommon::s_pInstance;
 
 //------------------------------------------------------------------------------
-IPackage* PackageCommon::Instance()
+IPackage *PackageCommon::Instance()
 {
-	if (s_pInstance.get() == nullptr)
-	{
-		s_pInstance.reset(new PackageCommon);
-	}
+    if (s_pInstance.get() == nullptr)
+    {
+        s_pInstance.reset(new PackageCommon);
+    }
 
-	return s_pInstance.get();
+    return s_pInstance.get();
 }
 
 //------------------------------------------------------------------------------
-void PackageCommon::AddToParser(ParserXBase* pParser)
+void PackageCommon::AddToParser(ParserXBase *pParser)
 {
-	// Readers that need fancy decorations on their values must
-	// be added first (i.e. hex -> "0x...") Otherwise the
-	// zero in 0x will be read as a value of zero!
-	pParser->AddValueReader(new HexValReader);
-	pParser->AddValueReader(new BinValReader);
-	pParser->AddValueReader(new DblValReader);
-	pParser->AddValueReader(new BoolValReader);
+    // Readers that need fancy decorations on their values must
+    // be added first (i.e. hex -> "0x...") Otherwise the
+    // zero in 0x will be read as a value of zero!
+    pParser->AddValueReader(new HexValReader);
+    pParser->AddValueReader(new BinValReader);
+    pParser->AddValueReader(new DblValReader);
+    pParser->AddValueReader(new BoolValReader);
 
-	// Constants
-	pParser->DefineConst("pi", (float_type)MUP_CONST_PI);
-	pParser->DefineConst("e", (float_type)MUP_CONST_E);
+    // Constants
+    pParser->DefineConst("pi", (float_type)MUP_CONST_PI);
+    pParser->DefineConst("e", (float_type)MUP_CONST_E);
 
-	// Vector
-	pParser->DefineFun(new FunSizeOf());
+    // Vector
+    pParser->DefineFun(new FunSizeOf());
 
-	// Generic functions
-	pParser->DefineFun(new FunMax());
-	pParser->DefineFun(new FunMin());
-	pParser->DefineFun(new FunSum());
-	pParser->DefineFun(new FunAny());
-	pParser->DefineFun(new FunAll());
-	pParser->DefineFun(new FunGcd());
-	pParser->DefineFun(new FunCart2Pol());
-	pParser->DefineFun(new FunPol2Cart());
+    // Generic functions
+    pParser->DefineFun(new FunMax());
+    pParser->DefineFun(new FunMin());
+    pParser->DefineFun(new FunSum());
+    pParser->DefineFun(new FunAny());
+    pParser->DefineFun(new FunAll());
+    pParser->DefineFun(new FunGcd());
+    pParser->DefineFun(new FunCart2Pol());
+    pParser->DefineFun(new FunPol2Cart());
 
-	// misc
-	pParser->DefineFun(new FunParserID);
+    // misc
+    pParser->DefineFun(new FunParserID);
 
-	// integer package
-  //  pParser->DefineOprt(new OprtLogicAnd);
-  //  pParser->DefineOprt(new OprtLogicOr);
+    // integer package
+    //  pParser->DefineOprt(new OprtLogicAnd);
+    //  pParser->DefineOprt(new OprtLogicOr);
 
-	pParser->DefineOprt(new OprtAnd);
-	pParser->DefineOprt(new OprtOr);
-	pParser->DefineOprt(new OprtShr);
-	pParser->DefineOprt(new OprtShl);
+    pParser->DefineOprt(new OprtAnd);
+    pParser->DefineOprt(new OprtOr);
+    pParser->DefineOprt(new OprtShr);
+    pParser->DefineOprt(new OprtShl);
 
-	// booloean package
-	pParser->DefineOprt(new OprtLE);
-	pParser->DefineOprt(new OprtGE);
-	pParser->DefineOprt(new OprtLT);
-	pParser->DefineOprt(new OprtGT);
-	pParser->DefineOprt(new OprtEQ);
-	pParser->DefineOprt(new OprtNEQ);
-	pParser->DefineOprt(new OprtNEQ("~="));
-	//  pParser->DefineOprt(new OprtLogicAnd("and"));  // add logic and with a different identifier
-	//  pParser->DefineOprt(new OprtLogicOr("or"));    // add logic and with a different identifier
+    // booloean package
+    pParser->DefineOprt(new OprtLE);
+    pParser->DefineOprt(new OprtGE);
+    pParser->DefineOprt(new OprtLT);
+    pParser->DefineOprt(new OprtGT);
+    pParser->DefineOprt(new OprtEQ);
+    pParser->DefineOprt(new OprtNEQ);
+    pParser->DefineOprt(new OprtNEQ("~="));
+    //  pParser->DefineOprt(new OprtLogicAnd("and"));  // add logic and with a different identifier
+    //  pParser->DefineOprt(new OprtLogicOr("or"));    // add logic and with a different identifier
 
-	  // assignement operators
-	pParser->DefineOprt(new OprtAssign);
-	pParser->DefineOprt(new OprtAssignAdd);
-	pParser->DefineOprt(new OprtAssignSub);
-	pParser->DefineOprt(new OprtAssignMul);
-	pParser->DefineOprt(new OprtAssignDiv);
+    // assignement operators
+    pParser->DefineOprt(new OprtAssign);
+    pParser->DefineOprt(new OprtAssignAdd);
+    pParser->DefineOprt(new OprtAssignSub);
+    pParser->DefineOprt(new OprtAssignMul);
+    pParser->DefineOprt(new OprtAssignDiv);
 
-	// infix operators
-	pParser->DefineInfixOprt(new OprtCastToFloat);
-	pParser->DefineInfixOprt(new OprtCastToInt);
-	pParser->DefineInfixOprt(new OprtNot);
+    // infix operators
+    pParser->DefineInfixOprt(new OprtCastToFloat);
+    pParser->DefineInfixOprt(new OprtCastToInt);
+    pParser->DefineInfixOprt(new OprtNot);
 
-	// postfix operators
-	pParser->DefinePostfixOprt(new OprtFact);
+    // postfix operators
+    pParser->DefinePostfixOprt(new OprtFact);
 
-	// locic short circit operators
-	pParser->DefineOprt(new OprtShortcutLogicOrBegin);
-	pParser->DefineOprt(new OprtShortcutLogicOrBegin("or"));
+    // locic short circit operators
+    pParser->DefineOprt(new OprtShortcutLogicOrBegin);
+    pParser->DefineOprt(new OprtShortcutLogicOrBegin("or"));
 
-	pParser->DefineOprt(new OprtShortcutLogicAndBegin);
-	pParser->DefineOprt(new OprtShortcutLogicAndBegin("and"));
+    pParser->DefineOprt(new OprtShortcutLogicAndBegin);
+    pParser->DefineOprt(new OprtShortcutLogicAndBegin("and"));
 }
 
 //------------------------------------------------------------------------------
-std::string PackageCommon::GetDesc() const
-{
-	return "";
-}
+std::string PackageCommon::GetDesc() const { return ""; }
 
 //------------------------------------------------------------------------------
-std::string PackageCommon::GetPrefix() const
-{
-	return "";
-}
+std::string PackageCommon::GetPrefix() const { return ""; }
 
-MUP_NAMESPACE_END
+} // namespace mup

@@ -13,36 +13,34 @@
 #include "Value.h"
 #include "Error.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
-
-  //------------------------------------------------------------------------------
-  /** \brief Calculate factorial of a non-negative integer.
+//------------------------------------------------------------------------------
+/** \brief Calculate factorial of a non-negative integer.
       \ingroup postop
   */
-  class OprtFact : public IOprtPostfix
-  {
-  public:
-
+class OprtFact : public IOprtPostfix
+{
+public:
     OprtFact();
 
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char* GetDesc() const override;
-    virtual IToken* Clone() const override;
-  };
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
+};
 
-  //------------------------------------------------------------------------------
-  /** \brief Returns percentage of given number.
+//------------------------------------------------------------------------------
+/** \brief Returns percentage of given number.
       \ingroup postop
   */
-  class OprtPercentage : public IOprtPostfix
-  {
-    public:
+class OprtPercentage : public IOprtPostfix
+{
+public:
+    OprtPercentage();
 
-      OprtPercentage();
-
-      virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-      virtual const char* GetDesc() const override;
-      virtual IToken* Clone() const override;
-  };
-}  // namespace mu
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char *GetDesc() const override;
+    virtual IToken *Clone() const override;
+};
+} // namespace mup

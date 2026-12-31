@@ -1,15 +1,15 @@
 #pragma once
 
 /** \file
-	\brief Definition of the virtual base class used for all parser values.
+    \brief Definition of the virtual base class used for all parser values.
 
 <pre>
-			   __________                                 ____  ___
-	_____  __ _\______   \_____ _______  ______ __________\   \/  /
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
   |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
-		\/                     \/           \/     \/           \_/
+        \/                     \/           \/     \/           \_/
   Copyright (C) 2026 Ingo Berg, et al.
   All rights reserved.
 
@@ -17,10 +17,10 @@
   modification, are permitted provided that the following conditions are met:
 
    * Redistributions of source code must retain the above copyright notice,
-	 this list of conditions and the following disclaimer.
+     this list of conditions and the following disclaimer.
    * Redistributions in binary form must reproduce the above copyright notice,
-	 this list of conditions and the following disclaimer in the documentation
-	 and/or other materials provided with the distribution.
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
 
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
@@ -38,7 +38,8 @@
 #include "FwdDecl.h"
 #include "Matrix.h"
 
-MUP_NAMESPACE_START
+namespace mup
+{
 
 /** \brief Interface to be implemented by all classes representing values.
 
@@ -46,147 +47,128 @@ MUP_NAMESPACE_START
 */
 class IValue : public IToken
 {
-	friend std::ostream& operator<<(std::ostream& a_Stream, const IValue& a_Val);
-	friend std::wostream& operator<<(std::wostream& a_Stream, const IValue& a_Val);
+    friend std::ostream &operator<<(std::ostream &a_Stream, const IValue &a_Val);
+    friend std::wostream &operator<<(std::wostream &a_Stream, const IValue &a_Val);
 
 public:
+    explicit IValue(ECmdCode a_iCode);
+    IValue(ECmdCode a_iCode, const std::string &a_sIdent);
 
-	explicit IValue(ECmdCode a_iCode);
-	IValue(ECmdCode a_iCode, const std::string& a_sIdent);
+    bool operator==(const IValue &a_Val) const;
+    bool operator!=(const IValue &a_Val) const;
+    bool operator<(const IValue &a_Val) const;
+    bool operator>(const IValue &a_Val) const;
+    bool operator<=(const IValue &a_Val) const;
+    bool operator>=(const IValue &a_Val) const;
 
-	bool operator==(const IValue& a_Val) const;
-	bool operator!=(const IValue& a_Val) const;
-	bool operator< (const IValue& a_Val) const;
-	bool operator> (const IValue& a_Val) const;
-	bool operator<=(const IValue& a_Val) const;
-	bool operator>=(const IValue& a_Val) const;
+    virtual ICallback *AsICallback() override;
+    virtual IValue *AsIValue() override;
+    virtual Value *AsValue() = 0;
 
-	virtual ICallback* AsICallback() override;
-	virtual IValue* AsIValue() override;
-	virtual Value* AsValue() = 0;
+    virtual IValue &operator=(int_type val) = 0;
+    virtual IValue &operator=(float_type val) = 0;
+    virtual IValue &operator=(std::string val) = 0;
+    virtual IValue &operator=(bool_type val) = 0;
+    virtual IValue &operator=(const cmplx_type &val) = 0;
+    virtual IValue &operator=(const matrix_type &val) = 0;
+    IValue &operator=(const IValue &ref);
 
-	virtual IValue& operator=(int_type val) = 0;
-	virtual IValue& operator=(float_type val) = 0;
-	virtual IValue& operator=(std::string val) = 0;
-	virtual IValue& operator=(bool_type val) = 0;
-	virtual IValue& operator=(const cmplx_type& val) = 0;
-	virtual IValue& operator=(const matrix_type& val) = 0;
-	IValue& operator=(const IValue& ref);
+    virtual IValue &operator+=(const IValue &ref) = 0;
+    virtual IValue &operator-=(const IValue &ref) = 0;
+    virtual IValue &operator*=(const IValue &ref) = 0;
 
-	virtual IValue& operator+=(const IValue& ref) = 0;
-	virtual IValue& operator-=(const IValue& ref) = 0;
-	virtual IValue& operator*=(const IValue& ref) = 0;
+    /** \brief Returns a reference to a matrix element, row and column are zero based.
 
-	/** \brief Returns a reference to a matrix element, row and column are zero based.
+        The reference permits to modify the element. For this reason the matrix can no longer use
+        packed storage. If you just need the value use GetArray().At(row, col), large matrices
+        should be created with matrix_type and assigned as a whole.
+    */
+    virtual IValue &At(int nRow, int nCol = 0) = 0;
+    virtual IValue &At(const IValue &nRows, const IValue &nCols) = 0;
 
-		The reference permits to modify the element. For this reason the matrix can no longer use 
-		packed storage. If you just need the value use GetArray().At(row, col), large matrices 
-		should be created with matrix_type and assigned as a whole.
-	*/
-	virtual IValue& At(int nRow, int nCol = 0) = 0;
-	virtual IValue& At(const IValue& nRows, const IValue& nCols) = 0;
+    virtual int_type GetInteger() const = 0;
+    virtual float_type GetFloat() const = 0;
+    virtual float_type GetImag() const = 0;
+    virtual bool GetBool() const = 0;
+    virtual const cmplx_type &GetComplex() const = 0;
+    virtual const std::string &GetString() const = 0;
+    virtual const matrix_type &GetArray() const = 0;
+    virtual char GetType() const = 0;
+    virtual int GetRows() const = 0;
+    virtual int GetCols() const = 0;
 
-	virtual int_type GetInteger() const = 0;
-	virtual float_type GetFloat() const = 0;
-	virtual float_type GetImag() const = 0;
-	virtual bool GetBool() const = 0;
-	virtual const cmplx_type& GetComplex() const = 0;
-	virtual const std::string& GetString() const = 0;
-	virtual const matrix_type& GetArray() const = 0;
-	virtual char GetType() const = 0;
-	virtual int GetRows() const = 0;
-	virtual int GetCols() const = 0;
+    virtual std::string ToString() const override;
 
-	virtual std::string ToString() const override;
+    /** \brief Returns the dimension of the value represented by a value object.
 
-	/** \brief Returns the dimension of the value represented by a value object.
+        The value represents the dimension of the object. Possible value are:
+        <ul>
+          <li>0 - scalar</li>
+          <li>1 - vector</li>
+          <li>2 - matrix</li>
+        </ul>
+    */
+    inline int GetDim() const { return (IsMatrix()) ? GetArray().GetDim() : 0; }
 
-		The value represents the dimension of the object. Possible value are:
-		<ul>
-		  <li>0 - scalar</li>
-		  <li>1 - vector</li>
-		  <li>2 - matrix</li>
-		</ul>
-	*/
-	inline int GetDim() const
-	{
-		return (IsMatrix()) ? GetArray().GetDim() : 0;
-	}
+    virtual bool IsVariable() const = 0;
 
+    /** \brief Returns true if the type is either floating point or interger.
+        \throw nothrow
+    */
+    inline bool IsNonComplexScalar() const
+    {
+        char t = GetType();
+        return t == 'f' || t == 'i';
+    }
 
-	virtual bool  IsVariable() const = 0;
+    /** \brief Returns true if the type is not a vector and not a string.
+        \throw nothrow
+    */
+    inline bool IsScalar() const
+    {
+        char t = GetType();
+        return t == 'f' || t == 'i' || t == 'c';
+    }
 
+    /** \brief Returns true if this value represents a scalar value or a boolean value.
 
-	/** \brief Returns true if the type is either floating point or interger.
-		\throw nothrow
-	*/
-	inline bool IsNonComplexScalar() const
-	{
-		char t = GetType();
-		return t == 'f' || t == 'i';
-	}
+        Added to fix #117
+    */
+    inline bool IsScalarOrBool() const
+    {
+        char t = GetType();
+        return IsScalar() || t == 'b';
+    }
 
-	/** \brief Returns true if the type is not a vector and not a string.
-		\throw nothrow
-	*/
-	inline bool IsScalar() const
-	{
-		char t = GetType();
-		return t == 'f' || t == 'i' || t == 'c';
-	}
+    /** \brief Returns true if this value is a noncomplex integer.
+        \throw nothrow
+    */
+    inline bool IsInteger() const
+    {
+        // checking the type is is insufficient. The integer could be disguised
+        // as a float or a complex value
+        return IsScalar() && GetImag() == 0 && GetFloat() == static_cast<int_type>(GetFloat());
+    }
 
-	/** \brief Returns true if this value represents a scalar value or a boolean value. 
-	
-		Added to fix #117
-	*/
-	inline bool IsScalarOrBool() const
-	{
-		char t = GetType();
-		return IsScalar() || t == 'b';
-	}
+    /** \brief Returns true if this value is an array.
+        \throw nothrow
+    */
+    inline bool IsMatrix() const { return GetType() == 'm'; }
 
-	/** \brief Returns true if this value is a noncomplex integer.
-		\throw nothrow
-	*/
-	inline bool IsInteger() const
-	{
-		// checking the type is is insufficient. The integer could be disguised
-		// as a float or a complex value
-		return IsScalar() && GetImag() == 0 && GetFloat() == static_cast<int_type>(GetFloat());
-	}
+    /** \brief Returns true if this value is a complex value.
+        \throw nothrow
+    */
+    inline bool IsComplex() const { return GetType() == 'c' && GetImag() != 0; }
 
-
-	/** \brief Returns true if this value is an array.
-		\throw nothrow
-	*/
-	inline bool IsMatrix() const
-	{
-		return GetType() == 'm';
-	}
-
-
-	/** \brief Returns true if this value is a complex value.
-		\throw nothrow
-	*/
-	inline bool IsComplex() const
-	{
-		return GetType() == 'c' && GetImag() != 0;
-	}
-
-
-	/** \brief Returns true if this value is a string value.
-		\throw nothrow
-	*/
-	inline bool IsString() const
-	{
-		return GetType() == 's';
-	}
+    /** \brief Returns true if this value is a string value.
+        \throw nothrow
+    */
+    inline bool IsString() const { return GetType() == 's'; }
 
 protected:
-	virtual ~IValue() override;
+    virtual ~IValue() override;
 }; // class IValue
 
+Value operator*(const IValue &lhs, const IValue &rhs);
 
-Value operator*(const IValue& lhs, const IValue& rhs);
-
-}  // namespace mu
+} // namespace mup

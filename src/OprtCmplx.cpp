@@ -38,7 +38,8 @@
 #include <iomanip>
 #include <limits>
 
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -47,7 +48,7 @@ MUP_NAMESPACE_START
 //-------------------------------------------------------------------------------------------------
 
 OprtSignCmplx::OprtSignCmplx()
-:IOprtInfix("-", prINFIX)
+    : IOprtInfix("-", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -60,12 +61,12 @@ void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
         float_type re = stack[0]->GetFloat();
         float_type im = stack[0]->GetImag();
 
-        // Do not omit the test for zero! Multiplying 0 with -1 
+        // Do not omit the test for zero! Multiplying 0 with -1
         // will yield -0 on IEEE754 compliant implementations!
         // This would change the result of complex calculations:
-        // 
+        //
         // i.e. sqrt(-1 + (-0)i) !=  sqrt(-1 + 0i)
-        //                   -i  !=  i  
+        //                   -i  !=  i
         cmplx_type v((re == 0) ? 0 : -re, (im == 0) ? 0 : -im);
         Return(stack, 0, v);
     }
@@ -80,16 +81,10 @@ void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtSignCmplx::GetDesc() const
-{
-    return "negative sign operator";
-}
+const char *OprtSignCmplx::GetDesc() const { return "negative sign operator"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtSignCmplx::Clone() const
-{
-    return new OprtSignCmplx(*this);
-}
+IToken *OprtSignCmplx::Clone() const { return new OprtSignCmplx(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -98,7 +93,7 @@ IToken* OprtSignCmplx::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtSignPosCmplx::OprtSignPosCmplx()
-    :IOprtInfix("+", prINFIX)
+    : IOprtInfix("+", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -117,16 +112,10 @@ void OprtSignPosCmplx::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtSignPosCmplx::GetDesc() const
-{
-    return "+x - positive sign operator";
-}
+const char *OprtSignPosCmplx::GetDesc() const { return "+x - positive sign operator"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtSignPosCmplx::Clone() const
-{
-    return new OprtSignPosCmplx(*this);
-}
+IToken *OprtSignPosCmplx::Clone() const { return new OprtSignPosCmplx(*this); }
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -135,7 +124,7 @@ IToken* OprtSignPosCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtAddCmplx::OprtAddCmplx()
-:IOprtBin("+", (int)prADD_SUB, oaLEFT)
+    : IOprtBin("+", (int)prADD_SUB, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -163,22 +152,15 @@ void OprtAddCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
         if (!arg2->IsScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), arg2->GetType(), 'c', 2));
 
-        Return(stack, 0, cmplx_type(arg1->GetFloat() + arg2->GetFloat(),
-            arg1->GetImag() + arg2->GetImag()));
+        Return(stack, 0, cmplx_type(arg1->GetFloat() + arg2->GetFloat(), arg1->GetImag() + arg2->GetImag()));
     }
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtAddCmplx::GetDesc() const
-{
-    return "addition";
-}
+const char *OprtAddCmplx::GetDesc() const { return "addition"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtAddCmplx::Clone() const
-{
-    return new OprtAddCmplx(*this);
-}
+IToken *OprtAddCmplx::Clone() const { return new OprtAddCmplx(*this); }
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -187,7 +169,7 @@ IToken* OprtAddCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtSubCmplx::OprtSubCmplx()
-:IOprtBin("-", (int)prADD_SUB, oaLEFT)
+    : IOprtBin("-", (int)prADD_SUB, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -214,22 +196,16 @@ void OprtSubCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
         if (!stack[1]->IsScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'c', 2));
 
-        Return(stack, 0, cmplx_type(stack[0]->GetFloat() - stack[1]->GetFloat(),
-            stack[0]->GetImag() - stack[1]->GetImag()));
+        Return(stack, 0,
+               cmplx_type(stack[0]->GetFloat() - stack[1]->GetFloat(), stack[0]->GetImag() - stack[1]->GetImag()));
     }
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtSubCmplx::GetDesc() const
-{
-    return "subtraction";
-}
+const char *OprtSubCmplx::GetDesc() const { return "subtraction"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtSubCmplx::Clone() const
-{
-    return new OprtSubCmplx(*this);
-}
+IToken *OprtSubCmplx::Clone() const { return new OprtSubCmplx(*this); }
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -238,7 +214,7 @@ IToken* OprtSubCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtMulCmplx::OprtMulCmplx()
-:IOprtBin("*", (int)prMUL_DIV, oaLEFT)
+    : IOprtBin("*", (int)prMUL_DIV, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -254,16 +230,10 @@ void OprtMulCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtMulCmplx::GetDesc() const
-{
-    return "foo*bar - multiplication";
-}
+const char *OprtMulCmplx::GetDesc() const { return "foo*bar - multiplication"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtMulCmplx::Clone() const
-{
-    return new OprtMulCmplx(*this);
-}
+IToken *OprtMulCmplx::Clone() const { return new OprtMulCmplx(*this); }
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -271,9 +241,8 @@ IToken* OprtMulCmplx::Clone() const
 //
 //-------------------------------------------------------------------------------------------------
 
-
 OprtDivCmplx::OprtDivCmplx()
-:IOprtBin("/", (int)prMUL_DIV, oaLEFT)
+    : IOprtBin("/", (int)prMUL_DIV, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -292,27 +261,18 @@ void OprtDivCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
     }
     else if (stack[1]->IsMatrix() || !EvalElementwise(stack, num)) // dividing by a matrix is not supported
     {
-        // multiplication of two imaginary numbers      
-        float_type a = stack[0]->GetFloat(),
-            b = stack[0]->GetImag(),
-            c = stack[1]->GetFloat(),
-            d = stack[1]->GetImag(),
-            n = c*c + d*d;
-        Return(stack, 0, cmplx_type((a*c + b*d) / n, (b*c - a*d) / n));
+        // multiplication of two imaginary numbers
+        float_type a = stack[0]->GetFloat(), b = stack[0]->GetImag(), c = stack[1]->GetFloat(), d = stack[1]->GetImag(),
+                   n = c * c + d * d;
+        Return(stack, 0, cmplx_type((a * c + b * d) / n, (b * c - a * d) / n));
     }
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtDivCmplx::GetDesc() const
-{
-    return "division";
-}
+const char *OprtDivCmplx::GetDesc() const { return "division"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtDivCmplx::Clone() const
-{
-    return new OprtDivCmplx(*this);
-}
+IToken *OprtDivCmplx::Clone() const { return new OprtDivCmplx(*this); }
 
 //-------------------------------------------------------------------------------------------------
 //
@@ -321,7 +281,7 @@ IToken* OprtDivCmplx::Clone() const
 //-------------------------------------------------------------------------------------------------
 
 OprtPowCmplx::OprtPowCmplx()
-:IOprtBin("^", (int)prPOW, oaRIGHT)
+    : IOprtBin("^", (int)prPOW, oaRIGHT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -351,15 +311,12 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nr
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtPowCmplx::GetDesc() const
+const char *OprtPowCmplx::GetDesc() const
 {
     return "x^y - Raises x to the power of y. x may be a square matrix if y is an integer.";
 }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtPowCmplx::Clone() const
-{
-    return new OprtPowCmplx(*this);
-}
+IToken *OprtPowCmplx::Clone() const { return new OprtPowCmplx(*this); }
 
-} // namespace
+} // namespace mup

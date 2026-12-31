@@ -4,8 +4,8 @@
 <pre>
                __________                                 ____  ___
     _____  __ _\______   \_____ _______  ______ __________\   \/  /
-   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     / 
-  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \ 
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
   |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
         \/                     \/           \/     \/           \_/
                                        Copyright (C) 2026 Ingo Berg
@@ -15,24 +15,24 @@
   Copyright (C) 2026, Ingo Berg
   All rights reserved.
 
-  Redistribution and use in source and binary forms, with or without 
+  Redistribution and use in source and binary forms, with or without
   modification, are permitted provided that the following conditions are met:
 
-   * Redistributions of source code must retain the above copyright notice, 
+   * Redistributions of source code must retain the above copyright notice,
      this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above copyright notice, 
-     this list of conditions and the following disclaimer in the documentation 
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
      and/or other materials provided with the distribution.
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
-  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED 
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
-  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, 
-  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT 
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR 
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, 
-  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
-  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 </pre>
 */
@@ -41,104 +41,88 @@
 #include "ICallback.h"
 #include "IPrecedence.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
-
-    //------------------------------------------------------------------------------
-    /** \brief Interface for binary operators.
+//------------------------------------------------------------------------------
+/** \brief Interface for binary operators.
         \ingroup binop
 
       All classes representing binary operator callbacks must be derived from
       this base class.
     */
-    class IOprtBin : public ICallback,
-                     public IPrecedence
-    {
-    public:
+class IOprtBin : public ICallback, public IPrecedence
+{
+public:
+    IOprtBin(const char *a_szIdent, int nPrec, EOprtAsct eAsc);
+    virtual ~IOprtBin();
+    virtual std::string AsciiDump() const;
 
-      IOprtBin(const char *a_szIdent, int nPrec, EOprtAsct eAsc);
-      virtual ~IOprtBin();
-      virtual std::string AsciiDump() const;
+    //------------------------------------------
+    // IPrecedence implementation
+    //------------------------------------------
 
-      //------------------------------------------
-      // IPrecedence implementation
-      //------------------------------------------
+    virtual IPrecedence *AsIPrecedence();
+    virtual EOprtAsct GetAssociativity() const;
+    virtual int GetPri() const;
 
-      virtual IPrecedence* AsIPrecedence();
-      virtual EOprtAsct GetAssociativity() const;
-      virtual int GetPri() const;
+private:
+    int m_nPrec;
+    EOprtAsct m_eAsc;
+}; // class IOperator
 
-    private:
-      int m_nPrec;
-      EOprtAsct m_eAsc;
-    }; // class IOperator
-
-    //------------------------------------------------------------------------------
-    /** \brief Turns a binary operator for scalars into an element-wise matrix operator. 
+//------------------------------------------------------------------------------
+/** \brief Turns a binary operator for scalars into an element-wise matrix operator.
         \ingroup binop
     */
-    template<class TOprt>
-    class OprtElementwise : public TOprt
+template <class TOprt> class OprtElementwise : public TOprt
+{
+public:
+    explicit OprtElementwise(const char *a_szIdent) { this->SetIdent(a_szIdent); }
+
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override
     {
-    public:
-      explicit OprtElementwise(const char *a_szIdent)
-      {
-        this->SetIdent(a_szIdent);
-      }
-
-      virtual void Eval(ptr_val_type *stack, int argc, int nret) override
-      {
         if (!this->EvalElementwise(stack, argc))
-          TOprt::Eval(stack, argc, nret);
-      }
+            TOprt::Eval(stack, argc, nret);
+    }
 
-      virtual const char* GetDesc() const override
-      {
-        return "element-wise matrix operator";
-      }
+    virtual const char *GetDesc() const override { return "element-wise matrix operator"; }
 
-      virtual IToken* Clone() const override
-      {
-        return new OprtElementwise(*this);
-      }
-    };
+    virtual IToken *Clone() const override { return new OprtElementwise(*this); }
+};
 
-
-
-    //------------------------------------------------------------------------------
-    /** \brief Interface for unary postfix operators.
+//------------------------------------------------------------------------------
+/** \brief Interface for unary postfix operators.
         \ingroup postfix
     */
-    class IOprtPostfix : public ICallback
-    {
-    public:
-        IOprtPostfix(const char *a_szIdent);
-        virtual ~IOprtPostfix();
-        virtual std::string AsciiDump() const;
-    }; // class IOperator
+class IOprtPostfix : public ICallback
+{
+public:
+    IOprtPostfix(const char *a_szIdent);
+    virtual ~IOprtPostfix();
+    virtual std::string AsciiDump() const;
+}; // class IOperator
 
-
-    //------------------------------------------------------------------------------
-    /** \brief Interface for unary infix operators.
+//------------------------------------------------------------------------------
+/** \brief Interface for unary infix operators.
         \ingroup infix
     */
-    class IOprtInfix : public ICallback,
-                       public IPrecedence
-    {
-    public:
-      IOprtInfix(const char *a_szIdent, int nPrec);
-      virtual ~IOprtInfix();
-      virtual std::string AsciiDump() const;
+class IOprtInfix : public ICallback, public IPrecedence
+{
+public:
+    IOprtInfix(const char *a_szIdent, int nPrec);
+    virtual ~IOprtInfix();
+    virtual std::string AsciiDump() const;
 
-      //------------------------------------------
-      // IPrecedence implementation
-      //------------------------------------------
+    //------------------------------------------
+    // IPrecedence implementation
+    //------------------------------------------
 
-      virtual IPrecedence* AsIPrecedence();
-      virtual int GetPri() const;
-      virtual EOprtAsct GetAssociativity() const;
+    virtual IPrecedence *AsIPrecedence();
+    virtual int GetPri() const;
+    virtual EOprtAsct GetAssociativity() const;
 
-    private:
-      int m_nPrec;
-    }; // class IOperator
-}  // namespace mu
+private:
+    int m_nPrec;
+}; // class IOperator
+} // namespace mup

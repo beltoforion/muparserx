@@ -32,8 +32,8 @@
 #include <cmath>
 #include <limits>
 
-
-MUP_NAMESPACE_START
+namespace mup
+{
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -42,7 +42,7 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------------------------------------------
 
 OprtStrAdd::OprtStrAdd()
-:IOprtBin("//", (int)prADD_SUB, oaLEFT)
+    : IOprtBin("//", (int)prADD_SUB, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -55,17 +55,10 @@ void OprtStrAdd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtStrAdd::GetDesc() const
-{
-    return "string concatenation";
-}
+const char *OprtStrAdd::GetDesc() const { return "string concatenation"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtStrAdd::Clone() const
-{
-    return new OprtStrAdd(*this);
-}
-
+IToken *OprtStrAdd::Clone() const { return new OprtStrAdd(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -73,29 +66,35 @@ IToken* OprtStrAdd::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-#define MUP_COMPARE_OPRT(CLASS, OPRT, DESC)                          \
-    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)    \
-    {                                                                \
-        if (!EvalElementwise(stack, argc))                           \
-            Return(stack, 0, *stack[0] OPRT *stack[1]);              \
-    }                                                                \
-                                                                     \
-    const char* CLASS::GetDesc() const                          \
-    {                                                                \
-        return DESC;                                             \
-    }                                                                \
-                                                                     \
-    IToken* CLASS::Clone() const                                     \
-    {                                                                \
-        return new CLASS(*this);                                     \
-    }
+#define MUP_COMPARE_OPRT(CLASS, OPRT, DESC)                       \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/) \
+    {                                                             \
+        if (!EvalElementwise(stack, argc))                        \
+            Return(stack, 0, *stack[0] OPRT *stack[1]);           \
+    }                                                             \
+                                                                  \
+    const char *CLASS::GetDesc() const { return DESC; }           \
+                                                                  \
+    IToken *CLASS::Clone() const { return new CLASS(*this); }
 
-OprtEQ::OprtEQ() :IOprtBin("==", (int)prRELATIONAL1, oaLEFT) {}
-OprtNEQ::OprtNEQ(const char *a_szIdent) :IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT) {}
-OprtLT::OprtLT() :IOprtBin("<", (int)prRELATIONAL2, oaLEFT) {}
-OprtGT::OprtGT() :IOprtBin(">", (int)prRELATIONAL2, oaLEFT) {}
-OprtLE::OprtLE() :IOprtBin("<=", (int)prRELATIONAL2, oaLEFT) {}
-OprtGE::OprtGE() :IOprtBin(">=", (int)prRELATIONAL2, oaLEFT) {}
+OprtEQ::OprtEQ()
+    : IOprtBin("==", (int)prRELATIONAL1, oaLEFT)
+{}
+OprtNEQ::OprtNEQ(const char *a_szIdent)
+    : IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT)
+{}
+OprtLT::OprtLT()
+    : IOprtBin("<", (int)prRELATIONAL2, oaLEFT)
+{}
+OprtGT::OprtGT()
+    : IOprtBin(">", (int)prRELATIONAL2, oaLEFT)
+{}
+OprtLE::OprtLE()
+    : IOprtBin("<=", (int)prRELATIONAL2, oaLEFT)
+{}
+OprtGE::OprtGE()
+    : IOprtBin(">=", (int)prRELATIONAL2, oaLEFT)
+{}
 
 MUP_COMPARE_OPRT(OprtEQ, ==, "equals operator")
 MUP_COMPARE_OPRT(OprtNEQ, !=, "not equal operator")
@@ -128,7 +127,7 @@ static void CheckBool(const IValue &val, const std::string &ident, int arg)
 //-----------------------------------------------------------------------------------------------
 
 OprtAnd::OprtAnd()
-    :IOprtBin("&", (int)prBIT_AND, oaLEFT)
+    : IOprtBin("&", (int)prBIT_AND, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -156,8 +155,7 @@ void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
     if (!stack[1]->IsScalar())
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = stack[0]->GetFloat(),
-        b = stack[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
@@ -169,16 +167,10 @@ void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtAnd::GetDesc() const
-{
-    return "bitwise and for integers, logical and for boolean values";
-}
+const char *OprtAnd::GetDesc() const { return "bitwise and for integers, logical and for boolean values"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtAnd::Clone() const
-{
-    return new OprtAnd(*this);
-}
+IToken *OprtAnd::Clone() const { return new OprtAnd(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -187,7 +179,7 @@ IToken* OprtAnd::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtOr::OprtOr()
-    :IOprtBin("|", (int)prBIT_OR, oaLEFT)
+    : IOprtBin("|", (int)prBIT_OR, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -215,8 +207,7 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
     if (!stack[1]->IsScalar())
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = stack[0]->GetFloat(),
-        b = stack[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
@@ -228,16 +219,10 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtOr::GetDesc() const
-{
-    return "bitwise or for integers, logical or for boolean values";
-}
+const char *OprtOr::GetDesc() const { return "bitwise or for integers, logical or for boolean values"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtOr::Clone() const
-{
-    return new OprtOr(*this);
-}
+IToken *OprtOr::Clone() const { return new OprtOr(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -246,7 +231,7 @@ IToken* OprtOr::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtLogicOr::OprtLogicOr(const char *szIdent)
-    :IOprtBin(szIdent, (int)prLOGIC_OR, oaLEFT)
+    : IOprtBin(szIdent, (int)prLOGIC_OR, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -257,16 +242,10 @@ void OprtLogicOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtLogicOr::GetDesc() const
-{
-    return "logical or";
-}
+const char *OprtLogicOr::GetDesc() const { return "logical or"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtLogicOr::Clone() const
-{
-    return new OprtLogicOr(*this);
-}
+IToken *OprtLogicOr::Clone() const { return new OprtLogicOr(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -275,7 +254,7 @@ IToken* OprtLogicOr::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtLogicAnd::OprtLogicAnd(const char *szIdent)
-    :IOprtBin(szIdent, (int)prLOGIC_AND, oaLEFT)
+    : IOprtBin(szIdent, (int)prLOGIC_AND, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -286,17 +265,10 @@ void OprtLogicAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtLogicAnd::GetDesc() const
-{
-    return "logical and";
-}
+const char *OprtLogicAnd::GetDesc() const { return "logical and"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtLogicAnd::Clone() const
-{
-    return new OprtLogicAnd(*this);
-}
-
+IToken *OprtLogicAnd::Clone() const { return new OprtLogicAnd(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -305,7 +277,7 @@ IToken* OprtLogicAnd::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtShl::OprtShl()
-    :IOprtBin("<<", (int)prSHIFT, oaLEFT)
+    : IOprtBin("<<", (int)prSHIFT, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -319,16 +291,17 @@ void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
     if (!stack[1]->IsScalar())
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = stack[0]->GetFloat(),
-        b = stack[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
+        throw ParserError(
+            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != (int_type)b)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
+        throw ParserError(
+            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type result = a*std::pow(2, b);
+    float_type result = a * std::pow(2, b);
     int numDigits = std::numeric_limits<float_type>::digits10;
 
     if (std::fabs(result) >= std::fabs(std::pow(10.0, numDigits)))
@@ -345,16 +318,10 @@ void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtShl::GetDesc() const
-{
-    return "shift left";
-}
+const char *OprtShl::GetDesc() const { return "shift left"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtShl::Clone() const
-{
-    return new OprtShl(*this);
-}
+IToken *OprtShl::Clone() const { return new OprtShl(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -363,7 +330,7 @@ IToken* OprtShl::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtShr::OprtShr()
-    :IOprtBin(">>", (int)prSHIFT, oaLEFT)
+    : IOprtBin(">>", (int)prSHIFT, oaLEFT)
 {}
 
 //-----------------------------------------------------------
@@ -377,16 +344,17 @@ void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
     if (!stack[1]->IsScalar())
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = stack[0]->GetFloat(),
-        b = stack[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
+        throw ParserError(
+            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != (int_type)b)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
+        throw ParserError(
+            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type result = a*std::pow(2, -b);
+    float_type result = a * std::pow(2, -b);
     int numDigits = std::numeric_limits<float_type>::digits10;
 
     if (std::fabs(result) >= std::fabs(std::pow(10.0, numDigits)))
@@ -399,16 +367,10 @@ void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtShr::GetDesc() const
-{
-    return "shift right";
-}
+const char *OprtShr::GetDesc() const { return "shift right"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtShr::Clone() const
-{
-    return new OprtShr(*this);
-}
+IToken *OprtShr::Clone() const { return new OprtShr(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -417,7 +379,7 @@ IToken* OprtShr::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtNot::OprtNot()
-    :IOprtInfix("~", prINFIX)
+    : IOprtInfix("~", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -428,16 +390,10 @@ void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtNot::GetDesc() const
-{
-    return "~x - logical not";
-}
+const char *OprtNot::GetDesc() const { return "~x - logical not"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtNot::Clone() const
-{
-    return new OprtNot(*this);
-}
+IToken *OprtNot::Clone() const { return new OprtNot(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -446,7 +402,7 @@ IToken* OprtNot::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtCastToFloat::OprtCastToFloat()
-    :IOprtInfix("(float)", prINFIX)
+    : IOprtInfix("(float)", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -456,9 +412,7 @@ void OprtCastToFloat::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
     {
     case 'i':
     case 'f':
-    case 'b':
-        Return(stack, 0, stack[0]->GetFloat());
-        break;
+    case 'b': Return(stack, 0, stack[0]->GetFloat()); break;
 
     default:
     {
@@ -472,16 +426,10 @@ void OprtCastToFloat::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtCastToFloat::GetDesc() const
-{
-    return "cast a value into a floating point number";
-}
+const char *OprtCastToFloat::GetDesc() const { return "cast a value into a floating point number"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtCastToFloat::Clone() const
-{
-    return new OprtCastToFloat(*this);
-}
+IToken *OprtCastToFloat::Clone() const { return new OprtCastToFloat(*this); }
 
 //-----------------------------------------------------------------------------------------------
 //
@@ -490,7 +438,7 @@ IToken* OprtCastToFloat::Clone() const
 //-----------------------------------------------------------------------------------------------
 
 OprtCastToInt::OprtCastToInt()
-    :IOprtInfix("(int)", prINFIX)
+    : IOprtInfix("(int)", prINFIX)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -500,9 +448,7 @@ void OprtCastToInt::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
     {
     case 'f':
     case 'i':
-    case 'b':
-        Return(stack, 0, (float_type)((int_type)stack[0]->GetFloat()));
-        break;
+    case 'b': Return(stack, 0, (float_type)((int_type)stack[0]->GetFloat())); break;
 
     default:
     {
@@ -516,15 +462,9 @@ void OprtCastToInt::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char* OprtCastToInt::GetDesc() const
-{
-    return "cast a value into a floating point number";
-}
+const char *OprtCastToInt::GetDesc() const { return "cast a value into a floating point number"; }
 
 //-----------------------------------------------------------------------------------------------
-IToken* OprtCastToInt::Clone() const
-{
-    return new OprtCastToInt(*this);
-}
+IToken *OprtCastToInt::Clone() const { return new OprtCastToInt(*this); }
 
-}
+} // namespace mup

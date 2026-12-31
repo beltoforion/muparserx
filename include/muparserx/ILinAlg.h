@@ -44,74 +44,75 @@
 #include "Types.h"
 #include "MatrixError.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
-
-  //------------------------------------------------------------------------------
-  /** \brief A matrix of plain numbers, stored column by column without gaps. 
+//------------------------------------------------------------------------------
+/** \brief A matrix of plain numbers, stored column by column without gaps.
 
     This is the memory layout expected by LAPACK and by Eigen.
   */
-  template<typename T>
-  class DenseMatrix
-  {
-  public:
+template <typename T> class DenseMatrix
+{
+public:
     DenseMatrix(int rows, int cols)
-      :m_nRows(rows)
-      ,m_nCols(cols)
-      ,m_vData(static_cast<std::size_t>(rows) * cols)
+        : m_nRows(rows)
+        , m_nCols(cols)
+        , m_vData(static_cast<std::size_t>(rows) * cols)
     {}
 
     int GetRows() const { return m_nRows; }
     int GetCols() const { return m_nCols; }
 
-    T* Data()             { return m_vData.data(); }
-    const T* Data() const { return m_vData.data(); }
+    T *Data() { return m_vData.data(); }
+    const T *Data() const { return m_vData.data(); }
 
-    T& At(int row, int col)             { return m_vData[static_cast<std::size_t>(col) * m_nRows + row]; }
-    const T& At(int row, int col) const { return m_vData[static_cast<std::size_t>(col) * m_nRows + row]; }
+    T &At(int row, int col) { return m_vData[static_cast<std::size_t>(col) * m_nRows + row]; }
+    const T &At(int row, int col) const { return m_vData[static_cast<std::size_t>(col) * m_nRows + row]; }
 
-  private:
+private:
     int m_nRows;
     int m_nCols;
     std::vector<T> m_vData;
-  };
+};
 
-  //------------------------------------------------------------------------------
-  /** \brief To be thrown by ILinAlg::Solve if there is no unique solution. */
-  class SingularMatrixError : public MatrixError
-  {
-  public:
+//------------------------------------------------------------------------------
+/** \brief To be thrown by ILinAlg::Solve if there is no unique solution. */
+class SingularMatrixError : public MatrixError
+{
+public:
     SingularMatrixError()
-      :MatrixError("Singular matrix")
+        : MatrixError("Singular matrix")
     {}
-  };
+};
 
-  //------------------------------------------------------------------------------
-  /** \brief Interface for the linear algebra used by A\b, inv, det and A^-1. 
+//------------------------------------------------------------------------------
+/** \brief Interface for the linear algebra used by A\b, inv, det and A^-1.
 
-    Implement this interface to use the library of your choice and activate it 
-    with ParserXBase::SetLinAlg. Copies of a parser share the object, its methods 
+    Implement this interface to use the library of your choice and activate it
+    with ParserXBase::SetLinAlg. Copies of a parser share the object, its methods
     may be called from several threads at the same time.
   */
-  class ILinAlg
-  {
-  public:
+class ILinAlg
+{
+public:
     virtual ~ILinAlg() = default;
 
     /** \brief Solve A*X = B.
         \param X [out] The solution, has the proper size already.
         \throw SingularMatrixError if A is singular, close to singular or if it does not have full rank.
 
-      A and B have the same number of rows. If A is not a square matrix the solution 
+      A and B have the same number of rows. If A is not a square matrix the solution
       must minimize the squared error.
     */
-    virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type> &B, DenseMatrix<float_type> &X) const = 0;
-    virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B, DenseMatrix<cmplx_type> &X) const = 0;
+    virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type> &B,
+                       DenseMatrix<float_type> &X) const = 0;
+    virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B,
+                       DenseMatrix<cmplx_type> &X) const = 0;
 
     /** \brief Returns the determinant of a square matrix. */
     virtual float_type Det(const DenseMatrix<float_type> &A) const = 0;
     virtual cmplx_type Det(const DenseMatrix<cmplx_type> &A) const = 0;
-  };
+};
 
-MUP_NAMESPACE_END
+} // namespace mup

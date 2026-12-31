@@ -39,29 +39,31 @@
 #include "ILinAlg.h"
 #include "FwdDecl.h"
 
+namespace mup
+{
 
-MUP_NAMESPACE_START
+//------------------------------------------------------------------------------
+/** \brief The built-in linear algebra, it does not depend on other libraries.
 
-  //------------------------------------------------------------------------------
-  /** \brief The built-in linear algebra, it does not depend on other libraries. 
-
-    Square systems are solved with a LU decomposition, all others with a QR 
+    Square systems are solved with a LU decomposition, all others with a QR
     decomposition.
   */
-  class LinAlg : public ILinAlg
-  {
-  public:
-    virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type> &B, DenseMatrix<float_type> &X) const override;
-    virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B, DenseMatrix<cmplx_type> &X) const override;
+class LinAlg : public ILinAlg
+{
+public:
+    virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type> &B,
+                       DenseMatrix<float_type> &X) const override;
+    virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B,
+                       DenseMatrix<cmplx_type> &X) const override;
     virtual float_type Det(const DenseMatrix<float_type> &A) const override;
     virtual cmplx_type Det(const DenseMatrix<cmplx_type> &A) const override;
-  };
+};
 
-  //------------------------------------------------------------------------------
-  // The connection between the values of the parser and ILinAlg. 
-  // Scalars are treated as matrices with a single element.
-  matrix_type LinSolve(const ILinAlg &linalg, const IValue &A, const IValue &B);
-  matrix_type LinInverse(const ILinAlg &linalg, const IValue &A);
-  Value LinDet(const ILinAlg &linalg, const IValue &A);
+//------------------------------------------------------------------------------
+// The connection between the values of the parser and ILinAlg.
+// Scalars are treated as matrices with a single element.
+matrix_type LinSolve(const ILinAlg &linalg, const IValue &A, const IValue &B);
+matrix_type LinInverse(const ILinAlg &linalg, const IValue &A);
+Value LinDet(const ILinAlg &linalg, const IValue &A);
 
-MUP_NAMESPACE_END
+} // namespace mup
