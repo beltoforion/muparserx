@@ -67,16 +67,7 @@ void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
         cmplx_type v((re == 0) ? 0 : -re, (im == 0) ? 0 : -im);
         Return(stack, 0, v);
     }
-    else if (stack[0]->GetType() == 'm')
-    {
-        Value v(stack[0]->GetRows(), 0);
-        for (int i = 0; i < stack[0]->GetRows(); ++i)
-        {
-            v.At(i) = stack[0]->At(i).GetComplex() * (float_type)-1.0;
-        }
-        Return(stack, 0, v);
-    }
-    else
+    else if (!EvalElementwise(stack, a_iArgc))
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPE;

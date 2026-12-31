@@ -91,6 +91,9 @@ void PackageNonCmplx::AddToParser(ParserXBase *pParser)
   pParser->DefineOprt(new OprtMul());
   pParser->DefineOprt(new OprtDiv());
   pParser->DefineOprt(new OprtPow);
+  pParser->DefineOprt(new OprtElementwise<OprtMul>(_T(".*")));
+  pParser->DefineOprt(new OprtElementwise<OprtDiv>(_T("./")));
+  pParser->DefineOprt(new OprtElementwise<OprtPow>(_T(".^")));
 }
 
 //------------------------------------------------------------------------------

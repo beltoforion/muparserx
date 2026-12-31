@@ -74,6 +74,37 @@ MUP_NAMESPACE_START
       EOprtAsct m_eAsc;
     }; // class IOperator
 
+    //------------------------------------------------------------------------------
+    /** \brief Turns a binary operator for scalars into an element-wise matrix operator. 
+        \ingroup binop
+    */
+    template<class TOprt>
+    class OprtElementwise : public TOprt
+    {
+    public:
+      explicit OprtElementwise(const char_type *a_szIdent)
+      {
+        this->SetIdent(a_szIdent);
+      }
+
+      virtual void Eval(ptr_val_type *stack, int argc, int nret) override
+      {
+        if (!this->EvalElementwise(stack, argc))
+          TOprt::Eval(stack, argc, nret);
+      }
+
+      virtual const char_type* GetDesc() const override
+      {
+        return _T("element-wise matrix operator");
+      }
+
+      virtual IToken* Clone() const override
+      {
+        return new OprtElementwise(*this);
+      }
+    };
+
+
 
     //------------------------------------------------------------------------------
     /** \brief Interface for unary postfix operators.

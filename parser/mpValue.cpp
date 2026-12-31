@@ -628,6 +628,9 @@ int_type Value::GetInteger() const
 //---------------------------------------------------------------------------
 float_type Value::GetFloat() const
 {
+	if (m_cType == 'm')
+		CheckType('f');
+
 	return m_val.real();
 }
 
@@ -671,6 +674,9 @@ float_type Value::GetImag() const
 	*/
 const cmplx_type& Value::GetComplex() const
 {
+	if (m_cType == 'm')
+		CheckType('f');
+
 	return m_val;
 }
 

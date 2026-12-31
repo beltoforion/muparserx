@@ -53,9 +53,10 @@ MUP_NAMESPACE_START
     :ICallback(cmFUNC, _T(IDENT), 1)                                 \
     {}                                                               \
                                                                      \
-    void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)        \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)    \
     {                                                                \
-      Return(stack, 0, FUNC(stack[0]->GetFloat()));                            \
+      if (!EvalElementwise(stack, argc))                             \
+        Return(stack, 0, FUNC(stack[0]->GetFloat()));                \
     }                                                                \
                                                                      \
     const char_type* CLASS::GetDesc() const                          \

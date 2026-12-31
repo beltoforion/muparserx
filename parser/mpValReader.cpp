@@ -63,6 +63,14 @@ bool DblValReader::IsValue(const char_type* a_szExpr, int& a_iPos, Value& a_Val)
 	if (!stat)
 		return false;
 
+	// The dot belongs to the operator in "2.*A", "2./A" and "2.^A"
+	if (parsedLen > 1 && a_szExpr[a_iPos + parsedLen - 1] == '.')
+	{
+		const char_type next = a_szExpr[a_iPos + parsedLen];
+		if (next == '*' || next == '/' || next == '^')
+			--parsedLen;
+	}
+
 	a_iPos += parsedLen;
 
 	// Finally i have to check if the next sign is the "i" for a imaginary unit

@@ -208,6 +208,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestMatrixSyntax);
 	AddTest(&ParserTester::TestMultiAssign);
 	AddTest(&ParserTester::TestRange);
+	AddTest(&ParserTester::TestElementwise);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -509,8 +510,8 @@ int ParserTester::TestComplex()
 	iNumErr += EqnTest(_T("ca!=1+i"), false, true);
 	iNumErr += EqnTest(_T("ca!=ca"), false, true);
 	iNumErr += EqnTest(_T("ca!=cb"), true, true);
-	iNumErr += EqnTest(_T("ca!=va"), true, true);
-	iNumErr += EqnTest(_T("ca==va"), false, true);
+	iNumErr += EqnTest(_T("ca!=va"), matrix_type(3, Value(true)), true);
+	iNumErr += EqnTest(_T("ca==va"), matrix_type(3, Value(false)), true);
 
 	// When comparing complex number Matlab/Octave compare only the real part
 	// I'll do the same...
@@ -1072,11 +1073,6 @@ int ParserTester::TestVector()
 	iNumErr += ThrowTest(_T("va(1"), ecMISSING_PARENS);
 	iNumErr += ThrowTest(_T("va(1)]"), ecUNEXPECTED_SQR_BRACKET);
 
-	//iNumErr += ThrowTest(_T("va==9"),      ecEVAL);
-	//iNumErr += ThrowTest(_T("va==a"),      ecEVAL);
-	//iNumErr += ThrowTest(_T("a==va"),      ecEVAL);
-	//iNumErr += ThrowTest(_T("9==va"),      ecEVAL);
-
 	Value v(3, 0);
 	v.At(0) = (float_type)5.0;
 	v.At(1) = (float_type)5.0;
@@ -1095,13 +1091,6 @@ int ParserTester::TestVector()
 
 	iNumErr += EqnTest(_T("sizeof(va+vb)"), 3.0, true);
 	iNumErr += EqnTest(_T("sizeof(va-vb)"), 3.0, true);
-
-	iNumErr += EqnTest(_T("va==vb"), false, true);
-	iNumErr += EqnTest(_T("va!=vb"), true, true);
-	//iNumErr += EqnTest(_T("va<vb"),  false, true);
-	//iNumErr += EqnTest(_T("va>vb"),  true, true);
-	//iNumErr += EqnTest(_T("va<=vb"), false, true);
-	//iNumErr += EqnTest(_T("va>=vb"), true, true);
 
 	iNumErr += EqnTest(_T("vb(va(1))"), 4.0, true);
 	iNumErr += EqnTest(_T("m1(1,1)+m1(2,2)+m1(3,3)"), 3.0, true);
@@ -1411,6 +1400,185 @@ int ParserTester::TestMultiAssign()
 }
 
 //---------------------------------------------------------------------------
+/** \brief Check if two expressions yield the same result, both in the complex and the non-complex package. */
+int ParserTester::PairTest(const string_type &a_str, const string_type &a_expected)
+{
+	int iNumErr = 0;
+	for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
+	{
+		ParserX p(package);
+		Value a((float_type)1), b((float_type)2), c((float_type)3), va(3, 0.0), vb(3, 0.0), m2(3, 3, 0.0), m3(2, 2, 0.0);
+		for (int i = 0; i < 9; ++i)
+			m2.At(i / 3, i % 3) = (float_type)(i + 1);
+		for (int i = 0; i < 3; ++i)
+		{
+			va.At(i) = (float_type)(i + 1);
+			vb.At(i) = (float_type)(4 - i);
+		}
+		for (int i = 0; i < 4; ++i)
+			m3.At(i / 2, i % 2) = (float_type)(i + 1);
+
+		p.DefineVar(_T("a"), Variable(&a));
+		p.DefineVar(_T("b"), Variable(&b));
+		p.DefineVar(_T("c"), Variable(&c));
+		p.DefineVar(_T("va"), Variable(&va));
+		p.DefineVar(_T("vb"), Variable(&vb));
+		p.DefineVar(_T("m2"), Variable(&m2));
+		p.DefineVar(_T("m3"), Variable(&m3));
+
+		ParserTester::c_iCount++;
+		try
+		{
+			// Evaluate twice, the second time from bytecode
+			p.SetExpr(a_expected);
+			Value expected = p.Eval();
+			p.SetExpr(a_str);
+			Value v1 = p.Eval(), v2 = p.Eval();
+			if (v1 != expected || v2 != expected)
+			{
+				*m_stream << _T("\n  ") << a_str << _T(" : ") << v1.ToString() << _T("  Expected: ") << expected.ToString();
+				iNumErr++;
+			}
+		}
+		catch (ParserError &e)
+		{
+			*m_stream << _T("\n  ") << a_str << _T(" : ") << e.GetMsg();
+			iNumErr++;
+		}
+	}
+
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestElementwise()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing element-wise operations...");
+
+	// Expressions yielding the same result. (m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
+	const char_type *szPairs[][2] = {
+		// + - * and signs use all columns
+		{ _T("-m3"), _T("[-1 -2;-3 -4]") },
+		{ _T("+m3"), _T("m3") },
+		{ _T("-(1:3)"), _T("[-1 -2 -3]") },
+		{ _T("m3+m3"), _T("[2 4;6 8]") },
+		{ _T("m3-m3'"), _T("[0 -1;1 0]") },
+		{ _T("m3*m3"), _T("[7 10;15 22]") },
+		{ _T("m3*[1;2]"), _T("[5;11]") },
+		{ _T("[1 2]*m3"), _T("[7 10]") },
+		{ _T("va'*vb"), _T("16") },
+		{ _T("va*vb'"), _T("[4 3 2;8 6 4;12 9 6]") },
+		{ _T("2*m3"), _T("[2 4;6 8]") },
+		{ _T("m3*2"), _T("[2 4;6 8]") },
+		// element-wise operators
+		{ _T("m3.*m3"), _T("[1 4;9 16]") },
+		{ _T("m3 .* m3"), _T("[1 4;9 16]") },
+		{ _T("m3./m3"), _T("ones(2,2)") },
+		{ _T("m3.^2"), _T("[1 4;9 16]") },
+		{ _T("m3.^m3"), _T("[1 4;27 256]") },
+		{ _T("m3./2"), _T("[0.5 1;1.5 2]") },
+		{ _T("(1:3).*(4:6)"), _T("[4 10 18]") },
+		{ _T("va.*vb"), _T("[4;6;6]") },
+		{ _T("3.*4"), _T("12") },
+		{ _T("a+b.*c"), _T("7") },
+		{ _T("b.*c.^2"), _T("18") },
+		{ _T("-va.^2"), _T("[-1;-4;-9]") },
+		{ _T("va.*[2;2;2](1)"), _T("[2;4;6]") },
+		// the dot is part of the operator, not of the number
+		{ _T("2.*m3"), _T("[2 4;6 8]") },
+		{ _T("12./m3"), _T("[12 6;4 3]") },
+		{ _T("2.^m3"), _T("[2 4;8 16]") },
+		{ _T("2.0*m3"), _T("[2 4;6 8]") },
+		{ _T("2.5.*m3"), _T("[2.5 5;7.5 10]") },
+		{ _T("m3*2.*m3"), _T("[2 8;18 32]") },
+		{ _T("1./4"), _T("0.25") },
+		{ _T("2.+1"), _T("3") },
+		{ _T("1.e1.*2"), _T("20") },
+		// whitespace in matrix literals
+		{ _T("[a .*b]"), _T("2") },
+		{ _T("[a .* b]"), _T("2") },
+		{ _T("[a .5]"), _T("[1 0.5]") },
+		{ _T("[va.*vb va]"), _T("[4 1;6 2;6 3]") },
+		// comparison
+		{ _T("va==vb"), _T("[false;false;false]") },
+		{ _T("va!=vb"), _T("[true;true;true]") },
+		{ _T("m3==m3"), _T("[true true;true true]") },
+		{ _T("m3==2"), _T("[false true;false false]") },
+		{ _T("2==m3"), _T("[false true;false false]") },
+		{ _T("va<vb"), _T("[true;true;false]") },
+		{ _T("va>vb"), _T("[false;false;true]") },
+		{ _T("va<=2"), _T("[true;true;false]") },
+		{ _T("va>=2"), _T("[false;true;true]") },
+		{ _T("1:3==2"), _T("[false true false]") },
+		{ _T("[\"a\" \"b\"]==\"b\""), _T("[false true]") },
+		// functions
+		{ _T("sin(m3)"), _T("[sin(1) sin(2);sin(3) sin(4)]") },
+		{ _T("cos(va)"), _T("[cos(1);cos(2);cos(3)]") },
+		{ _T("tan(va)"), _T("[tan(1);tan(2);tan(3)]") },
+		{ _T("sinh(va)"), _T("[sinh(1);sinh(2);sinh(3)]") },
+		{ _T("cosh(va)"), _T("[cosh(1);cosh(2);cosh(3)]") },
+		{ _T("tanh(va)"), _T("[tanh(1);tanh(2);tanh(3)]") },
+		{ _T("exp(0:1)"), _T("[exp(0) exp(1)]") },
+		{ _T("ln(va)"), _T("[ln(1);ln(2);ln(3)]") },
+		{ _T("log(va)"), _T("[log(1);log(2);log(3)]") },
+		{ _T("log2(va)"), _T("[log2(1);log2(2);log2(3)]") },
+		{ _T("log10(va)"), _T("[log10(1);log10(2);log10(3)]") },
+		{ _T("sqrt([1 4 9])"), _T("[1 2 3]") },
+		{ _T("abs([-1 2;3 -4])"), _T("m3") },
+		{ _T("sqrt(va.^2)"), _T("va") },
+	};
+
+	for (const auto &sz : szPairs)
+		iNumErr += PairTest(sz[0], sz[1]);
+
+	// complex numbers
+	iNumErr += EqnTest(_T("real([1+2i 3])(1)"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("imag([1+2i 3])(1)"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("conj([1+2i 3])(1)"), cmplx_type(1, -2), true);
+	iNumErr += EqnTest(_T("arg([1 1i])(1)"), (float_type)0.0, true);
+	iNumErr += EqnTest(_T("sqrt([-4 4])(1)"), cmplx_type(0, 2), true);
+	iNumErr += EqnTest(_T("sqrt(-[4 4])(1)"), cmplx_type(0, 2), true);
+	iNumErr += EqnTest(_T("(-[1+2i 3])(1)"), cmplx_type(-1, -2), true);
+
+	// The arguments must not be changed
+	iNumErr += EqnTest(_T("sin(va)\nva.*va\n-va\nva==va\nva(3)"), (float_type)3.0, true);
+
+	iNumErr += ThrowTest(_T("va.*m1"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va==m1"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va.*[1 2 3]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va.*\"a\""), ecEVAL);
+	iNumErr += ThrowTest(_T(".*va"), ecUNEXPECTED_OPERATOR);
+	iNumErr += ThrowTest(_T("va.*"), ecUNEXPECTED_EOF);
+
+	// Only defined for scalars, unlike the element-wise operators.
+	for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
+	{
+		for (const char_type *szExpr : { _T("x^2"), _T("2^x"), _T("(-2)^x"), _T("x/2"), _T("2/x"), _T("x/x"), _T("x+1"), _T("1-x"),
+			_T("pow(x,2)"), _T("pow(2,x)"), _T("x+=x"), _T("x+=1"), _T("x*=2"), _T("x/=2"), _T("x&1"), _T("x<<1"), _T("x&&true"), 
+			_T("x ? 1 : 2"), _T("(int)x"), _T("x!"), _T("norm(x)") })
+		{
+			ParserX p(package);
+			Value x(2, 2, 1.0);
+			p.DefineVar(_T("x"), Variable(&x));
+			p.SetExpr(szExpr);
+			ParserTester::c_iCount++;
+			try
+			{
+				string_type sRes = p.Eval().ToString();
+				*m_stream << _T("\n  Expression failed: ") << szExpr << _T(" : ") << sRes << _T(" (no exception raised)");
+				iNumErr++;
+			}
+			catch (ParserError &)
+			{}
+		}
+	}
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
 int ParserTester::TestRange()
 {
 	int iNumErr = 0;
@@ -1482,40 +1650,7 @@ int ParserTester::TestRange()
 	};
 
 	for (const auto &sz : szPairs)
-	{
-		ParserX p;
-		Value a((float_type)1), b((float_type)2), c((float_type)3), va(3, 0.0), m2(3, 3, 0.0);
-		for (int i = 0; i < 9; ++i)
-			m2.At(i / 3, i % 3) = (float_type)(i + 1);
-		for (int i = 0; i < 3; ++i)
-			va.At(i) = (float_type)(i + 1);
-
-		p.DefineVar(_T("a"), Variable(&a));
-		p.DefineVar(_T("b"), Variable(&b));
-		p.DefineVar(_T("c"), Variable(&c));
-		p.DefineVar(_T("va"), Variable(&va));
-		p.DefineVar(_T("m2"), Variable(&m2));
-
-		ParserTester::c_iCount++;
-		try
-		{
-			// Evaluate twice, the second time from bytecode
-			p.SetExpr(sz[1]);
-			Value expected = p.Eval();
-			p.SetExpr(sz[0]);
-			Value v1 = p.Eval(), v2 = p.Eval();
-			if (v1 != expected || v2 != expected)
-			{
-				*m_stream << _T("\n  ") << sz[0] << _T(" : ") << v1.ToString() << _T("  Expected: ") << expected.ToString();
-				iNumErr++;
-			}
-		}
-		catch (ParserError &e)
-		{
-			*m_stream << _T("\n  ") << sz[0] << _T(" : ") << e.GetMsg();
-			iNumErr++;
-		}
-	}
+		iNumErr += PairTest(sz[0], sz[1]);
 
 	iNumErr += EqnTest(_T("a=1:3\na(2)=7\na(2)+a(end)"), (float_type)10.0, true);
 	iNumErr += ThrowTest(_T("3:1"), ecDOMAIN_ERROR);

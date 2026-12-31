@@ -165,6 +165,49 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
+  void ICallback::EvalElements(ptr_val_type *stack, int argc)
+  {
+    int rows = 1, cols = 1;
+    for (int i = 0; i < argc; ++i)
+    {
+      const int r = stack[i]->GetRows(), c = stack[i]->GetCols();
+      if (r == 1 && c == 1)
+        continue;
+
+      if ((rows != 1 || cols != 1) && (rows != r || cols != c))
+        throw MatrixError("Matrix dimension mismatch");
+
+      rows = r;
+      cols = c;
+    }
+
+    matrix_type out(rows, cols);
+    std::vector<ptr_val_type> args(argc);
+    for (ptr_val_type &arg : args)
+      arg.Reset(CreateValue());
+
+    for (int row = 0; row < rows; ++row)
+    {
+      for (int col = 0; col < cols; ++col)
+      {
+        for (int i = 0; i < argc; ++i)
+        {
+          const IValue &val = stack[i]->At(row % stack[i]->GetRows(), col % stack[i]->GetCols());
+          if (val.IsMatrix())
+            throw MatrixError("A matrix can not be an element of another matrix");
+
+          *args[i] = val;
+        }
+
+        Eval(args.data(), argc, 1);
+        out.At(row, col) = *args[0];
+      }
+    }
+
+    Return(stack, 0, out);
+  }
+
+  //------------------------------------------------------------------------------
   void ICallback::Assign(IValue &target, const IValue &val)
   {
     if (val.IsMatrix())

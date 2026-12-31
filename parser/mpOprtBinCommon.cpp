@@ -78,9 +78,10 @@ OprtEQ::OprtEQ()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtEQ::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void OprtEQ::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, *stack[0] == *stack[1]);
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, *stack[0] == *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -106,9 +107,10 @@ OprtNEQ::OprtNEQ()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtNEQ::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void OprtNEQ::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, *stack[0] != *stack[1]);
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, *stack[0] != *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -134,9 +136,10 @@ OprtLT::OprtLT()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtLT::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void OprtLT::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, *stack[0] < *stack[1]);
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, *stack[0] < *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -161,9 +164,10 @@ OprtGT::OprtGT()
     :IOprtBin(_T(">"), (int)prRELATIONAL2, oaLEFT) {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtGT::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void OprtGT::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, *stack[0] > *stack[1]);
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, *stack[0] > *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -189,9 +193,10 @@ OprtLE::OprtLE()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtLE::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void OprtLE::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, *stack[0] <= *stack[1]);
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, *stack[0] <= *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -217,9 +222,10 @@ OprtGE::OprtGE()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtGE::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void OprtGE::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, *stack[0] >= *stack[1]);
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, *stack[0] >= *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------

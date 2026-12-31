@@ -94,6 +94,26 @@ MUP_NAMESPACE_START
       parent_type* GetParent();
       void  SetArgc(int argc);
 
+      /** \brief Apply a callback written for scalars to each element of its matrix arguments.
+          \return false if there is no matrix among the arguments. Nothing was done in this case.
+
+        Eval is called once for each element, scalars are used for all elements. 
+        The result replaces the first argument.
+      */
+      bool EvalElementwise(ptr_val_type *stack, int argc)
+      {
+        for (int i = 0; i < argc; ++i)
+        {
+          if (stack[i]->IsMatrix())
+          {
+            EvalElements(stack, argc);
+            return true;
+          }
+        }
+
+        return false;
+      }
+
       /** \brief Write a return value to the stack. 
 
         A variable located at this stack position is replaced, it is never written to.
@@ -126,6 +146,7 @@ MUP_NAMESPACE_START
 
   private:
       IValue* CreateValue() const;
+      void EvalElements(ptr_val_type *stack, int argc);
 
       static void Assign(IValue &target, const IValue &val);
       static void Assign(IValue &target, const matrix_type &val);

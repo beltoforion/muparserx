@@ -51,16 +51,7 @@ MUP_NAMESPACE_START
     {
       Return(stack, 0, -stack[0]->GetFloat());
     }
-    else if (stack[0]->GetType()=='m')
-    {
-      Value v(stack[0]->GetRows(), 0);
-      for (int i=0; i<stack[0]->GetRows(); ++i)
-      {
-        v.At(i) = -stack[0]->At(i).GetFloat();
-      }
-      Return(stack, 0, v);
-    }
-    else
+    else if (!EvalElementwise(stack, a_iArgc))
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPE;
@@ -101,16 +92,7 @@ MUP_NAMESPACE_START
     {
       Return(stack, 0, stack[0]->GetFloat());
     }
-    else if (stack[0]->GetType()=='m')
-    {
-      Value v(stack[0]->GetRows(), 0);
-      for (int i=0; i<stack[0]->GetRows(); ++i)
-      {
-        v.At(i) = stack[0]->At(i).GetFloat();
-      }
-      Return(stack, 0, v);
-    }
-    else
+    else if (!EvalElementwise(stack, a_iArgc))
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPE;
@@ -143,44 +125,23 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtAdd::Eval(ptr_val_type *stack, int num, int /*nret*/)
-  { 
-    assert(num==2);
+  void OprtAdd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    assert(argc==2);
 
-    const IValue *arg1 = stack[0].Get();
-    const IValue *arg2 = stack[1].Get();
-    if (arg1->GetType()=='m' && arg2->GetType()=='m')
+    if (stack[0]->IsMatrix() && stack[1]->IsMatrix())
     {
-      // Vector + Vector
-      const matrix_type &a1 = arg1->GetArray(),
-                       &a2 = arg2->GetArray();
-      if (a1.GetRows()!=a2.GetRows())
-        throw ParserError(ErrorContext(ecARRAY_SIZE_MISMATCH, -1, GetIdent(), 'm', 'm', 2));
-      
-      matrix_type rv(a1.GetRows());
-      for (int i=0; i<a1.GetRows(); ++i)
-      {
-        if (!a1.At(i).IsNonComplexScalar())
-          throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a1.At(i).GetType(), 'f', 1)); 
-
-        if (!a2.At(i).IsNonComplexScalar())
-          throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a2.At(i).GetType(), 'f', 1)); 
-
-        rv.At(i) = a1.At(i).GetFloat() + a2.At(i).GetFloat();
-      }
-
-      Return(stack, 0, rv); 
+      EvalElementwise(stack, argc);
+      return;
     }
-    else
-    {
-      if (!arg1->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg1->GetType(), 'f', 1)); 
 
-      if (!arg2->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg2->GetType(), 'f', 2)); 
-      
-      Return(stack, 0, arg1->GetFloat() + arg2->GetFloat()); 
-    }
+    if (!stack[0]->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
+
+    if (!stack[1]->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2)); 
+
+    Return(stack, 0, stack[0]->GetFloat() + stack[1]->GetFloat()); 
   }
 
   //-----------------------------------------------------------
@@ -206,42 +167,23 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtSub::Eval(ptr_val_type *stack, int num, int /*nret*/)
-  { 
-    assert(num==2);
+  void OprtSub::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    assert(argc==2);
 
-    if (stack[0]->GetType()=='m' && stack[1]->GetType()=='m')
+    if (stack[0]->IsMatrix() && stack[1]->IsMatrix())
     {
-      const matrix_type &a1 = stack[0]->GetArray(),
-                       &a2 = stack[1]->GetArray();
-      if (a1.GetRows()!=a2.GetRows())
-        throw ParserError(ErrorContext(ecARRAY_SIZE_MISMATCH, -1, GetIdent(), 'm', 'm', 2));
-      
-      matrix_type rv(a1.GetRows());
-      for (int i=0; i<a1.GetRows(); ++i)
-      {
-        if (!a1.At(i).IsNonComplexScalar())
-          throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a1.At(i).GetType(), 'f', 1)); 
-
-        if (!a2.At(i).IsNonComplexScalar())
-          throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a2.At(i).GetType(), 'f', 1)); 
-
-        rv.At(i) = cmplx_type(a1.At(i).GetFloat() - a2.At(i).GetFloat(),
-                              a1.At(i).GetImag()  - a2.At(i).GetImag());
-      }
-
-      Return(stack, 0, rv);
+      EvalElementwise(stack, argc);
+      return;
     }
-    else
-    {
-      if (!stack[0]->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
 
-      if (!stack[1]->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2)); 
-      
-      Return(stack, 0, stack[0]->GetFloat() - stack[1]->GetFloat()); 
-    }
+    if (!stack[0]->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
+
+    if (!stack[1]->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2)); 
+
+    Return(stack, 0, stack[0]->GetFloat() - stack[1]->GetFloat()); 
   }
 
   //-----------------------------------------------------------
@@ -268,53 +210,23 @@ MUP_NAMESPACE_START
 
   //-----------------------------------------------------------
   void OprtMul::Eval(ptr_val_type *stack, int num, int /*nret*/)
-  { 
+  {
     assert(num==2);
-    IValue *arg1 = stack[0].Get();
-    IValue *arg2 = stack[1].Get();
-    if (arg1->GetType()=='m' && arg2->GetType()=='m')
+    const IValue *arg1 = stack[0].Get();
+    const IValue *arg2 = stack[1].Get();
+    if (arg1->IsMatrix() || arg2->IsMatrix())
     {
-      // Scalar multiplication
-      matrix_type a1 = arg1->GetArray();
-      matrix_type a2 = arg2->GetArray();
-
-      if (a1.GetRows()!=a2.GetRows())
-        throw ParserError(ErrorContext(ecARRAY_SIZE_MISMATCH, -1, GetIdent(), 'm', 'm', 2));
-
-      float_type val(0);
-      for (int i=0; i<a1.GetRows(); ++i)
-        val += a1.At(i).GetFloat()*a2.At(i).GetFloat();
-
-      Return(stack, 0, val);
+      Return(stack, 0, (*arg1) * (*arg2));
+      return;
     }
-    else if (arg1->GetType()=='m' && arg2->IsNonComplexScalar())
-    {
-      // Skalar * Vector
-      matrix_type out(stack[0]->GetArray());
-      for (int i=0; i<out.GetRows(); ++i)
-        out.At(i) = out.At(i).GetFloat() * arg2->GetFloat();
 
-      Return(stack, 0, out); 
-    }
-    else if (arg2->GetType()=='m' && arg1->IsNonComplexScalar())
-    {
-      // Vector * Skalar
-      matrix_type out(arg2->GetArray());
-      for (int i=0; i<out.GetRows(); ++i)
-        out.At(i) = out.At(i).GetFloat() * arg1->GetFloat();
+    if (!arg1->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg1->GetType(), 'f', 1)); 
 
-      Return(stack, 0, out); 
-    }
-    else
-    {
-      if (!arg1->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg1->GetType(), 'f', 1)); 
+    if (!arg2->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg2->GetType(), 'f', 2)); 
 
-      if (!arg2->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg2->GetType(), 'f', 2)); 
-
-      Return(stack, 0, arg1->GetFloat() * arg2->GetFloat()); 
-    }
+    Return(stack, 0, arg1->GetFloat() * arg2->GetFloat()); 
   }
 
   //-----------------------------------------------------------

@@ -84,6 +84,9 @@ void PackageCmplx::AddToParser(ParserXBase *pParser)
   pParser->DefineOprt(new OprtMulCmplx());
   pParser->DefineOprt(new OprtDivCmplx());
   pParser->DefineOprt(new OprtPowCmplx());
+  pParser->DefineOprt(new OprtElementwise<OprtMulCmplx>(_T(".*")));
+  pParser->DefineOprt(new OprtElementwise<OprtDivCmplx>(_T("./")));
+  pParser->DefineOprt(new OprtElementwise<OprtPowCmplx>(_T(".^")));
   pParser->DefineInfixOprt(new OprtSignCmplx());
   pParser->DefineInfixOprt(new OprtSignPosCmplx());
 }
