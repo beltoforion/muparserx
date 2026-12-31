@@ -86,7 +86,11 @@ MUP_NAMESPACE_START
 
     virtual void Compile(const string_type &sArg);
 
-    ECmdCode GetCode() const;
+    /** \brief return the token code. 
+        \sa ECmdCode
+    */
+    ECmdCode GetCode() const { return m_eCode; }
+
     int GetExprPos() const;
     
     const string_type& GetIdent() const;
@@ -115,8 +119,8 @@ MUP_NAMESPACE_START
     */
     virtual void Release();
 
-    void IncRef() const;
-    long DecRef() const;
+    void IncRef() const { ++m_nRefCount; }
+    long DecRef() const { return --m_nRefCount; }
 
     ECmdCode m_eCode;
     string_type m_sIdent;

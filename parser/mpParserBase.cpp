@@ -1190,7 +1190,11 @@ const IValue& ParserXBase::ParseFromRPN() const
 				if (val->IsVariable())
 					val.Reset(m_cache.CreateFromCache());
 
-				*val = *(static_cast<IValue*>(pTok));
+				// Neither the slot nor the constant is a variable, both are of type Value
+				if (pVal->GetType() != 'v')
+					static_cast<Value&>(*val) = static_cast<const Value&>(*pVal);
+				else
+					*val = *pVal;
 			}
 		}
 		continue;

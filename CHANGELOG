@@ -56,6 +56,7 @@ Changes:
     max, min and sum accept a vector
     Matrices of real numbers, complex numbers or boolean values use packed storage, this is less memory and a lot faster.
     The postfix operators n, u, m, k, M and G were removed. The prefix is a part of the number now: 5k. The names can be used for variables.
+    Evaluating expressions is faster than in version 4
     Callbacks have a new signature: Eval(ptr_val_type *stack, int argc, int nret)
     The linear algebra can be replaced with ParserXBase::SetLinAlg. mpLinAlgEigen.h is an adapter for the Eigen library.
     C++20 is now the minimum required C++ version to compile the code

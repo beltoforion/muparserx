@@ -198,16 +198,6 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  /** \brief return the token code. 
-     
-      \sa ECmdCode
-  */
-  ECmdCode IToken::GetCode() const
-  {
-    return m_eCode;
-  }
-
-  //------------------------------------------------------------------------------
   /** \brief Return the token identifier string. */
   const string_type& IToken::GetIdent() const
   {
@@ -226,18 +216,6 @@ MUP_NAMESPACE_START
     stringstream_type ss;
     ss << g_sCmdCode[m_eCode];
     return ss.str().c_str();
-  }
-
-  //------------------------------------------------------------------------------
-  void IToken::IncRef() const
-  {
-    ++m_nRefCount;
-  }
-
-  //------------------------------------------------------------------------------
-  long IToken::DecRef() const
-  {
-    return --m_nRefCount;
   }
 
   //------------------------------------------------------------------------------

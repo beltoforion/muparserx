@@ -136,26 +136,10 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
-  int ICallback::GetArgsPresent() const
-  {
-    if (m_nArgc!=-1)
-      return m_nArgc;
-    else
-      return m_nArgsPresent;
-  }
-
-  //------------------------------------------------------------------------------
   /** \brief Returns the maximum number of values returned by this callback. */
   int ICallback::GetRetc() const
   {
     return m_nRetc;
-  }
-
-  //------------------------------------------------------------------------------
-  /** \brief Returns the number of return values requested by the expression. */
-  int ICallback::GetRetsPresent() const
-  {
-    return m_nRetsPresent;
   }
 
   //------------------------------------------------------------------------------

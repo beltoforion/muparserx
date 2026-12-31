@@ -82,9 +82,12 @@ MUP_NAMESPACE_START
       virtual string_type AsciiDump() const override;
         
       int GetArgc() const;
-      int GetArgsPresent() const;
+      int GetArgsPresent() const { return (m_nArgc != -1) ? m_nArgc : m_nArgsPresent; }
       int GetRetc() const;
-      int GetRetsPresent() const;
+
+      /** \brief Returns the number of return values requested by the expression. */
+      int GetRetsPresent() const { return m_nRetsPresent; }
+
       void  SetParent(parent_type *a_pParent);
       void  SetNumArgsPresent(int argc);
       void  SetNumRetsPresent(int nret);
