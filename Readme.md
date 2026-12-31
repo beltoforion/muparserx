@@ -8,7 +8,7 @@
 muparserx 5 is coming
 ===========================
 
-Version 5 brings the matrix syntax of MATLAB to muparserx. The first beta is available: [v5.0.0-beta1](https://github.com/beltoforion/muparserx/releases/tag/v5.0.0-beta1). Development continues on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5).
+Version 5 brings the matrix syntax of MATLAB to muparserx. The first beta is available: [v5.0.0-beta1](https://github.com/beltoforion/muparserx/releases/tag/v5.0.0-beta1). Development continues on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5), see also the [documentation](https://beltoforion.de/en/muparserx/5.x).
 
 | Expression | Result | |
 |---|---|---|
