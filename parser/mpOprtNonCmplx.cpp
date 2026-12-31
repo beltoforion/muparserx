@@ -295,6 +295,21 @@ MUP_NAMESPACE_START
   void OprtPow::Eval(ptr_val_type *stack, int argc, int /*nret*/)
   {
     assert(argc==2);
+
+    if (stack[0]->IsMatrix())
+    {
+      if (!stack[1]->IsInteger())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+      // A negative exponent requires the inverse matrix
+      if (stack[1]->GetFloat() < 0)
+        throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
+
+      matrix_type m = stack[0]->GetArray();
+      Return(stack, 0, m.Pow(static_cast<unsigned long long>(stack[1]->GetFloat())));
+      return;
+    }
+
     float_type a = stack[0]->GetFloat();
     float_type b = stack[1]->GetFloat();
     
@@ -318,7 +333,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------
   const char_type* OprtPow::GetDesc() const 
   { 
-    return _T("x^y - Raises x to the power of y.");
+    return _T("x^y - Raises x to the power of y. x may be a square matrix if y is a non negative integer.");
   }
 
   //-----------------------------------------------------------

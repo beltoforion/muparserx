@@ -1193,6 +1193,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 				// a function.)
 				if (exc.GetCode() == ecTOO_FEW_PARAMS ||
 					exc.GetCode() == ecDOMAIN_ERROR ||
+					exc.GetCode() == ecEMPTY_MATRIX ||
 					exc.GetCode() == ecOVERFLOW ||
 					exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS ||
 					exc.GetCode() == ecASSIGNEMENT_TO_VALUE)

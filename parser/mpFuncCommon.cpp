@@ -234,7 +234,8 @@ MUP_NAMESPACE_START
       switch(elem.GetType())
       {
       case 'f': 
-      case 'i': sum += elem.GetFloat();   break;
+      case 'i': 
+      case 'b': sum += elem.GetFloat();   break; // true counts as 1
       default:
         {
           ErrorContext err;
@@ -414,6 +415,75 @@ MUP_NAMESPACE_START
   IToken* FunPol2Cart::Clone() const
   {
     return new FunPol2Cart(*this);
+  }
+
+  //------------------------------------------------------------------------------
+  /** \brief Count the elements of a boolean vector that are true. */
+  static int CountTrue(ptr_val_type *stack, int num)
+  {
+    int count = 0;
+    for (int i = 0; i < num; ++i)
+      count += GetElement(stack, 1, i).GetBool() ? 1 : 0;
+
+    return count;
+  }
+
+  //------------------------------------------------------------------------------
+  //
+  // class FunAny
+  //
+  //------------------------------------------------------------------------------
+
+  FunAny::FunAny()
+    :ICallback(cmFUNC, _T("any"), 1)
+  {}
+
+  //------------------------------------------------------------------------------
+  void FunAny::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    const int num = GetElementCount(stack, argc);
+    Return(stack, 0, CountTrue(stack, num) > 0);
+  }
+
+  //------------------------------------------------------------------------------
+  const char_type* FunAny::GetDesc() const
+  {
+    return _T("any(v) - Returns true if at least one element of a boolean vector is true.");
+  }
+
+  //------------------------------------------------------------------------------
+  IToken* FunAny::Clone() const
+  {
+    return new FunAny(*this);
+  }
+
+  //------------------------------------------------------------------------------
+  //
+  // class FunAll
+  //
+  //------------------------------------------------------------------------------
+
+  FunAll::FunAll()
+    :ICallback(cmFUNC, _T("all"), 1)
+  {}
+
+  //------------------------------------------------------------------------------
+  void FunAll::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    const int num = GetElementCount(stack, argc);
+    Return(stack, 0, CountTrue(stack, num) == num);
+  }
+
+  //------------------------------------------------------------------------------
+  const char_type* FunAll::GetDesc() const
+  {
+    return _T("all(v) - Returns true if all elements of a boolean vector are true.");
+  }
+
+  //------------------------------------------------------------------------------
+  IToken* FunAll::Clone() const
+  {
+    return new FunAll(*this);
   }
 
 MUP_NAMESPACE_END

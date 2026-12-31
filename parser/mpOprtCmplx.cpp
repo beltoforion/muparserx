@@ -327,6 +327,20 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     assert(argc == 2);
 
+    if (stack[0]->IsMatrix())
+    {
+        if (!stack[1]->IsInteger())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+        // A negative exponent requires the inverse matrix
+        if (stack[1]->GetFloat() < 0)
+            throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
+
+        matrix_type m = stack[0]->GetArray();
+        Return(stack, 0, m.Pow(static_cast<unsigned long long>(stack[1]->GetFloat())));
+        return;
+    }
+
     if (stack[0]->IsComplex() || stack[1]->IsComplex() || (stack[0]->GetFloat() < 0 && !stack[1]->IsInteger()))
     {
         Return(stack, 0, std::pow(stack[0]->GetComplex(), stack[1]->GetComplex()));
@@ -340,7 +354,7 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------------------------------
 const char_type* OprtPowCmplx::GetDesc() const
 {
-    return _T("raise x to the power of y");
+    return _T("x^y - Raises x to the power of y. x may be a square matrix if y is a non negative integer.");
 }
 
 //-----------------------------------------------------------------------------------------------

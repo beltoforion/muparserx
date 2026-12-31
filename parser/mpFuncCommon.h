@@ -145,6 +145,32 @@ MUP_NAMESPACE_START
     virtual IToken* Clone() const override;
   }; // class FunPol2Cart
 
+  //------------------------------------------------------------------------------
+  /** \brief Check if any element of a boolean vector is true.
+      \ingroup functions
+  */
+  class FunAny : public ICallback
+  {
+  public:
+    FunAny();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunAny
+
+  //------------------------------------------------------------------------------
+  /** \brief Check if all elements of a boolean vector are true.
+      \ingroup functions
+  */
+  class FunAll : public ICallback
+  {
+  public:
+    FunAll();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunAll
+
 MUP_NAMESPACE_END
 
 #endif

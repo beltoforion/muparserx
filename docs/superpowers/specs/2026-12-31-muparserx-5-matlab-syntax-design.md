@@ -30,7 +30,7 @@ Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 
 - Vollständige MATLAB-Kompatibilität.
 - Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `A(1,:) = ...`, `[]`,
-  `~=`, `~x`, `[~,i] = f(x)`, `A^2`, Cell-Arrays.
+  `[~,i] = f(x)`, `v(v>2) = ...`, `A^(-1)`, Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
 
 Was auf keinen Fall passieren darf: Ein Ausdruck aus 4.x liefert in 5.0 ohne Meldung ein
@@ -176,7 +176,7 @@ komplexe Paket das bisher fehlende Vorzeichen `+`.
 
 - `a:b` und `a:schritt:b` liefern einen Zeilenvektor. Vorrang wie in MATLAB: `1:n+1` ist `1:(n+1)`. **[E]**
 - Rundungsfehler werden ausgeglichen, `0:0.1:0.3` hat vier Elemente.
-- Leere Bereiche (`3:1`) und Schrittweite 0 sind `ecDOMAIN_ERROR`, weil es keine leeren Matrizen gibt. **[V]**
+- Leere Bereiche (`3:1`) und Schrittweite 0 sind `ecEMPTY_MATRIX`, weil es keine leeren Matrizen gibt. **[V]**
 - Ein `:` gehört zum offenen `?` auf derselben Klammerebene, sonst ist es ein Bereich. Neben `? :` muss ein
   Bereich in Klammern stehen: `a ? (1:3) : 5`. **[V]**
 - Als Index sind Vektoren und Matrizen erlaubt: `v(2:4)`, `v([3 1])`, `A(1:2,:)`. Ein `:` allein wählt alles.
@@ -200,6 +200,8 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
   Paket bisher ein Skalarprodukt, wird zum Fehler. **[E]**
 - `A'` transponiert und konjugiert komplexe Werte, `A.'` transponiert nur. In 4.x hat `A'` nicht konjugiert. **[E]**
 - `A+1`, `1-A` und `A/2` rechnen mit einem Skalar elementweise. `2/A` und `A/B` bleiben Fehler. **[E]**
+- `A^n` ist die Matrixpotenz für quadratische Matrizen und ganze Zahlen `n >= 0`. Negative Exponenten bräuchten
+  die Inverse und sind ein Fehler, ebenso `2^A`. **[E]**
 - `==` und `!=` rechnen mit mindestens einer Matrix elementweise und liefern eine Matrix aus
   Wahrheitswerten, mit denselben Größenregeln. `<`, `>`, `<=`, `>=` ebenso. **[V für die vier]**
   Der C++-Vergleich `operator==` vergleicht weiterhin als Ganzes. Heute berücksichtigt er dabei nur die
@@ -208,7 +210,16 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
   elementweise, in beiden Paketen (komplex und nicht komplex). Dazu gehören auch `real`, `imag`, `conj` und
   `arg`. `norm(A)` ist ein Fehler, siehe „Bekannte Widersprüche“. **[V]**
 - Alle übrigen skalaren Funktionen und Operatoren melden bei einer Matrix einen Typfehler. Heute
-  liefern `A^2` und, im nicht komplexen Paket, `sin(A)` stillschweigend 0.
+  liefern `A^2` (4.x) und, im nicht komplexen Paket, `sin(A)` stillschweigend 0.
+
+### Wahrheitswerte
+
+- `~x` ist das logische Nicht, nur für Wahrheitswerte. `~=` ist gleichbedeutend mit `!=`. **[E]**
+- `&` und `|` verknüpfen auch Wahrheitswerte, bei Matrizen elementweise. Ganze Zahlen werden weiter bitweise
+  verknüpft, Zahlenmatrizen sind ein Fehler, weil MATLAB sie logisch verknüpft. **[E]**
+- `v(v>2)` wählt die Elemente aus, für die die Bedingung zutrifft. Die Maske muss genau so viele Elemente haben
+  wie `v`. Trifft nichts zu, ist das `ecEMPTY_MATRIX`. **[E]**
+- `any(v)` und `all(v)` für Vektoren aus Wahrheitswerten, `sum(v>2)` zählt. **[E]**
 
 ## Teil 5: Funktionen
 

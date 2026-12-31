@@ -363,6 +363,7 @@ enum EErrorCodes
     ecINTERNAL_ERROR            = 51, ///< Internal error of any kind.
 
     ecMULTI_ASSIGN              = 52, ///< Invalid right hand side of a multiple assignment
+    ecEMPTY_MATRIX              = 53, ///< The result would be an empty matrix, i.e. "3:1"
 
     // The last two are special entries
     ecCOUNT,                          ///< This is no error code, It just stores just the total number of error codes

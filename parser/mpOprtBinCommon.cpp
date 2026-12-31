@@ -102,8 +102,8 @@ IToken* OprtEQ::Clone() const
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtNEQ::OprtNEQ()
-    :IOprtBin(_T("!="), (int)prRELATIONAL1, oaLEFT)
+OprtNEQ::OprtNEQ(const char_type *a_szIdent)
+    :IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT)
 {}
 
 //-----------------------------------------------------------------------------------------------
@@ -241,6 +241,21 @@ IToken* OprtGE::Clone() const
 }
 
 //-----------------------------------------------------------------------------------------------
+/** \brief Make sure a value or all elements of a matrix are boolean. */
+static void CheckBool(const IValue &val, const string_type &ident, int arg)
+{
+    for (int i = 0; i < val.GetRows(); ++i)
+    {
+        for (int j = 0; j < val.GetCols(); ++j)
+        {
+            const char_type type = val.IsMatrix() ? val.GetArray().At(i, j).GetType() : val.GetType();
+            if (type != 'b')
+                throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, type, 'b', arg));
+        }
+    }
+}
+
+//-----------------------------------------------------------------------------------------------
 //
 // class OprtAnd
 //
@@ -254,6 +269,20 @@ OprtAnd::OprtAnd()
 void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
+
+    if (stack[0]->IsMatrix() || stack[1]->IsMatrix())
+    {
+        CheckBool(*stack[0], GetIdent(), 1);
+        CheckBool(*stack[1], GetIdent(), 2);
+        EvalElementwise(stack, num);
+        return;
+    }
+
+    if (stack[0]->GetType() == 'b' && stack[1]->GetType() == 'b')
+    {
+        Return(stack, 0, stack[0]->GetBool() && stack[1]->GetBool());
+        return;
+    }
 
     if (!stack[0]->IsScalar())
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
@@ -276,7 +305,7 @@ void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 //-----------------------------------------------------------------------------------------------
 const char_type* OprtAnd::GetDesc() const
 {
-    return _T("bitwise and");
+    return _T("bitwise and for integers, logical and for boolean values");
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -300,6 +329,20 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
 
+    if (stack[0]->IsMatrix() || stack[1]->IsMatrix())
+    {
+        CheckBool(*stack[0], GetIdent(), 1);
+        CheckBool(*stack[1], GetIdent(), 2);
+        EvalElementwise(stack, num);
+        return;
+    }
+
+    if (stack[0]->GetType() == 'b' && stack[1]->GetType() == 'b')
+    {
+        Return(stack, 0, stack[0]->GetBool() || stack[1]->GetBool());
+        return;
+    }
+
     if (!stack[0]->IsScalar())
         throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
 
@@ -321,7 +364,7 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 //-----------------------------------------------------------------------------------------------
 const char_type* OprtOr::GetDesc() const
 {
-    return _T("bitwise or");
+    return _T("bitwise or for integers, logical or for boolean values");
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -499,6 +542,35 @@ const char_type* OprtShr::GetDesc() const
 IToken* OprtShr::Clone() const
 {
     return new OprtShr(*this);
+}
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtNot
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtNot::OprtNot()
+    :IOprtInfix(_T("~"), prINFIX)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, !stack[0]->GetBool());
+}
+
+//-----------------------------------------------------------------------------------------------
+const char_type* OprtNot::GetDesc() const
+{
+    return _T("~x - logical not");
+}
+
+//-----------------------------------------------------------------------------------------------
+IToken* OprtNot::Clone() const
+{
+    return new OprtNot(*this);
 }
 
 //-----------------------------------------------------------------------------------------------

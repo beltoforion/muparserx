@@ -383,6 +383,32 @@ public:
 	}
 
 	//---------------------------------------------------------------------------------------------
+	/** \brief Raise a square matrix to the power of a non negative integer. */
+	Matrix<T>& Pow(unsigned long long exponent)
+	{
+		if (m_nRows != m_nCols)
+			throw MatrixError("Square matrix expected");
+
+		Matrix<T> base(*this);
+		Matrix<T> out(m_nRows, m_nCols, T(0.0));
+		for (int i = 0; i < m_nRows; ++i)
+			out.At(i, i) = T(1.0);
+
+		// Exponentiation by squaring
+		while (exponent > 0)
+		{
+			if (exponent & 1)
+				out *= base;
+
+			exponent >>= 1;
+			if (exponent > 0)
+				base *= base;
+		}
+
+		return *this = out;
+	}
+
+	//---------------------------------------------------------------------------------------------
 	Matrix<T>& Transpose()
 	{
 		if (GetDim() == 0)

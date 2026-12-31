@@ -48,6 +48,15 @@ MUP_NAMESPACE_START
     /** \brief Convert a one based index into a zero based matrix position. */
     static int ToMatrixPos(const IValue &idx, int size)
     {
+        // The result of a condition applied to a single value: x(x>1)
+        if (idx.GetType() == 'b' && size == 1)
+        {
+            if (!idx.GetBool())
+                throw ParserError(ErrorContext(ecEMPTY_MATRIX));
+
+            return 0;
+        }
+
         if (!idx.IsInteger())
         {
             ErrorContext errc(ecTYPE_CONFLICT_IDX);
@@ -61,6 +70,14 @@ MUP_NAMESPACE_START
             throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS));
 
         return (int)i - 1;
+    }
+
+    //-----------------------------------------------------------------------------------------------
+    /** \brief Returns true for matrices with boolean elements. They select the elements at the 
+               positions of the true values. */
+    static bool IsMask(const IValue &idx)
+    {
+        return idx.IsMatrix() && idx.GetArray().At(0, 0).GetType() == 'b';
     }
 
     //-----------------------------------------------------------------------------------------------
@@ -80,11 +97,23 @@ MUP_NAMESPACE_START
         else if (idx.IsMatrix())
         {
             const matrix_type &m = idx.GetArray();
+            const bool bMask = IsMask(idx);
+            if (bMask && m.GetRows() * m.GetCols() != size)
+                throw MatrixError("Matrix dimension mismatch");
+
             for (int col = 0; col < m.GetCols(); ++col)
             {
                 for (int row = 0; row < m.GetRows(); ++row)
-                    pos.push_back(ToMatrixPos(m.At(row, col), size));
+                {
+                    if (!bMask)
+                        pos.push_back(ToMatrixPos(m.At(row, col), size));
+                    else if (m.At(row, col).GetBool())
+                        pos.push_back(col * m.GetRows() + row);
+                }
             }
+
+            if (pos.empty())
+                throw ParserError(ErrorContext(ecEMPTY_MATRIX));
         }
         else
             pos.push_back(ToMatrixPos(idx, size));
@@ -99,7 +128,7 @@ MUP_NAMESPACE_START
             be 1 or 2 indices since three dimensional data structures are not supported by muParserX.
 
     A single index counts the elements column by column. Indices may be vectors, "v([1,3])" selects 
-    two elements.
+    two elements. A matrix with boolean elements selects the elements at the positions of the true values.
     */
     void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     {
@@ -170,7 +199,8 @@ MUP_NAMESPACE_START
                 int outRows = num, outCols = 1;
                 if (!m_whole[0])
                 {
-                    bool bVectorIdx = idx1.GetRows() == 1 || idx1.GetCols() == 1;
+                    const bool bMask = IsMask(idx1);
+                    bool bVectorIdx = bMask || idx1.GetRows() == 1 || idx1.GetCols() == 1;
                     if (bVectorIdx && rows == 1 && cols > 1)
                     {
                         outRows = 1;
@@ -178,8 +208,8 @@ MUP_NAMESPACE_START
                     }
                     else if (!bVectorIdx || cols > 1 || rows == 1)
                     {
-                        outRows = idx1.GetRows();
-                        outCols = idx1.GetCols();
+                        outRows = !bMask ? idx1.GetRows() : (idx1.GetRows() == 1) ? 1 : num;
+                        outCols = num / outRows;
                     }
                 }
 

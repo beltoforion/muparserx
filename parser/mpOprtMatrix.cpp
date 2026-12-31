@@ -204,8 +204,10 @@ MUP_NAMESPACE_START
     const float_type tol = 4 * std::numeric_limits<float_type>::epsilon() * std::max(std::fabs(first), std::fabs(last));
     const float_type num = std::floor((last - first) / step + tol / std::fabs(step)) + 1;
 
-    // There are no empty matrices. The condition is false for nan too.
-    if (!(step != 0 && num >= 1))
+    if (step == 0 || num < 1)
+      throw ParserError(ErrorContext(ecEMPTY_MATRIX, GetExprPos(), GetIdent()));
+
+    if (std::isnan(num))
       throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
 
     if (!(num <= INT_MAX))

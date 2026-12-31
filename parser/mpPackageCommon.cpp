@@ -85,6 +85,8 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 	pParser->DefineFun(new FunMax());
 	pParser->DefineFun(new FunMin());
 	pParser->DefineFun(new FunSum());
+	pParser->DefineFun(new FunAny());
+	pParser->DefineFun(new FunAll());
 	pParser->DefineFun(new FunGcd());
 	pParser->DefineFun(new FunCart2Pol());
 	pParser->DefineFun(new FunPol2Cart());
@@ -108,6 +110,7 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 	pParser->DefineOprt(new OprtGT);
 	pParser->DefineOprt(new OprtEQ);
 	pParser->DefineOprt(new OprtNEQ);
+	pParser->DefineOprt(new OprtNEQ(_T("~=")));
 	//  pParser->DefineOprt(new OprtLogicAnd(_T("and")));  // add logic and with a different identifier
 	//  pParser->DefineOprt(new OprtLogicOr(_T("or")));    // add logic and with a different identifier
 
@@ -121,6 +124,7 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 	// infix operators
 	pParser->DefineInfixOprt(new OprtCastToFloat);
 	pParser->DefineInfixOprt(new OprtCastToInt);
+	pParser->DefineInfixOprt(new OprtNot);
 
 	// postfix operators
 	pParser->DefinePostfixOprt(new OprtFact);

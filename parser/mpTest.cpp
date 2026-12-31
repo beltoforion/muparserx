@@ -210,6 +210,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestRange);
 	AddTest(&ParserTester::TestElementwise);
 	AddTest(&ParserTester::TestVectorFun);
+	AddTest(&ParserTester::TestLogic);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -1474,6 +1475,19 @@ int ParserTester::TestElementwise()
 		{ _T("10+2*va"), _T("[12;14;16]") },
 		{ _T("(1:3)+a"), _T("[2 3 4]") },
 		{ _T("(va-b)/b"), _T("[-0.5;0;0.5]") },
+		// matrix power
+		{ _T("m3^2"), _T("m3*m3") },
+		{ _T("m3^1"), _T("m3") },
+		{ _T("m3^0"), _T("eye(2)") },
+		{ _T("m3^3"), _T("[37 54;81 118]") },
+		{ _T("[1 1;1 0]^10"), _T("[89 55;55 34]") },
+		{ _T("[1 1;0 1]^1000000"), _T("[1 1000000;0 1]") },
+		{ _T("m2^2"), _T("m2*m2") },
+		{ _T("m3^2.^2"), _T("m3^4") },
+		{ _T("m3^2*2"), _T("[14 20;30 44]") },
+		{ _T("-m3^2"), _T("[-7 -10;-15 -22]") },
+		{ _T("m3'^2"), _T("(m3^2)'") },
+		{ _T("m3"), _T("[1 2;3 4]") },
 		// transpose
 		{ _T("m3.'"), _T("[1 3;2 4]") },
 		{ _T("m3.'*m3"), _T("m3'*m3") },
@@ -1564,6 +1578,10 @@ int ParserTester::TestElementwise()
 	iNumErr += EqnTest(_T("sqrt([-4 4]')(1)"), cmplx_type(0, 2), true);  // no negative zero
 	iNumErr += EqnTest(_T("sqrt((-4)')"), cmplx_type(0, 2), true);
 	iNumErr += ThrowTest(_T("[va .']"), ecUNEXPECTED_OPERATOR);
+	iNumErr += EqnTest(_T("([0 1i;1i 0]^2)(1)"), (float_type)-1.0, true);
+	iNumErr += ThrowTest(_T("va^2"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("m1^(-1)"), ecDOMAIN_ERROR);
+	iNumErr += ThrowTest(_T("m1^0.5"), ecEVAL);
 
 	// The arguments must not be changed
 	iNumErr += EqnTest(_T("sin(va)\nva.*va\n-va\nva==va\nva(3)"), (float_type)3.0, true);
@@ -1578,7 +1596,7 @@ int ParserTester::TestElementwise()
 	// Only defined for scalars, unlike the element-wise operators.
 	for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
 	{
-		for (const char_type *szExpr : { _T("x^2"), _T("2^x"), _T("(-2)^x"), _T("2/x"), _T("x/x"),
+		for (const char_type *szExpr : { _T("x^1.5"), _T("x^(-1)"), _T("x^x"), _T("2^x"), _T("(-2)^x"), _T("2/x"), _T("x/x"),
 			_T("pow(x,2)"), _T("pow(2,x)"), _T("x+=x"), _T("x+=1"), _T("x*=2"), _T("x/=2"), _T("x&1"), _T("x<<1"), _T("x&&true"), 
 			_T("x ? 1 : 2"), _T("(int)x"), _T("x!"), _T("norm(x)") })
 		{
@@ -1672,6 +1690,94 @@ int ParserTester::TestVectorFun()
 }
 
 //---------------------------------------------------------------------------
+int ParserTester::TestLogic()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing logical operations...");
+
+	// (a=1, b=2, c=3, m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
+	const char_type *szPairs[][2] = {
+		// not
+		{ _T("~true"), _T("false") },
+		{ _T("~(a>b)"), _T("true") },
+		{ _T("~true==false"), _T("true") },
+		{ _T("~(va>1)"), _T("[true;false;false]") },
+		{ _T("true && ~false"), _T("true") },
+		{ _T("true&~false"), _T("true") },
+		{ _T("~(a>b) ? 1 : 2"), _T("1") },
+		{ _T("[true ~true]"), _T("[true false]") },
+		// not equal
+		{ _T("a~=b"), _T("true") },
+		{ _T("a ~= a"), _T("false") },
+		{ _T("[a ~=b]"), _T("true") },
+		{ _T("[a ~= b]"), _T("true") },
+		{ _T("va~=2"), _T("[true;false;true]") },
+		{ _T("a~=~true"), _T("a!=false") },
+		// and, or
+		{ _T("true&true"), _T("true") },
+		{ _T("true&false"), _T("false") },
+		{ _T("false|true"), _T("true") },
+		{ _T("false|false"), _T("false") },
+		{ _T("a<b & b<c"), _T("true") },
+		{ _T("a>b | b<c"), _T("true") },
+		{ _T("va>1 & va<3"), _T("[false;true;false]") },
+		{ _T("va<2 | va>2"), _T("[true;false;true]") },
+		{ _T("va>1 & true"), _T("[false;true;true]") },
+		{ _T("6&3"), _T("2") },
+		{ _T("6|3"), _T("7") },
+		// selecting elements with a condition
+		{ _T("va(va>1)"), _T("[2;3]") },
+		{ _T("va'(va'>1)"), _T("[2 3]") },
+		{ _T("va'(va>1)"), _T("[2 3]") },
+		{ _T("va(va>2)"), _T("3") },
+		{ _T("vb(va>1 & va<3)"), _T("3") },
+		{ _T("m3(m3>1)"), _T("[3;2;4]") },
+		{ _T("m3([true true;true true])"), _T("[1;3;2;4]") },
+		{ _T("m3([true false true false])"), _T("[1 2]") },
+		{ _T("m3([false true],:)"), _T("[3 4]") },
+		{ _T("m3(:,[true false])"), _T("[1;3]") },
+		{ _T("m3(m3(:,1)>1,2)"), _T("4") },
+		{ _T("a(a<2)"), _T("1") },
+		// functions
+		{ _T("any(va>2)"), _T("true") },
+		{ _T("any(va>3)"), _T("false") },
+		{ _T("all(va>0)"), _T("true") },
+		{ _T("all(va>1)"), _T("false") },
+		{ _T("any(a<b)"), _T("true") },
+		{ _T("all(a>b)"), _T("false") },
+		{ _T("all(va==va) ? 1 : 2"), _T("1") },
+		{ _T("sum(va>1)"), _T("2") },
+		{ _T("sum(va>3)"), _T("0") },
+		{ _T("sum(va(va>1))"), _T("5") },
+	};
+
+	for (const auto &sz : szPairs)
+		iNumErr += PairTest(sz[0], sz[1]);
+
+	iNumErr += ThrowTest(_T("va(va>3)"), ecEMPTY_MATRIX);
+	iNumErr += ThrowTest(_T("a(a>2)"), ecEMPTY_MATRIX);
+	iNumErr += ThrowTest(_T("va([true false])"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va([true;1;false])"), ecTYPE_CONFLICT);
+	iNumErr += ThrowTest(_T("va([1;true;2])"), ecTYPE_CONFLICT_IDX);
+	iNumErr += ThrowTest(_T("va(true)"), ecTYPE_CONFLICT_IDX);
+	iNumErr += ThrowTest(_T("va(va>1)=1"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("~1"), ecEVAL);
+	iNumErr += ThrowTest(_T("~va"), ecEVAL);
+	iNumErr += ThrowTest(_T("true&1"), ecEVAL);
+	iNumErr += ThrowTest(_T("va&va"), ecEVAL);
+	iNumErr += ThrowTest(_T("va|1"), ecEVAL);
+	iNumErr += ThrowTest(_T("(va>1)&1"), ecEVAL);
+	iNumErr += ThrowTest(_T("(va>1)&[true true]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("any(1)"), ecEVAL);
+	iNumErr += ThrowTest(_T("all(m1==m1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("a~b"), ecUNEXPECTED_OPERATOR);
+	iNumErr += ThrowTest(_T("~=a"), ecUNEXPECTED_OPERATOR);
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
 int ParserTester::TestRange()
 {
 	int iNumErr = 0;
@@ -1746,8 +1852,8 @@ int ParserTester::TestRange()
 		iNumErr += PairTest(sz[0], sz[1]);
 
 	iNumErr += EqnTest(_T("a=1:3\na(2)=7\na(2)+a(end)"), (float_type)10.0, true);
-	iNumErr += ThrowTest(_T("3:1"), ecDOMAIN_ERROR);
-	iNumErr += ThrowTest(_T("1:0:3"), ecDOMAIN_ERROR);
+	iNumErr += ThrowTest(_T("3:1"), ecEMPTY_MATRIX);
+	iNumErr += ThrowTest(_T("1:0:3"), ecEMPTY_MATRIX);
 	iNumErr += ThrowTest(_T("1:1e12"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("va:3"), ecEVAL);
 	iNumErr += ThrowTest(_T("1:2:3:4"), ecMISPLACED_COLON);

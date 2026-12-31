@@ -78,7 +78,7 @@ public:
 class OprtNEQ : public IOprtBin
 {
 public:
-    OprtNEQ();
+    OprtNEQ(const char_type *a_szIdent = _T("!="));
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
@@ -214,6 +214,19 @@ public:
     virtual IToken* Clone() const override;
 };
 
+
+//------------------------------------------------------------------------------
+/** \brief Logical not, only defined for boolean values.
+    \ingroup infix
+*/
+class OprtNot : public IOprtInfix
+{
+public:
+    OprtNot();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+}; // class OprtNot
 
 /** \brief Callback for an operator allowing to cast values to floating
            point values.
