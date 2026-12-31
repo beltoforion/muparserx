@@ -1,12 +1,30 @@
-![_title](https://user-images.githubusercontent.com/2202567/196066131-a421b3c0-20e0-46e7-88ee-15ae29b215cd.jpg)
+![muparserx - A C++ library that evaluates mathematical expressions at runtime](doc/muparserx5.jpg)
 
 [![GitHub issues](https://img.shields.io/github/issues/beltoforion/muparserx.svg?maxAge=360)](https://github.com/beltoforion/muparserx/issues)
 [![Version](https://img.shields.io/github/release/beltoforion/muparserx.svg?maxAge=360)](https://github.com/beltoforion/muparserx/blob/master/CHANGELOG)
 [![Packaging status](https://repology.org/badge/tiny-repos/muparserx.svg)](https://repology.org/project/muparserx/versions)
 <!-- [![License](https://img.shields.io/github/license/beltoforion/muparserx.svg?maxAge=360000)](https://github.com/beltoforion/muparserx/blob/master/License.md) -->
 
-muparserx
+muparserx 5 is coming
 ===========================
+
+Version 5 brings the matrix syntax of MATLAB to muparserx. It is in development on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5). A beta will follow before the release.
+
+| Expression | Result | |
+|---|---|---|
+| `[1 2;3 4] * [5;6]` | `[17; 39]` | Matrices |
+| `[2 1;1 3] \ [3;5]` | `[0.8; 1.4]` | Linear systems |
+| `sum((1:100).^2)` | `338350` | Ranges and element-wise operators |
+| `[w,k] = max([3 9 4])` | `w=9`, `k=2` | Multiple return values |
+| `format("%d: %.2f", 1, 2.5)` | `1: 2.50` | Formatted text |
+
+- **Faster:** In our benchmark, evaluating an expression took about 30 % less time than with version 4.0.14 and reading it about 14 % less.
+- **Not compatible:** Expressions with matrices and your own callbacks have to be adapted, see [Migrating from version 4](https://github.com/beltoforion/muparserx/blob/muparserx5/Readme.md#migrating-from-version-4). C++20 is required.
+- **Do you prefer `m[0,1]`?** `parser.SetIndexStyle(idxBRACKETS, 0)` keeps the index of version 4.
+
+Is something missing, or does an expression no longer work? Please [open an issue](https://github.com/beltoforion/muparserx/issues), the syntax can still be changed before the release.
+
+**Version 4 is no longer maintained.** The last release is [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
 
 
 V4.0.14 (20261231)
