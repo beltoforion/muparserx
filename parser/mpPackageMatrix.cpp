@@ -61,10 +61,6 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
   
   // Matrix Operators
   pParser->DefinePostfixOprt(new OprtTranspose());
-
-  // Colon operator
-//pParser->DefineOprt(new OprtColon());
-//pParser->DefineAggregator(new AggColon());
 }
 
 //------------------------------------------------------------------------------

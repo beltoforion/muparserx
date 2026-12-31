@@ -189,7 +189,8 @@ enum ECmdCode
     cmSCRIPT_FUNCTION   = 29,  ///< Reserved for future use
 
     // misc codes
-    cmUNKNOWN           = 30,  ///< uninitialized item
+    cmIDX_LAST          = 30,  ///< The last valid index, "end" in "v(end)"
+    cmUNKNOWN           = 31,  ///< uninitialized item
     cmCOUNT                    ///< Dummy entry for counting the enum values
 }; // ECmdCode
 

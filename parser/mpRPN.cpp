@@ -60,7 +60,7 @@ RPN::~RPN()
 void RPN::Add(ptr_tok_type tok)
 {
 	m_vRPN.push_back(tok);
-	if (tok->AsIValue() != nullptr)
+	if (tok->AsIValue() != nullptr || tok->GetCode() == cmIDX_LAST)
 	{
 		m_nStackPos++;
 	}

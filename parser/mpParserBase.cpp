@@ -43,6 +43,8 @@
 #include "mpDefines.h"
 #include "mpIfThenElse.h"
 #include "mpOprtBinAssign.h"
+#include "mpOprtIndex.h"
+#include "mpOprtMatrix.h"
 #include "mpScriptTokens.h"
 #include "mpOprtBinShortcut.h"
 
@@ -82,6 +84,7 @@ const char_type* g_sCmdCode[] = {
 	_T("SCR_ELIF         "),
 	_T("SCR_ENDIF        "),
 	_T("SCR_FUNC         "),
+	_T("IDX_LAST         "),
 	_T("UNKNOWN          "),
 	nullptr };
 
@@ -785,6 +788,7 @@ void ParserXBase::CreateRPN() const
 		switch (eCmd)
 		{
 		case  cmVAL:
+		case  cmIDX_LAST:
 			m_nPos++;
 			m_rpn.Add(pTok);
 			break;
@@ -916,6 +920,7 @@ void ParserXBase::CreateRPN() const
 		case  cmOPRT_BIN:
 		case  cmSHORTCUT_BEGIN:
 		{
+			bool bIsStep = false;
 			while (stOpt.size() &&
 				stOpt.top()->GetCode() != cmBO &&
 				stOpt.top()->GetCode() != cmIO &&
@@ -927,6 +932,17 @@ void ParserXBase::CreateRPN() const
 				IToken* pOprt2 = pTok.Get();
 				MUP_VERIFY(pOprt1 != nullptr && pOprt2 != nullptr);
 				MUP_VERIFY(pOprt1->AsIPrecedence() && pOprt2->AsIPrecedence());
+
+				// "a:s:b" is a single operator with three arguments
+				OprtColon *pColon = dynamic_cast<OprtColon*>(pOprt1);
+				if (pColon != nullptr && dynamic_cast<OprtColon*>(pOprt2) != nullptr)
+				{
+					if (!pColon->AddStep())
+						Error(ecMISPLACED_COLON, pTok->GetExprPos(), pOprt2);
+
+					bIsStep = true;
+					break;
+				}
 
 				int nPrec1 = pOprt1->AsIPrecedence()->GetPri(),
 					nPrec2 = pOprt2->AsIPrecedence()->GetPri();
@@ -970,7 +986,7 @@ void ParserXBase::CreateRPN() const
 					stOpt.push(ptr_tok_type(new OprtShortcutLogicAndEnd));
 				}
 			} 
-			else 
+			else if (!bIsStep)
 			{
 				stOpt.push(pTok);
 			}
@@ -985,8 +1001,13 @@ void ParserXBase::CreateRPN() const
 			m_rpn.Add(pTok);
 			break;
 
-		case  cmSBO:
 		case  cmIO:
+			m_rpn.Add(pTok); // marks the position of the indexed value
+			stOpt.push(pTok);
+			stArgCount.push(1);
+			break;
+
+		case  cmSBO:
 		case  cmBO:
 			stOpt.push(pTok);
 			stArgCount.push(1);
@@ -1077,6 +1098,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 	const ptr_tok_type* pRPN = &(m_rpn.GetData()[0]);
 
 	int sidx = -1;
+	m_vIndexedValues.clear();
 	std::size_t lenRPN = m_rpn.GetSize();
 	for (std::size_t i = 0; i < lenRPN; ++i)
 	{
@@ -1110,8 +1132,25 @@ const IValue& ParserXBase::ParseFromRPN() const
 		}
 		continue;
 
+		case cmIO:
+			m_vIndexedValues.push_back(sidx);
+			continue;
+
+		case cmIDX_LAST:
+		{
+			sidx++;
+			MUP_VERIFY(sidx < (int)m_vStackBuffer.size() && !m_vIndexedValues.empty());
+			ptr_val_type& val = pStack[sidx];
+			if (val->IsVariable())
+				val.Reset(m_cache.CreateFromCache());
+
+			*val = (float_type)static_cast<TokenIndexLast*>(pTok)->GetLast(*pStack[m_vIndexedValues.back()]);
+		}
+		continue;
+
 		case  cmIC:
 		{
+			m_vIndexedValues.pop_back();
 			ICallback* pIdxOprt = static_cast<ICallback*>(pTok);
 			int nArgs = pIdxOprt->GetArgsPresent();
 			sidx -= nArgs - 1;

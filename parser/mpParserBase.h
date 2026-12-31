@@ -220,6 +220,7 @@ MUP_NAMESPACE_START
 
     mutable RPN m_rpn;                  ///< reverse polish notation
     mutable val_vec_type m_vStackBuffer;
+    mutable std::vector<int> m_vIndexedValues; ///< Stack positions of the values being indexed, required by "end"
     mutable ValueCache m_cache;         ///< A cache for recycling value items instead of deleting them
 
   };

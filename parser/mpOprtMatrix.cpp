@@ -28,6 +28,11 @@
   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
   POSSIBILITY OF SUCH DAMAGE.
 */
+#include <algorithm>
+#include <climits>
+#include <cmath>
+#include <limits>
+
 #include "mpOprtMatrix.h"
 
 
@@ -152,30 +157,52 @@ MUP_NAMESPACE_START
 //-----------------------------------------------------------
 
   OprtColon::OprtColon() 
-    :IOprtBin(_T("~"), (int)prCOLON, oaLEFT) 
+    :IOprtBin(_T(":"), (int)prCOLON, oaLEFT) 
   {}
 
   //-----------------------------------------------------------
-  void OprtColon::Eval(ptr_val_type *stack, int num, int /*nret*/)
+  /** \brief Turn "a:b" into "a:step:b". 
+      \return false if there already is a step
+  */
+  bool OprtColon::AddStep()
+  {
+    if (GetArgc() == 3)
+      return false;
+
+    SetArgc(3);
+    return true;
+  }
+
+  //-----------------------------------------------------------
+  void OprtColon::Eval(ptr_val_type *stack, int argc, int /*nret*/)
   { 
-    assert(num==2);
+    for (int i = 0; i < argc; ++i)
+    {
+      if (!stack[i]->IsNonComplexScalar())
+        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[i]->GetType(), 'f', i + 1)); 
+    }
 
-    const IValue *argMin = stack[0].Get();
-    const IValue *argMax = stack[1].Get();
-  
-    if (!argMin->IsNonComplexScalar())
-      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), argMin->GetType(), 'i', 1)); 
+    const float_type first = stack[0]->GetFloat(),
+                     step = (argc == 3) ? stack[1]->GetFloat() : 1,
+                     last = stack[argc - 1]->GetFloat();
 
-    if (!argMax->IsNonComplexScalar())
-      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), argMax->GetType(), 'i', 1)); 
+    // Tolerance for rounding errors: 0:0.1:0.3 must have 4 elements
+    const float_type tol = 4 * std::numeric_limits<float_type>::epsilon() * std::max(std::fabs(first), std::fabs(last));
+    const float_type num = std::floor((last - first) / step + tol / std::fabs(step)) + 1;
 
-    if (*argMax < *argMin)
-      throw ParserError(_T("Colon operator: Maximum value smaller than Minimum!")); 
+    // There are no empty matrices. The condition is false for nan too.
+    if (!(step != 0 && num >= 1))
+      throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
 
-    int n = (int)(argMax->GetFloat() - argMin->GetFloat()) + 1;
-    matrix_type arr(n);
-    for (int i=0; i<n; ++i)
-      arr.At(i) = argMin->GetFloat() + i;
+    if (!(num <= INT_MAX))
+      throw MatrixError("Invalid matrix dimensions");
+
+    matrix_type arr(1, (int)num);
+    for (int i = 0; i < arr.GetCols(); ++i)
+    {
+      float_type v = first + i * step;
+      arr.At(0, i) = (step > 0) ? std::min(v, last) : std::max(v, last);
+    }
 
     Return(stack, 0, arr); 
   }
@@ -183,7 +210,7 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------
   const char_type* OprtColon::GetDesc() const 
   { 
-    return _T(": - Colon operator"); 
+    return _T("a:b, a:step:b - Creates a row vector from a range"); 
   }
   
   //-----------------------------------------------------------

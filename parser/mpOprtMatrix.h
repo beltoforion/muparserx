@@ -73,10 +73,13 @@ MUP_NAMESPACE_START
   };
 
   //-----------------------------------------------------------------------------------------------
+  /** \brief Creates a row vector from a range, either "a:b" or "a:step:b".
+  */
   class OprtColon : public IOprtBin
   {
   public:
     OprtColon();
+    bool AddStep();
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;

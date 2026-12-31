@@ -54,10 +54,32 @@ MUP_NAMESPACE_START
   class OprtIndex : public ICallback
   {
   public:
-    OprtIndex();
+    /** \param whole For each index: true if it is a colon selecting the whole dimension */
+    explicit OprtIndex(const std::vector<bool> &whole);
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
+
+  private:
+    std::vector<bool> m_whole;
+  }; 
+
+  //-----------------------------------------------------------------------------------------------
+  /** \brief The keyword "end" used as an index, stands for the last valid index.
+  */
+  class TokenIndexLast : public IToken
+  {
+  public:
+    /** \param idx Position of the index containing this token, zero based */
+    explicit TokenIndexLast(int idx);
+    virtual IToken* Clone() const override;
+
+    void SetIndexCount(int count);
+    int GetLast(const IValue &indexed) const;
+
+  private:
+    int m_idx;
+    int m_count;
   }; 
 
 MUP_NAMESPACE_END

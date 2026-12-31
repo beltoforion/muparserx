@@ -18,18 +18,18 @@ beim Lesen bitte prüfen.
 1. Eine einzige `Eval`-Form, bei der Ergebnisse direkt in den Wertestack geschrieben werden. **[E]**
 2. Funktionen mit mehreren Rückgabewerten, Aufruf mit `[q,r] = f(x)`. **[E]**
 3. Matrix-Literale `[1,2;3,4]` und 1-basierter Zugriff `A(1,2)`.
-4. Elementweise Operatoren und Funktionen.
-5. Der Weg zu weiterer MATLAB-Syntax bleibt offen. **[E]**
+4. Bereiche `1:5`, `A(1,:)`, `A(1:2,2:3)` und `end` als Index. **[E]**
+5. Elementweise Operatoren und Funktionen.
+6. Der Weg zu weiterer MATLAB-Syntax bleibt offen. **[E]**
 
-Leitregel zu 5: Was in MATLAB etwas anderes bedeutet als in 5.0, ist in 5.0 ein Fehler. Aus einem
+Leitregel zu 6: Was in MATLAB etwas anderes bedeutet als in 5.0, ist in 5.0 ein Fehler. Aus einem
 Fehler kann später gültige Syntax werden, ohne dass bestehende Ausdrücke anders rechnen.
 Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 
 ## Nicht-Ziele
 
 - Vollständige MATLAB-Kompatibilität.
-- Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `1:5`,
-  `A(1,:)`, `A(1:2,2:3)`, `A(1,:) = ...`, `end` als Index, lineare Indizes `A(k)` auf Matrizen, `[]`,
+- Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `A(1,:) = ...`, `[]`,
   `~=`, `~x`, `[~,i] = f(x)`, `.'`, `A^2`, `A/2`, `A+1`, Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
 
@@ -159,7 +159,7 @@ komplexe Paket das bisher fehlende Vorzeichen `+`.
 
 ### Index
 
-- `A(z,s)`, 1-basiert, Zeile zuerst. `v(k)` nur für Zeilen- und Spaltenvektoren.
+- `A(z,s)`, 1-basiert, Zeile zuerst. `A(k)` zählt spaltenweise, bei Vektoren also einfach durch.
 - `A[0,0]` ist ein Fehler. Bliebe `[ ]` gültig, lieferte `A[1,1]` stillschweigend ein anderes Element. **[E]**
 - Ein Index darf überall stehen, wo heute `[` als Index erlaubt ist, also auch `A'(1,2)` und `(A')(1,2)`. **[V]**
 - Funktionsaufruf oder Index entscheidet der Name. `DefineFun` muss dafür auch Namen vorhandener
@@ -167,10 +167,22 @@ komplexe Paket das bisher fehlende Vorzeichen `+`.
 - Ein unbekannter Name vor `(` ist ein Fehler, auch mit Auto-Create und in `GetExprVar()`. Sonst würde aus
   einem vertippten Funktionsnamen eine Variable. **[V]**
 - Index kleiner 1 oder zu groß: `ecINDEX_OUT_OF_BOUNDS`, auch beim Zuweisen. Matrizen wachsen nicht.
-- `A(k)` auf einer Matrix mit mehreren Zeilen und Spalten bleibt `ecINDEX_DIMENSION`.
+- Mehr als zwei Indizes: `ecINDEX_DIMENSION`.
 - Die C++-API (`At(0,0)`) bleibt 0-basiert. **[E]**
-- `end` ist reserviert: nicht als Variable, Konstante, Funktion oder Auto-Create-Name zulässig
+- `end` ist außerhalb eines Index reserviert: nicht als Variable, Konstante, Funktion oder Auto-Create-Name zulässig
   (`ecINVALID_NAME`). **[E]**
+
+### Bereiche
+
+- `a:b` und `a:schritt:b` liefern einen Zeilenvektor. Vorrang wie in MATLAB: `1:n+1` ist `1:(n+1)`. **[E]**
+- Rundungsfehler werden ausgeglichen, `0:0.1:0.3` hat vier Elemente.
+- Leere Bereiche (`3:1`) und Schrittweite 0 sind `ecDOMAIN_ERROR`, weil es keine leeren Matrizen gibt. **[V]**
+- Ein `:` gehört zum offenen `?` auf derselben Klammerebene, sonst ist es ein Bereich. Neben `? :` muss ein
+  Bereich in Klammern stehen: `a ? (1:3) : 5`. **[V]**
+- Als Index sind Vektoren und Matrizen erlaubt: `v(2:4)`, `v([3 1])`, `A(1:2,:)`. Ein `:` allein wählt alles.
+  Die Form des Ergebnisses folgt MATLAB, `v(:)` ist immer eine Spalte.
+- `end` steht für den letzten Index des innersten Index, auch in Funktionsaufrufen: `v(min(end,2))`. **[E]**
+- Mehrere Elemente sind immer eine Kopie, Zuweisen geht nur an einzelne Elemente. `A(1,:) = ...` ist ein Fehler.
 
 ### Ausgabe
 
@@ -251,9 +263,10 @@ Nach jedem Schritt ist die Bibliothek lauffähig und getestet.
 2. Mehrere Rückgabewerte in `ICallback`, `RPN` und Stackberechnung.
 3. Literale `[ ]`, Leerzeichen als Trenner und Mehrfachzuweisung. Index `A(1,2)`, `end`, `{ }` und die Ausgabe
    gehören in denselben Schritt, weil `[ ]` sonst doppelt belegt wäre.
-4. Elementweise Operatoren und Funktionen.
-5. Neue Funktionen aus Teil 5.
-6. Version 5.0.0, Changelog, Readme mit Umstiegshinweisen, `sample/example.cpp`.
+4. Bereiche, Index mit Vektor, `:` und `end`.
+5. Elementweise Operatoren und Funktionen.
+6. Neue Funktionen aus Teil 5.
+7. Version 5.0.0, Changelog, Readme mit Umstiegshinweisen, `sample/example.cpp`.
 
 ## Prüfung
 

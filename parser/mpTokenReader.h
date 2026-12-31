@@ -62,7 +62,7 @@ MUP_NAMESPACE_START
 
     typedef std::vector<ptr_tok_type> token_buf_type;
 
-    static const char_type *c_ReservedName; ///< Reserved for future use as an index: v(end)
+    static const char_type *c_ReservedName; ///< The last valid index: v(end)
 
   private:
 
@@ -71,6 +71,10 @@ MUP_NAMESPACE_START
     {
       ECmdCode code;          ///< Either cmBO, cmIO or cmSBO
       std::vector<int> rows;  ///< For matrix literals: number of elements in each row
+      std::vector<bool> whole; ///< For an index: true for each index that is just a colon
+      std::vector<ptr_tok_type> last; ///< For an index: the "end" tokens it contains
+      int numIfElse;          ///< State of the expression in front of the bracket
+      bool hasIfElse;
     };
 
     TokenReader(const TokenReader &a_Reader);
@@ -96,6 +100,10 @@ MUP_NAMESPACE_START
     bool IsMultiAssign(ptr_tok_type &t);
     bool IsElementSeparator(ptr_tok_type &t);
     bool IsComment();
+    bool IsIndexLast(ptr_tok_type &t);
+    ptr_tok_type CreateSeparator(const char_type *szIdent);
+    void OpenBracket(ECmdCode code);
+    Bracket CloseBracket();
     bool IsInLiteral() const;
     void CheckBracketsClosed() const;
     void CheckSpaceInLiteral(EErrorCodes errc) const;
@@ -106,7 +114,8 @@ MUP_NAMESPACE_START
     string_type m_sExpr;     ///< The expression beeing currently parsed
     int  m_nPos;             ///< Current parsing position in the expression
     bool m_bSpaceBefore;     ///< True if there is whitespace in front of the current token
-    int  m_nNumIfElse;       ///< Coubter for if-then-else levels
+    int  m_nNumIfElse;       ///< Number of "?" waiting for a ":" since the last open bracket
+    bool m_bHasIfElse;       ///< True if there is a "?" in the current argument
     int  m_nSynFlags;        ///< Flags to controll the syntax flow
 
     std::vector<Bracket> m_vBrackets; ///< Open brackets, the innermost is the last one

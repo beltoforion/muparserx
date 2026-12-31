@@ -38,6 +38,7 @@
 
 #include <cassert>
 #include <cctype>
+#include <algorithm>
 
 #include "mpParserBase.h"
 #include "mpIValReader.h"
@@ -89,6 +90,7 @@ void TokenReader::Assign(const TokenReader &obj)
 	m_bSpaceBefore = obj.m_bSpaceBefore;
 	m_vBrackets = obj.m_vBrackets;
 	m_nNumIfElse = obj.m_nNumIfElse;
+	m_bHasIfElse = obj.m_bHasIfElse;
 	m_nSynFlags = obj.m_nSynFlags;
 	m_UsedVar = obj.m_UsedVar;
 	m_pVarDef = obj.m_pVarDef;
@@ -125,6 +127,7 @@ TokenReader::TokenReader(ParserXBase *a_pParent)
 	, m_nPos(0)
 	, m_bSpaceBefore(false)
 	, m_nNumIfElse(0)
+	, m_bHasIfElse(false)
 	, m_nSynFlags(0)
 	, m_vBrackets()
 	, m_vTokens()
@@ -269,6 +272,7 @@ void TokenReader::ReInit()
 	m_bSpaceBefore = false;
 	m_vBrackets.clear();
 	m_nNumIfElse = 0;
+	m_bHasIfElse = false;
 	m_nSynFlags = sfSTART_OF_LINE;
 	m_UsedVar.clear();
 	m_eLastTokCode = cmUNKNOWN;
@@ -351,6 +355,9 @@ ptr_tok_type TokenReader::ReadNextToken()
 
 	if (IsBuiltIn(pTok))
 		return Store(pTok, token_pos); // Check built in operators / tokens
+
+	if (IsIndexLast(pTok))
+		return Store(pTok, token_pos);
 
 	if (IsVarOrConstTok(pTok))
 		return Store(pTok, token_pos); // Check for variable tokens
@@ -458,8 +465,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 	{
 		// Next row of a matrix literal. For the parser this is just another argument separator.
 		m_vBrackets.back().rows.push_back(1);
-		m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
-		a_Tok = ptr_tok_type(new GenericToken(cmARG_SEP, _T(";")));
+		a_Tok = CreateSeparator(_T(";"));
 		++m_nPos;
 		return true;
 	}
@@ -481,19 +487,39 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 
 					if (IsInLiteral())
 						++m_vBrackets.back().rows.back();
+					else if (!m_vBrackets.empty() && m_vBrackets.back().code == cmIO)
+						m_vBrackets.back().whole.push_back(false);
 
-					m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
-					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
+					a_Tok = CreateSeparator(pOprtDef[i]);
 					break;
 
 				case  cmELSE:
+					// A colon used in place of an index selects everything: A(:,1)
+					if (!m_vBrackets.empty() && m_vBrackets.back().code == cmIO && 
+						(m_eLastTokCode == cmIO || m_eLastTokCode == cmARG_SEP))
+					{
+						m_vBrackets.back().whole.back() = true;
+						m_nSynFlags = sfALLOW_NONE ^ (noBC | noCOMMA);
+						a_Tok = ptr_tok_type(new Value((float_type)0));
+						a_Tok->SetIdent(pOprtDef[i]);
+						break;
+					}
+
 					if (m_nSynFlags & noELSE)
 						throw ecMISPLACED_COLON;
 
-					m_nNumIfElse--;
-					if (m_nNumIfElse < 0)
-						throw ecMISPLACED_COLON;
+					if (m_nNumIfElse == 0)
+					{
+						// This is a range. Next to a conditional operator it must be put in parentheses.
+						if (m_bHasIfElse)
+							throw ecMISPLACED_COLON;
 
+						m_nSynFlags = noBC | noIO | noSBC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
+						a_Tok = ptr_tok_type(new OprtColon());
+						break;
+					}
+
+					m_nNumIfElse--;
 					m_nSynFlags = noBC | noIO | noSBC | noPFX | noEND | noNEWLINE | noCOMMA | noOPT | noIF | noELSE;
 					a_Tok = ptr_tok_type(new TokenIfThenElse(cmELSE));
 					break;
@@ -503,6 +529,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 						throw ecUNEXPECTED_CONDITIONAL;
 
 					m_nNumIfElse++;
+					m_bHasIfElse = true;
 					m_nSynFlags = noBC | noIO | noPFX | noSBC | noEND | noNEWLINE | noCOMMA | noOPT | noIF | noELSE;
 					a_Tok = ptr_tok_type(new TokenIfThenElse(cmIF));
 					break;
@@ -522,30 +549,37 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 						m_nSynFlags |= noBC;
 
 					ECmdCode eCode = bIndex ? cmIO : cmBO;
-					m_vBrackets.push_back({ eCode, {} });
+					OpenBracket(eCode);
 					a_Tok = ptr_tok_type(new GenericToken(eCode, pOprtDef[i]));
 				}
 				break;
 
 				case cmBC:
+				{
 					if ((m_nSynFlags & noBC) || m_vBrackets.empty() || IsInLiteral())
 						throw ecUNEXPECTED_PARENS;
 
-					if (m_vBrackets.back().code == cmIO)
-						a_Tok = ptr_tok_type(new OprtIndex());
+					Bracket bracket = CloseBracket();
+					if (bracket.code == cmIO)
+					{
+						for (ptr_tok_type &tok : bracket.last)
+							static_cast<TokenIndexLast*>(tok.Get())->SetIndexCount((int)bracket.whole.size());
+
+						a_Tok = ptr_tok_type(new OprtIndex(bracket.whole));
+					}
 					else
 						a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
 
-					m_vBrackets.pop_back();
 					m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX;
-					break;
+				}
+				break;
 
 				case cmSBO:
 					if (m_nSynFlags & noVAL)
 						throw ecUNEXPECTED_SQR_BRACKET;
 
 					m_nSynFlags = noSBC | noIO | noOPT | noPFX | noBC | noEND | noNEWLINE | noCOMMA | noIF | noELSE;
-					m_vBrackets.push_back({ cmSBO, { 1 } });
+					OpenBracket(cmSBO);
 					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
 					break;
 
@@ -553,8 +587,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 					if ((m_nSynFlags & noSBC) || !IsInLiteral())
 						throw ecUNEXPECTED_SQR_BRACKET;
 
-					a_Tok = ptr_tok_type(new OprtCreateArray(m_vBrackets.back().rows));
-					m_vBrackets.pop_back();
+					a_Tok = ptr_tok_type(new OprtCreateArray(CloseBracket().rows));
 					m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX;
 					break;
 
@@ -603,6 +636,7 @@ bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
 
 			m_nPos++;
 			m_nSynFlags = sfSTART_OF_LINE;
+			m_bHasIfElse = false;
 			a_Tok = ptr_tok_type(new TokenNewline());
 			bRet = true;
 		}
@@ -1018,6 +1052,64 @@ bool TokenReader::IsVarOrConstTok(ptr_tok_type &a_Tok)
 }
 
 //---------------------------------------------------------------------------
+/** \brief Check for the keyword "end" used as an index: v(end) */
+bool TokenReader::IsIndexLast(ptr_tok_type &a_Tok)
+{
+	string_type sTok;
+	int iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
+	if (iEnd == m_nPos || sTok != c_ReservedName)
+		return false;
+
+	// The keyword belongs to the innermost index, function calls in between don't matter.
+	auto item = std::find_if(m_vBrackets.rbegin(), m_vBrackets.rend(), [](const Bracket &b) { return b.code == cmIO; });
+	if (item == m_vBrackets.rend())
+		return false;
+
+	if (m_nSynFlags & noVAL)
+	{
+		ErrorContext err(ecUNEXPECTED_VAL, m_nPos, sTok);
+		err.Expr = m_sExpr;
+		throw ParserError(err);
+	}
+
+	m_nPos = iEnd;
+	m_nSynFlags = noVAL | noVAR | noFUN | noBO | noIFX | noIO;
+	a_Tok = ptr_tok_type(new TokenIndexLast((int)item->whole.size() - 1));
+	item->last.push_back(a_Tok);
+	return true;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Create a token separating arguments or the elements of a matrix literal. */
+ptr_tok_type TokenReader::CreateSeparator(const char_type *szIdent)
+{
+	m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
+	m_bHasIfElse = false;
+	return ptr_tok_type(new GenericToken(cmARG_SEP, szIdent));
+}
+
+//---------------------------------------------------------------------------
+void TokenReader::OpenBracket(ECmdCode code)
+{
+	m_vBrackets.push_back({ code, { 1 }, { false }, {}, m_nNumIfElse, m_bHasIfElse });
+	m_nNumIfElse = 0;
+	m_bHasIfElse = false;
+}
+
+//---------------------------------------------------------------------------
+TokenReader::Bracket TokenReader::CloseBracket()
+{
+	if (m_nNumIfElse > 0)
+		throw ecMISSING_ELSE_CLAUSE;
+
+	Bracket bracket = m_vBrackets.back();
+	m_vBrackets.pop_back();
+	m_nNumIfElse = bracket.numIfElse;
+	m_bHasIfElse = bracket.hasIfElse;
+	return bracket;
+}
+
+//---------------------------------------------------------------------------
 /** \brief Returns true if the innermost open bracket belongs to a matrix literal. */
 bool TokenReader::IsInLiteral() const
 {
@@ -1089,8 +1181,7 @@ bool TokenReader::IsElementSeparator(ptr_tok_type &a_Tok)
 		return false;
 
 	++m_vBrackets.back().rows.back();
-	m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
-	a_Tok = ptr_tok_type(new GenericToken(cmARG_SEP, _T(" ")));
+	a_Tok = CreateSeparator(_T(" "));
 	return true;
 }
 

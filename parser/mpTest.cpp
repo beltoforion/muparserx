@@ -207,6 +207,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestMultiArg);
 	AddTest(&ParserTester::TestMatrixSyntax);
 	AddTest(&ParserTester::TestMultiAssign);
+	AddTest(&ParserTester::TestRange);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -400,7 +401,6 @@ int ParserTester::TestMatrix()
 	// Issue 63:
 	iNumErr += ThrowTest(_T("0-0-eye()"), ecINVALID_NUMBER_OF_PARAMETERS);
 
-	iNumErr += ThrowTest(_T("m1(2)"), ecINDEX_DIMENSION);
 	iNumErr += ThrowTest(_T("m1(2,3,4)"), ecINDEX_DIMENSION);
 	iNumErr += ThrowTest(_T("va(2,3)"), ecINDEX_OUT_OF_BOUNDS); // va has 1 column, 3 rows -> the coulumn index is referencing the third column
 	iNumErr += ThrowTest(_T("a+m1"), ecEVAL);
@@ -1291,12 +1291,12 @@ int ParserTester::TestMatrixSyntax()
 	iNumErr += ThrowTest(_T("m2(1,0)"), ecINDEX_OUT_OF_BOUNDS);
 	iNumErr += ThrowTest(_T("m2(1,4)"), ecINDEX_OUT_OF_BOUNDS);
 	iNumErr += ThrowTest(_T("m2(1,4)=1"), ecINDEX_OUT_OF_BOUNDS);
-	iNumErr += ThrowTest(_T("m2(1)"), ecINDEX_DIMENSION);
 	iNumErr += ThrowTest(_T("m2(1,1)=[1,2,3]"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("5(1)"), ecUNEXPECTED_PARENS);
 
 	// reserved name, name conflicts and misspelled functions
-	iNumErr += ThrowTest(_T("va(end)"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("end"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("max(end)"), ecUNASSIGNABLE_TOKEN);
 	for (int i = 0; i < 6; ++i)
 	{
 		EErrorCodes expected = ecUNASSIGNABLE_TOKEN;
@@ -1411,6 +1411,136 @@ int ParserTester::TestMultiAssign()
 }
 
 //---------------------------------------------------------------------------
+int ParserTester::TestRange()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing ranges...");
+
+	// Expressions yielding the same result. (m2 = [1 2 3;4 5 6;7 8 9], va = [1;2;3])
+	const char_type *szPairs[][2] = {
+		// range operator
+		{ _T("1:3"), _T("[1 2 3]") },
+		{ _T("1 : 3"), _T("[1 2 3]") },
+		{ _T("a:c"), _T("[1 2 3]") },
+		{ _T("1:2:7"), _T("[1 3 5 7]") },
+		{ _T("1:2:8"), _T("[1 3 5 7]") },
+		{ _T("3:-1:1"), _T("[3 2 1]") },
+		{ _T("-1:1"), _T("[-1 0 1]") },
+		{ _T("1:1+2"), _T("[1 2 3]") },
+		{ _T("(1:3)'"), _T("[1;2;3]") },
+		{ _T("0:0.5:1"), _T("[0 0.5 1]") },
+		{ _T("size(0:0.1:0.3)"), _T("[1 4]") },
+		{ _T("size(0:0.1:1)"), _T("[1 11]") },
+		{ _T("size(1:-0.1:0)"), _T("[1 11]") },
+		{ _T("1:1"), _T("1") },
+		{ _T("[1:3 5]"), _T("[1 2 3 5]") },
+		{ _T("[1:2;3:4]"), _T("[1 2;3 4]") },
+		{ _T("sum(1,(1:3)(2))"), _T("3") },
+		// conditional operator
+		{ _T("a>b ? (1:3) : 5"), _T("5") },
+		{ _T("a<b ? (1:3) : 5"), _T("[1 2 3]") },
+		{ _T("a<b ? va(2:3) : 5"), _T("[2;3]") },
+		{ _T("[a<b ? 1 : 2, 3:4]"), _T("[1 3 4]") },
+		// selecting elements
+		{ _T("va(2:3)"), _T("[2;3]") },
+		{ _T("va'(2:3)"), _T("[2 3]") },
+		{ _T("va([3 1])"), _T("[3;1]") },
+		{ _T("va([3;1])"), _T("[3;1]") },
+		{ _T("va'([3;1])"), _T("[3 1]") },
+		{ _T("va([1 2;3 1])"), _T("[1 2;3 1]") },
+		{ _T("va(:)"), _T("[1;2;3]") },
+		{ _T("va'(:)"), _T("[1;2;3]") },
+		{ _T("a([1 1 1])"), _T("[1 1 1]") },
+		{ _T("m2(2)"), _T("4") },
+		{ _T("m2([1 2])"), _T("[1 4]") },
+		{ _T("m2([1;2])"), _T("[1;4]") },
+		{ _T("m2(:)"), _T("[1;4;7;2;5;8;3;6;9]") },
+		{ _T("m2(1,:)"), _T("[1 2 3]") },
+		{ _T("m2(:,1)"), _T("[1;4;7]") },
+		{ _T("m2( : , 1 )"), _T("[1;4;7]") },
+		{ _T("m2(:,:)"), _T("m2") },
+		{ _T("m2(1:2,2:3)"), _T("[2 3;5 6]") },
+		{ _T("m2([3 1],[1 3])"), _T("[7 9;1 3]") },
+		{ _T("m2(2,2:3)(1)"), _T("5") },
+		// end
+		{ _T("va(end)"), _T("3") },
+		{ _T("va(end-1)"), _T("2") },
+		{ _T("va(2:end)"), _T("[2;3]") },
+		{ _T("va(end:-1:1)"), _T("[3;2;1]") },
+		{ _T("va([1 end])"), _T("[1;3]") },
+		{ _T("va(min(end,2))"), _T("2") },
+		{ _T("va((end))"), _T("3") },
+		{ _T("m2(end)"), _T("9") },
+		{ _T("m2(end,1)"), _T("7") },
+		{ _T("[1 2 3;4 5 6](end,end)"), _T("6") },
+		{ _T("[1 2 3;4 5 6](1,end)"), _T("3") },
+		{ _T("m2(2:end,end)"), _T("[6;9]") },
+		{ _T("m2(va(end),va(end-1))"), _T("8") },
+		{ _T("va(a>b ? 1 : end)"), _T("3") },
+		{ _T("va(a<b ? end : 1)"), _T("3") },
+		{ _T("a+va(a>b ? 1 : va(end))*2+va(end)"), _T("10") },
+	};
+
+	for (const auto &sz : szPairs)
+	{
+		ParserX p;
+		Value a((float_type)1), b((float_type)2), c((float_type)3), va(3, 0.0), m2(3, 3, 0.0);
+		for (int i = 0; i < 9; ++i)
+			m2.At(i / 3, i % 3) = (float_type)(i + 1);
+		for (int i = 0; i < 3; ++i)
+			va.At(i) = (float_type)(i + 1);
+
+		p.DefineVar(_T("a"), Variable(&a));
+		p.DefineVar(_T("b"), Variable(&b));
+		p.DefineVar(_T("c"), Variable(&c));
+		p.DefineVar(_T("va"), Variable(&va));
+		p.DefineVar(_T("m2"), Variable(&m2));
+
+		ParserTester::c_iCount++;
+		try
+		{
+			// Evaluate twice, the second time from bytecode
+			p.SetExpr(sz[1]);
+			Value expected = p.Eval();
+			p.SetExpr(sz[0]);
+			Value v1 = p.Eval(), v2 = p.Eval();
+			if (v1 != expected || v2 != expected)
+			{
+				*m_stream << _T("\n  ") << sz[0] << _T(" : ") << v1.ToString() << _T("  Expected: ") << expected.ToString();
+				iNumErr++;
+			}
+		}
+		catch (ParserError &e)
+		{
+			*m_stream << _T("\n  ") << sz[0] << _T(" : ") << e.GetMsg();
+			iNumErr++;
+		}
+	}
+
+	iNumErr += EqnTest(_T("a=1:3\na(2)=7\na(2)+a(end)"), (float_type)10.0, true);
+	iNumErr += ThrowTest(_T("3:1"), ecDOMAIN_ERROR);
+	iNumErr += ThrowTest(_T("1:0:3"), ecDOMAIN_ERROR);
+	iNumErr += ThrowTest(_T("1:1e12"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va:3"), ecEVAL);
+	iNumErr += ThrowTest(_T("1:2:3:4"), ecMISPLACED_COLON);
+	iNumErr += ThrowTest(_T("1:"), ecUNEXPECTED_EOF);
+	iNumErr += ThrowTest(_T("1::3"), ecMISPLACED_COLON);
+	iNumErr += ThrowTest(_T("a>b ? 1:3 : 5"), ecMISPLACED_COLON);
+	iNumErr += ThrowTest(_T("sin(:)"), ecMISPLACED_COLON);
+	iNumErr += ThrowTest(_T("[:]"), ecMISPLACED_COLON);
+	iNumErr += ThrowTest(_T("va(:+1)"), ecUNEXPECTED_VAL);
+	iNumErr += ThrowTest(_T("va(2:4)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va(0:2)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va(end+1)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va(1:0.5:2)"), ecTYPE_CONFLICT_IDX);
+	iNumErr += ThrowTest(_T("m2(1,2,end)"), ecINDEX_DIMENSION);
+	iNumErr += ThrowTest(_T("m2(1,:)=1"), ecASSIGNEMENT_TO_VALUE);
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
 int ParserTester::TestBinOp()
 {
 	int  iNumErr = 0;
@@ -1517,7 +1647,7 @@ int ParserTester::TestIfElse()
 	iNumErr += ThrowTest(_T("3!=min(false?2>2,2>5,1:6)"), ecUNEXPECTED_COMMA);
 
 	// test case copied from muparser (https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=22922#c1)
-	iNumErr += ThrowTest(_T("1?2:0?(7:1)"), ecMISPLACED_COLON);
+	iNumErr += ThrowTest(_T("1?2:0?(7:1)"), ecMISSING_ELSE_CLAUSE);
 
 	//  test case copied from muparser (https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=23410)
 	// with variations
@@ -1542,8 +1672,6 @@ int ParserTester::TestIfElse()
 	iNumErr += ThrowTest(_T("(a<b) ? 1"), ecMISSING_ELSE_CLAUSE);
 	iNumErr += ThrowTest(_T("(a<b) ? a"), ecMISSING_ELSE_CLAUSE);
 	iNumErr += ThrowTest(_T("(a<b) ? a+b"), ecMISSING_ELSE_CLAUSE);
-	iNumErr += ThrowTest(_T("a : b"), ecMISPLACED_COLON, 2);
-	iNumErr += ThrowTest(_T("1 : 2"), ecMISPLACED_COLON, 2);
 	iNumErr += ThrowTest(_T("(true) ? 1 : 2 : 3"), ecMISPLACED_COLON);
 
 	iNumErr += ThrowTest(_T("1==?"), ecUNEXPECTED_CONDITIONAL);

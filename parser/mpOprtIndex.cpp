@@ -39,8 +39,9 @@ MUP_NAMESPACE_START
     //
     //-----------------------------------------------------------------------------------------------
 
-    OprtIndex::OprtIndex()
+    OprtIndex::OprtIndex(const std::vector<bool> &whole)
         :ICallback(cmIC, _T("Index operator"), -1)
+        ,m_whole(whole)
     {}
 
     //-----------------------------------------------------------------------------------------------
@@ -63,47 +64,140 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------------------------------------------
+    /** \brief Get the zero based positions selected by an index. 
+        \param idx A scalar or a matrix
+        \param whole If true all positions are selected, idx is ignored
+        \param size Number of positions available
+    */
+    static std::vector<int> GetPositions(const IValue &idx, bool whole, int size)
+    {
+        std::vector<int> pos;
+        if (whole)
+        {
+            for (int i = 0; i < size; ++i)
+                pos.push_back(i);
+        }
+        else if (idx.IsMatrix())
+        {
+            const matrix_type &m = idx.GetArray();
+            for (int col = 0; col < m.GetCols(); ++col)
+            {
+                for (int row = 0; row < m.GetRows(); ++row)
+                    pos.push_back(ToMatrixPos(m.At(row, col), size));
+            }
+        }
+        else
+            pos.push_back(ToMatrixPos(idx, size));
+
+        return pos;
+    }
+
+    //-----------------------------------------------------------------------------------------------
     /** \brief Index operator implementation
     \param stack The indexed value followed by the indices. Indices are one based.
     \param argc One more than the number of indices (=dimension) used in the expression. There must 
             be 1 or 2 indices since three dimensional data structures are not supported by muParserX.
+
+    A single index counts the elements column by column. Indices may be vectors, "v([1,3])" selects 
+    two elements.
     */
     void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     {
         try
         {
-            int rows = stack[0]->GetRows();
-            int cols = stack[0]->GetCols();
-            int row = 0, col = 0;
-
-            if (argc == 3)
-            {
-                row = ToMatrixPos(*stack[1], rows);
-                col = ToMatrixPos(*stack[2], cols);
-            }
-            else if (argc == 2 && cols == 1)
-                row = ToMatrixPos(*stack[1], rows);
-            else if (argc == 2 && rows == 1)
-                col = ToMatrixPos(*stack[1], cols);
-            else
+            if (argc < 2 || argc > 3)
                 throw ParserError(ErrorContext(ecINDEX_DIMENSION, -1, GetIdent()));
 
-            // If the index operator is applied to a variable the return value is also a variable
-            // pointing to a specific cell in the matrix. If the operator is applied to a value
-            // the return value is also a value.
-            if (stack[0]->IsVariable())
+            const int rows = stack[0]->GetRows();
+            const int cols = stack[0]->GetCols();
+            const IValue &idx1 = *stack[1];
+
+            bool bElement = !m_whole[0] && !idx1.IsMatrix();
+            if (argc == 3)
+                bElement = bElement && !m_whole[1] && !stack[2]->IsMatrix();
+
+            if (bElement)
             {
-                Variable *pCell = new Variable(&stack[0]->At(row, col));
-                pCell->AddFlags(IToken::flMATRIX_CELL);
-                stack[0].Reset(pCell);
+                int row, col;
+                if (argc == 3)
+                {
+                    row = ToMatrixPos(idx1, rows);
+                    col = ToMatrixPos(*stack[2], cols);
+                }
+                else
+                {
+                    int pos = ToMatrixPos(idx1, rows * cols);
+                    row = pos % rows;
+                    col = pos / rows;
+                }
+
+                // If the index operator is applied to a variable the return value is also a variable
+                // pointing to a specific cell in the matrix. If the operator is applied to a value
+                // the return value is also a value.
+                if (stack[0]->IsVariable())
+                {
+                    Variable *pCell = new Variable(&stack[0]->At(row, col));
+                    pCell->AddFlags(IToken::flMATRIX_CELL);
+                    stack[0].Reset(pCell);
+                }
+                else
+                    Return(stack, 0, stack[0]->At(row, col));
+
+                return;
+            }
+
+            // More than one element: the return value is a copy
+            matrix_type m;
+            if (argc == 3)
+            {
+                const std::vector<int> vRow = GetPositions(idx1, m_whole[0], rows);
+                const std::vector<int> vCol = GetPositions(*stack[2], m_whole[1], cols);
+
+                m = matrix_type((int)vRow.size(), (int)vCol.size());
+                for (int i = 0; i < m.GetRows(); ++i)
+                {
+                    for (int j = 0; j < m.GetCols(); ++j)
+                        m.At(i, j) = stack[0]->At(vRow[i], vCol[j]);
+                }
             }
             else
-                Return(stack, 0, stack[0]->At(row, col));
+            {
+                const std::vector<int> vPos = GetPositions(idx1, m_whole[0], rows * cols);
+                const int num = (int)vPos.size();
+
+                // v(:) is a column. Elements of a vector have the orientation of this vector, 
+                // in all other cases the result has the shape of the index.
+                int outRows = num, outCols = 1;
+                if (!m_whole[0])
+                {
+                    bool bVectorIdx = idx1.GetRows() == 1 || idx1.GetCols() == 1;
+                    if (bVectorIdx && rows == 1 && cols > 1)
+                    {
+                        outRows = 1;
+                        outCols = num;
+                    }
+                    else if (!bVectorIdx || cols > 1 || rows == 1)
+                    {
+                        outRows = idx1.GetRows();
+                        outCols = idx1.GetCols();
+                    }
+                }
+
+                m = matrix_type(outRows, outCols);
+                for (int i = 0; i < num; ++i)
+                    m.At(i % outRows, i / outRows) = stack[0]->At(vPos[i] % rows, vPos[i] / rows);
+            }
+
+            Return(stack, 0, m);
         }
         catch(ParserError &exc)
         {
             exc.GetContext().Pos = GetExprPos();
             throw exc;
+        }
+        catch(MatrixError &)
+        {
+            throw ParserError(ErrorContext(ecMATRIX_DIMENSION_MISMATCH, GetExprPos(), GetIdent()));
         }
     }
 
@@ -119,4 +213,37 @@ MUP_NAMESPACE_START
         return new OprtIndex(*this); 
     }
 
+    //-----------------------------------------------------------------------------------------------
+    //
+    //  class  TokenIndexLast
+    //
+    //-----------------------------------------------------------------------------------------------
+
+    TokenIndexLast::TokenIndexLast(int idx)
+        :IToken(cmIDX_LAST, _T("end"))
+        ,m_idx(idx)
+        ,m_count(1)
+    {}
+
+    //-----------------------------------------------------------------------------------------------
+    IToken* TokenIndexLast::Clone() const
+    {
+        return new TokenIndexLast(*this);
+    }
+
+    //-----------------------------------------------------------------------------------------------
+    /** \brief Set the number of indices used by the index operator containing this token. */
+    void TokenIndexLast::SetIndexCount(int count)
+    {
+        m_count = count;
+    }
+
+    //-----------------------------------------------------------------------------------------------
+    int TokenIndexLast::GetLast(const IValue &indexed) const
+    {
+        if (m_count == 1)
+            return indexed.GetRows() * indexed.GetCols();
+
+        return (m_idx == 0) ? indexed.GetRows() : indexed.GetCols();
+    }
 MUP_NAMESPACE_END
