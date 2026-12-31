@@ -37,6 +37,7 @@
 #include "mpFuncMatrix.h"
 
 //--- Standard includes ----------------------------------------------------
+#include <climits>
 #include <cmath>
 #include <cassert>
 #include <complex>
@@ -48,6 +49,17 @@
 
 
 MUP_NAMESPACE_START
+
+namespace
+{
+    int ToMatrixDim(int_type v)
+    {
+        if (v < 1 || v > INT_MAX)
+            throw MatrixError("Invalid matrix dimensions");
+
+        return static_cast<int>(v);
+    }
+}
 
 //-----------------------------------------------------------------------
 //
@@ -84,7 +96,7 @@ void FunMatrixOnes::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc
     }
     else
     {
-        *ret = matrix_type((int)m, (int)n, 1.0);
+        *ret = matrix_type(ToMatrixDim(m), ToMatrixDim(n), 1.0);
     }
 }
 
@@ -135,7 +147,7 @@ void FunMatrixZeros::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int arg
     }
     else
     {
-        *ret = matrix_type((int)m, (int)n, 0.0);
+        *ret = matrix_type(ToMatrixDim(m), ToMatrixDim(n), 0.0);
     }
 }
 
@@ -180,7 +192,7 @@ void FunMatrixEye::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
     int_type m = a_pArg[0]->GetInteger();
     int_type n = (argc == 1) ? m : a_pArg[1]->GetInteger();
 
-    matrix_type eye((int)m, (int)n, 0.0);
+    matrix_type eye(ToMatrixDim(m), ToMatrixDim(n), 0.0);
 
     for (int i = 0; i < std::min(m, n); ++i)
     {

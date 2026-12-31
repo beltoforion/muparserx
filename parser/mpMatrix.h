@@ -38,6 +38,7 @@
 #include <sstream>
 #include <iostream>
 #include <vector>
+#include <climits>
 #include "mpMatrixError.h"
 
 MUP_NAMESPACE_START
@@ -74,7 +75,7 @@ public:
 		:m_nRows(nRows)
 		, m_nCols(1)
 		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(m_nRows, value)
+		, m_vData(CheckedSize(nRows, 1), value)
 	{}
 
 	//---------------------------------------------------------------------------------------------
@@ -130,7 +131,7 @@ public:
 		:m_nRows(nRows)
 		, m_nCols(nCols)
 		, m_eStorageScheme(mssROWS_FIRST)
-		, m_vData(m_nRows*m_nCols, value)
+		, m_vData(CheckedSize(nRows, nCols), value)
 	{}
 
 	//---------------------------------------------------------------------------------------------
@@ -400,6 +401,14 @@ public:
 	}
 
 private:
+	static std::size_t CheckedSize(int nRows, int nCols)
+	{
+		if (nRows < 0 || nCols < 0 || (nCols > 0 && nRows > INT_MAX / nCols))
+			throw MatrixError("Invalid matrix dimensions");
+
+		return static_cast<std::size_t>(nRows) * static_cast<std::size_t>(nCols);
+	}
+
 	int m_nRows;
 	int m_nCols;
 	EMatrixStorageScheme m_eStorageScheme;

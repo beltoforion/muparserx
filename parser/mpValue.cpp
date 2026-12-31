@@ -31,6 +31,7 @@ POSSIBILITY OF SUCH DAMAGE.
 </pre>
 */
 #include "mpValue.h"
+#include <climits>
 #include "mpError.h"
 #include "mpValueCache.h"
 
@@ -237,6 +238,9 @@ IValue& Value::At(const IValue& row, const IValue& col)
 
 	int_type nRow = row.GetInteger();
 	int_type nCol = col.GetInteger();
+	if (nRow < 0 || nCol < 0 || nRow > INT_MAX || nCol > INT_MAX)
+		throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS, -1, GetIdent()));
+
 	return At((int)nRow, (int)nCol);
 }
 
