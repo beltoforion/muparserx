@@ -47,7 +47,7 @@ Changes:
         Conditions select elements of a matrix: v(v>2)
         New functions any(v) and all(v). sum(v>2) counts the elements matching a condition.
         Comparison operators and math functions with a single argument work on each element of a matrix
-    Multiple return values: [r,c] = size(A), [w,i] = max(v), [w,i] = min(v), [s,i] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
+    Multiple return values: [r,c] = size(A), [w,k] = max(v), [w,k] = min(v), [s,k] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
     max, min and sum accept a vector
     Callbacks have a new signature: Eval(ptr_val_type *stack, int argc, int nret)
     C++20 is now the minimum required C++ version to compile the code

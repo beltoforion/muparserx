@@ -320,7 +320,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
 //-----------------------------------------------------------------------
 const char_type* FunMatrixSort::GetDesc() const
 {
-    return _T("[s,i]=sort(v) - Returns the sorted elements of a vector and their original positions.");
+    return _T("[s,k]=sort(v) - Returns the sorted elements of a vector and their original positions.");
 }
 
 //-----------------------------------------------------------------------

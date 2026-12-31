@@ -225,9 +225,9 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
 
 | Funktion | Rückgabe | Regeln |
 |---|---|---|
-| `[w,i] = max(v)`, `min(v)` | Wert, Position | ein Vektor oder wie bisher Einzelwerte `max(1,2,3)`; bei Gleichstand die erste Position |
+| `[w,k] = max(v)`, `min(v)` | Wert, Position | ein Vektor oder wie bisher Einzelwerte `max(1,2,3)`; bei Gleichstand die erste Position |
 | `sum(v)` | Summe | ein Vektor oder wie bisher Einzelwerte **[E]** |
-| `[s,i] = sort(v)` | sortiert, alte Positionen | aufsteigend, stabil; Ausrichtung des Vektors bleibt erhalten |
+| `[s,k] = sort(v)` | sortiert, alte Positionen | aufsteigend, stabil; Ausrichtung des Vektors bleibt erhalten |
 | `[g,u,v] = gcd(a,b)` | ggT und Faktoren | ganze Zahlen; `g = u*a + v*b`, `g >= 0`, `gcd(0,0) = 0` |
 | `s = size(A)`, `[r,c] = size(A)` | ein Ziel: Zeilenvektor `[Zeilen, Spalten]` wie bisher; zwei Ziele: Zeilen, Spalten | `retc = 2`, unterscheidet nach `nret` |
 | `[theta,r] = cart2pol(x,y)` | Winkel, Radius | Skalare; `theta = atan2(y,x)` |
