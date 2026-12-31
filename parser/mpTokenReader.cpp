@@ -781,9 +781,9 @@ bool TokenReader::IsPostOpTok(ptr_tok_type &a_Tok)
 
 	try
 	{
-		// iteraterate over all postfix operator strings
-		oprt_pfx_maptype::const_iterator item;
-		for (item = m_pPostOprtDef->begin(); item != m_pPostOprtDef->end(); ++item)
+		// A string sorts after its proper prefixes, so reverse iteration
+		// finds the longest matching postfix first (e.g. "mm" before "m").
+		for (auto item = m_pPostOprtDef->crbegin(); item != m_pPostOprtDef->crend(); ++item)
 		{
 			if (sTok.find(item->first) != 0)
 				continue;
