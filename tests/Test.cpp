@@ -34,6 +34,20 @@
     */
 #include "Test.h"
 #include "muparserx/Value.h"
+#include "muparserx/OprtBinShortcut.h"
+#include "muparserx/OprtPostfixCommon.h"
+#include "muparserx/IfThenElse.h"
+#include "muparserx/MatrixError.h"
+#include "muparserx/OprtBinAssign.h"
+#include "muparserx/OprtIndex.h"
+#include "muparserx/OprtMatrix.h"
+#include "muparserx/PackageCmplx.h"
+#include "muparserx/PackageCommon.h"
+#include "muparserx/PackageMatrix.h"
+#include "muparserx/PackageNonCmplx.h"
+#include "muparserx/PackageStr.h"
+#include "muparserx/PackageUnit.h"
+#include "muparserx/ScriptTokens.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -173,6 +187,9 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestScript);
     AddTest(&ParserTester::TestValReader);
     AddTest(&ParserTester::TestIssueReports);
+    AddTest(&ParserTester::TestMuparser);
+    AddTest(&ParserTester::TestInterface);
+    AddTest(&ParserTester::TestValueOprt);
 
     ParserTester::c_iCount = 0;
 }
@@ -457,7 +474,7 @@ int ParserTester::TestMatrix()
         ParserX p;
         p.DefineVar("a", Variable(&a));
         p.SetExpr(szExpr);
-        const double r1 = p.EvalFloat(), r2 = p.EvalFloat(), r3 = p.EvalFloat();
+        const float_type r1 = p.EvalFloat(), r2 = p.EvalFloat(), r3 = p.EvalFloat();
         if (r1 == r2 || r2 == r3 || r1 == r3)
         {
             *m_stream << "\n  " << szExpr << " returns the same number again";
@@ -502,6 +519,29 @@ int ParserTester::TestMatrix()
 
     // assignment to element:
     iNumErr += ThrowTest("va'(1)=123", ecASSIGNEMENT_TO_VALUE);
+
+    // Matrices with a single element are numbers
+    iNumErr += EqnTest("zeros(1,1)+zeros(1)", 0., true);
+    iNumErr += EqnTest("ones(1,1)+eye(1)", 2., true);
+    iNumErr += EqnTest("2\\4", 2., true);
+    iNumErr += EqnTest("(1+1i)\\(2+2i)", 2., true);
+
+    // Invalid arguments and mixed types
+    iNumErr += ThrowTest("ones(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
+    iNumErr += ThrowTest("zeros()", ecINVALID_NUMBER_OF_PARAMETERS);
+    iNumErr += ThrowTest("eye(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
+    iNumErr += ThrowTest("size(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
+    iNumErr += ThrowTest("1:0:5", ecEMPTY_MATRIX);
+    iNumErr += ThrowTest("5:1", ecEMPTY_MATRIX);
+    iNumErr += ThrowTest("(float)[1 2]", ecEVAL);
+    iNumErr += ThrowTest("(int)\"a\"", ecEVAL);
+    iNumErr += ThrowTest("[1 \"a\"]*2", ecEVAL);
+    iNumErr += ThrowTest("pol2cart(\"a\",1)", ecEVAL);
+    iNumErr += ThrowTest("va(1 end)", ecUNEXPECTED_VAL, 5);
+    iNumErr += EqnTest("([1i \"a\"]')(1)", cmplx_type(0, -1), true);
+    iNumErr += EqnTest("[1i 2]*[3;4i]", cmplx_type(0, 11), true);
+    iNumErr += EqnTest("sum([1 true]*2)", 4., true);
+    iNumErr += EqnTest("([1i true]')(1)", cmplx_type(0, -1), true, -1);
 
     Assessment(iNumErr);
     return iNumErr;
@@ -899,7 +939,7 @@ int ParserTester::TestErrorCodes()
 
     iNumErr += EqnTest("1:1/0:5", (float_type)1.0, true);
     for (const char *szExpr :
-         {"171! == 1/0", "1e10! == 1/0", "1e18! == 1/0", "1e19! == 1/0", "1e300! == 1/0", "(1/0)! == 1/0"})
+         {"1755! == 1/0", "1e10! == 1/0", "1e18! == 1/0", "1e19! == 1/0", "1e300! == 1/0", "(1/0)! == 1/0"})
         iNumErr += EqnTest(szExpr, true, true);
 
     iNumErr += ThrowTest("2.5!", ecEVAL);
@@ -1063,6 +1103,13 @@ int ParserTester::TestStringFun()
                                "format(\"%.99999999999f\", 1)",
                                "format(\"%2$d\", 1, 2)"})
         iNumErr += ThrowTest(szExpr, ecEVAL);
+
+    // Escape sequences and conversion of the case
+    iNumErr += EqnTest("tolower(\"ABc\")", "abc", true);
+    iNumErr += EqnTest(R"("a\tb\r")", "a\tb\r", true);
+    iNumErr += ThrowTest(R"("a\xb")", ecUNKNOWN_ESCAPE_SEQUENCE);
+    iNumErr += ThrowTest(R"(strlen("abc\"))", ecUNTERMINATED_STRING);
+    iNumErr += ThrowTest("\"abc", ecUNTERMINATED_STRING);
 
     Assessment(iNumErr);
 
@@ -2520,7 +2567,7 @@ int ParserTester::TestRealProgram()
                 for (bool bOptimize : {true, false})
                 {
                     ParserTester::c_iCount++;
-                    double fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
+                    float_type fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
                     ParserX pReal(ePackages);
                     pReal.EnableOptimizer(bOptimize);
                     pReal.DefineVar("a", &fa);
@@ -2563,7 +2610,7 @@ int ParserTester::TestRealProgram()
     {
         const char *szExpr;
         bool bValid;
-        double x, y; // x=1.5 and y=2 before the evaluation
+        float_type x, y; // x=1.5 and y=2 before the evaluation
     } assignments[] = {{"x=y+1", true, 3, 2},      {"x=x+y", true, 3.5, 2},       {"x+=y", true, 3.5, 2},
                        {"x*=y", true, 3, 2},       {"x=(y=7)+1", true, 8, 7},     {"x[0]=5", true, 5, 2},
                        {"x[0]+=5", true, 6.5, 2},  {"x[0,0]=y", true, 2, 2},      {"[x,y]=size([1 2 3])", true, 1, 3},
@@ -2574,7 +2621,7 @@ int ParserTester::TestRealProgram()
     for (const auto &test : assignments)
     {
         ParserTester::c_iCount++;
-        double x = 0, y = 0;
+        float_type x = 0, y = 0;
         ParserX p;
         p.DefineVar("x", Variable(&x));
         p.DefineVar("y", Variable(&y));
@@ -2622,7 +2669,7 @@ int ParserTester::TestRealProgram()
     {
         const char *szExpr;
         bool bValid;
-        double result;
+        float_type result;
     } tests[] = {{"a", true, 3},           {"a+1", true, 4},        {"twice(a)+1", true, 7},
                  {"a>1 ? 5 : 6", true, 5}, {"[1 2 3][1]", true, 2}, {"sqrt(-a)", false, 0},
                  {"a>1", false, 0},        {"[a a]", false, 0},     {"\"a\"", false, 0}};
@@ -2637,7 +2684,7 @@ int ParserTester::TestRealProgram()
         for (int i = 0; i < 2; ++i)
         {
             bool bValid = true;
-            double result = 0;
+            float_type result = 0;
             try
             {
                 result = p.EvalFloat();
@@ -2706,7 +2753,7 @@ int ParserTester::TestOptimizer()
     {
         const char *szExpr;
         bool bOptimize;
-        double result;
+        float_type result;
         int nCalls, nPureCalls;
     } tests[] = {
         {"count(1)", true, 2, 3, 0},
@@ -2742,7 +2789,7 @@ int ParserTester::TestOptimizer()
             p.SetExpr(test.szExpr);
             for (int i = 0; i < 3; ++i)
             {
-                double result = p.Eval().GetFloat();
+                float_type result = p.Eval().GetFloat();
                 if (result != test.result)
                 {
                     *m_stream << "\n  " << test.szExpr << " : " << result << "; expected=" << test.result;
@@ -3151,6 +3198,19 @@ int ParserTester::TestBinOp()
         "123==\"abc\"", false,
         true); // may introduce incorrect imaginary value (When computed with the log/exp formula: -8 + 2.93e-15i)
 
+    // Bit operators need integers
+    for (const std::string sOprt : {"&", "|", "<<", ">>"})
+    {
+        for (const std::string sArg : {"1.5", "\"a\"", "true"})
+        {
+            iNumErr += ThrowTest(sArg + sOprt + "2", ecEVAL);
+            iNumErr += ThrowTest("2" + sOprt + sArg, ecEVAL);
+        }
+    }
+    iNumErr += ThrowTest("1 << 100", ecOVERFLOW);
+    iNumErr += ThrowTest("1 >> -100", ecOVERFLOW);
+    iNumErr += EqnTest("(a+1)^5", 32., true);
+
     Assessment(iNumErr);
     return iNumErr;
 }
@@ -3320,8 +3380,8 @@ int ParserTester::TestEqn()
                          ecUNEXPECTED_COMMA);
 
     ;
-    iNumErr += EqnTest("1e1234", std::numeric_limits<float_type>::infinity(), true);
-    iNumErr += EqnTest("-1e1234", -std::numeric_limits<float_type>::infinity(), true);
+    iNumErr += EqnTest("1e5000", std::numeric_limits<float_type>::infinity(), true);
+    iNumErr += EqnTest("-1e5000", -std::numeric_limits<float_type>::infinity(), true);
 
     iNumErr += EqnTest("-2--8", (float_type)6.0, true);
     iNumErr += EqnTest("2*(a=9)*3", 54., true);
@@ -3452,6 +3512,699 @@ int ParserTester::TestValReader()
 
     // mixed
     iNumErr += EqnTest("0b011+0xef", 242., true);
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Expressions taken from the unit tests of muparser.
+
+    All of them are evaluated with and without complex numbers, with and without the optimizer
+    and with variables bound to a Value and to a double.
+  */
+int ParserTester::TestMuparser()
+{
+    int iNumErr = 0;
+    *m_stream << "testing expressions of muparser...";
+
+    const struct
+    {
+        const char *szExpr;
+        float_type result;
+    } expressions[] = {
+        // Operators and their precedence
+        {"a+b*c", 7},
+        {"a*b+c", 5},
+        {"-2^2", -4},
+        {"-(a+b)^2", -9},
+        {"(-3)^2", 9},
+        {"-(-2^2)", 4},
+        {"3+-3^2", -6},
+        {"3--a", 4},
+        {"3-+a", 2},
+        {"-(+2)*sqrt(4)", -4},
+        {"-(-a)*2", 2},
+        {"2^2^3", 256},
+        {"1/2/3", 1.0 / 6.0},
+        {"b^-1", 0.5},
+        {"b^0", 1},
+        {"3+4*2/(1-5)^2^3", 3.0001220703125},
+        {"1+2-3*4/5^6", 2.999232},
+        {"1^2/3*4-5+6", 7.0 / 3.0},
+        {"a+(a<<b)", 5},
+        {"a+b<<c", 24},
+        {"123 & 456", 72},
+        {"12&255", 12},
+        {"2*(a|b)", 6},
+        {"8 >> 3", 1},
+        {"-9 >> 1", -4},
+        {"1 << 30", 1073741824},
+        {"0 << 31", 0},
+        {"0x7fffffff", 2147483647},
+        {"0x97 + 0xff", 406},
+        {"0xff-1", 254},
+        {"2e3", 2000},
+        {"2e-3", 0.002},
+        {"1.25e+2-2.5e-1+3.75", 128.5},
+        {"1+\t\n\v\f\r2", 3},
+        {"1+2 # comment", 3},
+        {"# comment\n1+2", 3},
+        {"1 # first\n+2 # second", 2},
+        {"(a+b)^5+strlen(\"a\")", 244},
+        // Brackets
+        {"(1+ 2*a)", 3},
+        {"sqrt((2)+2)", 2},
+        {"sqrt(a+(3))", 2},
+        {"(1*(2*(3*(4*(5*(6*(7*(a+b))))))))", 15120},
+        // Combined constants and variables
+        {"2*b*5 + 4*b", 28},
+        {"2*a/3", 2.0 / 3.0},
+        {"2+b*3+b", 10},
+        {"b+2+b*3", 10},
+        {"(2*b+1)*4", 20},
+        {"4*(2*b+1)", 20},
+        // Functions
+        {"exp(ln(7))", 7},
+        {"1-(e^(ln(7)))", -6},
+        {"10^log(5)", 40.68531},
+        {"10^log10(5)", 5},
+        {"2^log2(4)", 4},
+        {"-(2^1.1)", -2.14354692},
+        {"(cos(2.41)/b)", -0.372056},
+        {"min(4/0,2)", 2},
+        {"max(3*a+1, 1)*2", 8},
+        {"2*sum(-1,2,-(-a))+2", 6},
+        {"sum(1,-max(1,2),3)*2", 4},
+        {"sum(1*3, 2*sum(1,2,2), a+2)", 16},
+        {"sum(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2)", 24},
+        {"sum(2000000000,-2000000000,7)", 7},
+        // Conditions
+        {"a<b ? 128 : 255", 128},
+        {"(a>b)&&(a<b) ? 128 : 255", 255},
+        {"1>0 ? 1>2 ? 128 : 255 : 1>0 ? 32 : 64", 255},
+        {"1>2 ? 1>0 ? 128 : 255 : 1>2 ? 32 : 64", 64},
+        {"1>2 ? 1>2 ? 128 : 255 : 1>0 ? 32 : 1>2 ? 64 : 16", 32},
+        {"sum(3, (a>b) ? 3 : 10)*10", 130},
+        {"(a>b) ? sum(3, (a<b) ? 3 : 10,10,20)*10 : sum(3, (a<b) ? 3 : 10)*10", 60},
+        {"((1/0)>1 && (-1/0)<-1 && ~((0/0)==(0/0))) ? 1 : 0", 1},
+        // Assignments
+        {"a = 1+sin(b)", 1.909297},
+        {"2*(a=b+1)", 6},
+        {"(a=b+1)*2", 6},
+        // Long expressions, reference: MATLAB
+        {"1+2-3*4/5^6*(2*(1-5+(3*7^9)*(4+6*7-3)))+12", -7995810.09926},
+        {"(a/((((b+(((e*(((((pi*((((3.45*((pi+a)+pi))+b)+b)*a))+0.68)+e)+a)/a))+a)+b))+b)*a)-pi))", 0.00377999},
+        {"(((-9))-e/(((((((pi-(((-7)+(-3)/4/e))))/(((-5))-2)-((pi+(-0))*(sqrt((e+e))*(-8))*(((-pi)+(-pi)-(-9)*(6*5))"
+         "/(-e)-e))/2)/((((sqrt(2/(-e)+6)-(4-2))+((5/(-2))/(1*(-pi)+3))/8)*pi*((pi/((-2)/(-6)*1*(-1))*(-6)+(-e)))))/"
+         "((e+(-2)+(-e)*((((-3)*9+(-e)))+(-9)))))))-((((e-7+(((5/pi-(3/1+pi)))))/e)/(-5))/(sqrt((((((1+(-7))))+((((-"
+         "e)*(-e)))-8))*(-5)/((-e)))*(-6)-((((((-2)-(-9)-(-e)-1)/3))))/(sqrt((8+(e-((-6))+(9*(-9))))*(((3+2-8))*(7+6"
+         "+(-5))+((0/(-e)*(-pi))+7)))+(((((-e)/e/e)+((-6)*5)*e+(3+(-5)/pi))))+pi))/sqrt((((9))+((((pi))-8+2))+pi))/e"
+         "*4)*((-5)/(((-pi))*(sqrt(e)))))-(((((((-e)*(e)-pi))/4+(pi)*(-9)))))))+(-pi)",
+         -12.23016549},
+    };
+
+    for (const auto &test : expressions)
+    {
+        for (int mode = 0; mode < 8; ++mode)
+        {
+            ParserTester::c_iCount++;
+            try
+            {
+                float_type real[] = {1, 2, 3};
+                Value value[] = {1., 2., 3.};
+                const char *szName[] = {"a", "b", "c"};
+
+                ParserX p((mode & 1) ? pckALL_COMPLEX : pckALL_NON_COMPLEX);
+                p.EnableOptimizer((mode & 2) != 0);
+                for (int i = 0; i < 3; ++i)
+                    p.DefineVar(szName[i], (mode & 4) ? Variable(&real[i]) : Variable(&value[i]));
+                p.SetExpr(test.szExpr);
+
+                // The first evaluation creates the bytecode
+                for (float_type result : {p.Eval().GetFloat(), p.Eval().GetFloat(), p.EvalFloat()})
+                {
+                    if (!(std::fabs(result - test.result) <= 1e-5 * std::fabs(test.result)))
+                    {
+                        *m_stream << "\n  " << test.szExpr << " : " << result << "; expected=" << test.result
+                                  << " (mode " << mode << ")";
+                        iNumErr++;
+                    }
+                }
+            }
+            catch (ParserError &e)
+            {
+                *m_stream << "\n  " << test.szExpr << " : " << e.GetMsg() << " (mode " << mode << ")";
+                iNumErr++;
+            }
+        }
+    }
+
+    // Invalid expressions
+    iNumErr += ThrowTest("1,", ecUNEXPECTED_COMMA, 1);
+    iNumErr += ThrowTest("sin(8),", ecUNEXPECTED_COMMA, 6);
+    iNumErr += ThrowTest("(1*a,2,3)", ecUNEXPECTED_COMMA);
+    iNumErr += ThrowTest("sum(,)", ecUNEXPECTED_COMMA);
+    iNumErr += ThrowTest("sum(1,2,)", ecUNEXPECTED_PARENS);
+    iNumErr += ThrowTest("sum(a<b?(1,0,0):3)", ecUNEXPECTED_COMMA);
+    iNumErr += ThrowTest("6, +, +, 1, +, +", ecUNEXPECTED_COMMA);
+    iNumErr += ThrowTest("\"\",\"\",9", ecUNEXPECTED_COMMA);
+    iNumErr += ThrowTest("1+++sin(2)", ecUNEXPECTED_OPERATOR);
+    iNumErr += ThrowTest("5+()", ecUNEXPECTED_PARENS);
+    iNumErr += ThrowTest("2e", ecUNEXPECTED_VAL);
+    iNumErr += ThrowTest("2e*3", ecUNEXPECTED_VAL);
+    iNumErr += ThrowTest("1+2e-", ecUNEXPECTED_VAL);
+    iNumErr += ThrowTest("2E+", ecUNASSIGNABLE_TOKEN);
+    iNumErr += ThrowTest("1+\x01 2", ecUNASSIGNABLE_TOKEN);
+    iNumErr += ThrowTest(":3", ecMISPLACED_COLON, 0);
+    iNumErr += ThrowTest("(a<b) ? 1 : 2 : 3", ecMISPLACED_COLON);
+    iNumErr += ThrowTest("(a<b) ? (b<c) ? 1 : 2", ecMISSING_ELSE_CLAUSE);
+    iNumErr += ThrowTest("a+b+c=10", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("a=b=3", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("3=4", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("sin(8)=4", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("\"abcd\"+100", ecEVAL);
+
+    iNumErr += ThrowTest("1:0/0", ecDOMAIN_ERROR);
+
+    // Values and variables following each other
+    iNumErr += ThrowTest("2 a", ecUNEXPECTED_VAR, 2);
+    iNumErr += ThrowTest("a b", ecUNEXPECTED_VAR, 2);
+    iNumErr += ThrowTest("a pi", ecUNEXPECTED_VAL, 2);
+    iNumErr += ThrowTest("1 2", ecUNEXPECTED_VAL, 2);
+    iNumErr += ThrowTest("sin sin(1)", ecUNEXPECTED_FUN, 4);
+    iNumErr += ThrowTest("a(1)", ecUNEXPECTED_PARENS, 1);
+    iNumErr += ThrowTest("&& a", ecUNEXPECTED_OPERATOR, 0);
+    iNumErr += ThrowTest("true && && false", ecUNEXPECTED_OPERATOR, 8);
+    iNumErr += ThrowTest("a?", ecUNEXPECTED_EOF, 2);
+    iNumErr += ThrowTest("{1}", ecUNEXPECTED_CURLY_BRACKET, 0);
+    iNumErr += ThrowTest("(a<b ? 1)", ecMISSING_ELSE_CLAUSE);
+    iNumErr += ThrowTest("sin(a<b ? 1)", ecMISSING_ELSE_CLAUSE);
+    iNumErr += ThrowTest("va[a<b ? 1]", ecMISSING_ELSE_CLAUSE);
+    iNumErr += ThrowTest("a<b ? 1\n2", ecMISSING_ELSE_CLAUSE);
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Gives access to all callbacks of the parser. */
+class ParserAccess : public ParserX
+{
+public:
+    using ParserX::ParserX;
+
+    std::vector<ICallback *> GetCallbacks() const
+    {
+        std::vector<ICallback *> callbacks;
+        const auto add = [&](const auto &definitions) {
+            for (const auto &item : definitions)
+                callbacks.push_back(item.second->AsICallback());
+        };
+        add(m_FunDef);
+        add(m_OprtDef);
+        add(m_PostOprtDef);
+        add(m_InfixOprtDef);
+        return callbacks;
+    }
+};
+
+//---------------------------------------------------------------------------
+/** \brief Test the member functions of the parser for managing variables, functions and operators. */
+int ParserTester::TestInterface()
+{
+    int iNumErr = 0;
+    *m_stream << "testing member functions...";
+
+    const auto check = [&](bool bOk, const std::string &sWhat) {
+        ParserTester::c_iCount++;
+        if (!bOk)
+        {
+            *m_stream << "\n  " << sWhat << " failed";
+            iNumErr++;
+        }
+    };
+
+    // Returns the error code or ecNONE
+    const auto ecNONE = static_cast<EErrorCodes>(-2);
+    const auto error = [&](auto fun) {
+        try
+        {
+            fun();
+        }
+        catch (ParserError &e)
+        {
+            return e.GetCode();
+        }
+        return ecNONE;
+    };
+    const auto eval = [&](const ParserX &p) { return error([&] { p.Eval(); }); };
+
+    // Names
+    for (const char *szName : {"0a", "9a", "123abc", "+a", "-a", "?a", "!a", "a+", "a-", "a*", "a?", "a b", "", "end"})
+    {
+        ParserX p;
+        float_type real = 1;
+        Value value = 1.;
+        check(error([&] { p.DefineConst(szName, 1.); }) == ecINVALID_NAME, std::string("constant name ") + szName);
+        check(error([&] { p.DefineVar(szName, &real); }) == ecINVALID_NAME, std::string("double name ") + szName);
+        check(error([&] { p.DefineVar(szName, &value); }) == ecINVALID_NAME, std::string("variable name ") + szName);
+    }
+    for (const char *szName : {"a", "_a", "a_min", "a_min0", "a_min9", "ending"})
+    {
+        ParserX p;
+        Value value = 2.;
+        p.DefineVar(szName, &value);
+        p.SetExpr(std::string("2*") + szName);
+        check(p.EvalFloat() == 4, std::string("variable name ") + szName);
+        check(p.IsVarDefined(szName) && !p.IsConstDefined(szName), "IsVarDefined");
+    }
+
+    // Names must be unique
+    {
+        ParserX p;
+        check(error([&] { p.DefineFun(new FunTest0); }) == ecNONE, "DefineFun");
+        check(error([&] { p.DefineFun(new FunTest0); }) == ecFUNOPRT_DEFINED, "DefineFun (twice)");
+        check(error([&] { p.DefineConst("test0", 1.); }) != ecNONE, "constant with the name of a function");
+        check(error([&] { p.DefineOprt(TokenPtr<IOprtBin>(new OprtAnd)); }) == ecFUNOPRT_DEFINED, "DefineOprt (twice)");
+        check(error([&] { p.DefineOprt(TokenPtr<IOprtBinShortcut>(new OprtShortcutLogicOrBegin)); }) ==
+                  ecFUNOPRT_DEFINED,
+              "DefineOprt with a short circuit operator (twice)");
+        check(error([&] { p.DefineInfixOprt(new OprtNot); }) == ecFUNOPRT_DEFINED, "DefineInfixOprt (twice)");
+        check(error([&] { p.DefinePostfixOprt(new OprtFact); }) == ecFUNOPRT_DEFINED, "DefinePostfixOprt (twice)");
+    }
+
+    // Removing definitions affects expressions that have already been evaluated
+    {
+        const struct
+        {
+            const char *szExpr, *szIdent;
+            void (ParserXBase::*remove)(const std::string &);
+            void (ParserXBase::*clear)();
+        } tests[] = {
+            {"1+c", "c", &ParserXBase::RemoveVar, &ParserXBase::ClearVar},
+            {"1+pi", "pi", &ParserXBase::RemoveConst, &ParserXBase::ClearConst},
+            {"1+sin(1)", "sin", &ParserXBase::RemoveFun, &ParserXBase::ClearFun},
+            {"1+2", "+", &ParserXBase::RemoveOprt, &ParserXBase::ClearOprt},
+            {"true||false", "||", &ParserXBase::RemoveOprt, &ParserXBase::ClearOprt},
+            {"3!", "!", &ParserXBase::RemovePostfixOprt, &ParserXBase::ClearPostfixOprt},
+            {"~true", "~", &ParserXBase::RemoveInfixOprt, &ParserXBase::ClearInfixOprt},
+        };
+
+        for (const auto &test : tests)
+        {
+            for (bool bClear : {false, true})
+            {
+                ParserX p;
+                float_type c = 3;
+                p.DefineVar("c", &c);
+                p.SetExpr(test.szExpr);
+                check(eval(p) == ecNONE && eval(p) == ecNONE, test.szExpr);
+
+                if (bClear)
+                    (p.*test.clear)();
+                else
+                    (p.*test.remove)(test.szIdent);
+                check(eval(p) != ecNONE, std::string(bClear ? "clearing " : "removing ") + test.szIdent);
+            }
+        }
+    }
+
+    // A failed expression must report the same error again and must not affect the next one
+    {
+        ParserX p;
+        float_type a = 1, b = 2;
+        p.DefineVar("a", &a);
+        p.DefineVar("b", &b);
+        for (const char *szExpr : {"a<b ? 1", "1+2+)", "a+b+)", "a+undef", "a+\"b"})
+        {
+            p.SetExpr("a+b");
+            check(p.EvalFloat() == 3 && p.EvalFloat() == 3, "a+b");
+            p.SetExpr(szExpr);
+            const EErrorCodes code = eval(p);
+            check(code != ecNONE && eval(p) == code && error([&] { p.EvalFloat(); }) == code, szExpr);
+        }
+    }
+
+    // Queries
+    {
+        ParserX p;
+        float_type a = 1;
+        p.DefineVar("a", &a);
+        p.SetExpr("a+undef1!+undef2");
+        check(p.GetExprVar().size() == 3 && p.GetVar().size() == 1, "GetExprVar");
+        check(p.GetExpr() == "a+undef1!+undef2", "GetExpr");
+        check(p.GetConst().count("pi") == 1 && p.GetFunDef().count("sin") == 1, "GetConst and GetFunDef");
+        check(ParserXBase::GetVersion().substr(0, 2) == "5.", "GetVersion");
+        check(!p.IsAutoCreateVarEnabled(), "IsAutoCreateVarEnabled");
+        p.EnableAutoCreateVar(true);
+        check(p.IsAutoCreateVarEnabled(), "EnableAutoCreateVar");
+
+        p.SetExpr("parserid()");
+        check(p.Eval().GetString().find(ParserXBase::GetVersion()) != std::string::npos, "parserid");
+    }
+
+    // An undefined variable at the wrong position is an error, even if it is created automatically
+    {
+        ParserX p;
+        p.EnableAutoCreateVar(true);
+        p.SetExpr("1 undef");
+        check(eval(p) == ecUNEXPECTED_VAR, "unexpected undefined variable");
+    }
+
+    // String constants can be redefined after deleting them
+    {
+        ParserX p;
+        p.DefineConst("s1", "hello");
+        p.SetExpr("strlen(s1)");
+        check(p.EvalFloat() == 5, "string constant");
+        p.ClearConst();
+        p.DefineConst("s1", "hi");
+        check(p.EvalFloat() == 2, "redefined string constant");
+    }
+
+    // Numbers have the full precision of float_type
+    for (const auto &[szExpr, result] : std::initializer_list<std::pair<const char *, float_type>>{
+             {"pi", (float_type)3.141592653589793238462643L},
+             {"e", (float_type)2.718281828459045235360287L},
+             {"0.1", (float_type)0.1L},
+             {"1m", (float_type)1e-3L},
+             {"str2dbl(\"0.1\")", (float_type)0.1L},
+             {"str2dbl(format(\"%.25e\",pi))", (float_type)3.141592653589793238462643L}})
+    {
+        ParserX p;
+        p.SetExpr(szExpr);
+        check(p.EvalFloat() == result && p.Eval().GetFloat() == result, std::string("precision of ") + szExpr);
+    }
+
+    // Expressions rejected by SetExpr
+    {
+        ParserX p;
+        check(error([&] { p.SetExpr(""); }) == ecUNEXPECTED_EOF, "empty expression");
+        check(error([&] { p.SetExpr("\t\n"); }) != ecNONE, "expression without printable characters");
+        check(error([&] { p.SetExpr(std::string(10000, '1')); }) != ecNONE, "too long expression");
+        check(error([&] { p.SetExpr("1+" + std::string(9000, ' ') + "1"); }) == ecNONE && p.EvalFloat() == 2,
+              "long expression");
+        check(eval(ParserX()) == ecUNEXPECTED_EOF, "Eval without an expression");
+    }
+
+    // An operator name longer than the rest of the expression
+    for (int i = 0; i < 40; ++i)
+    {
+        ParserX p;
+        float_type a = 1;
+        p.DefineVar("a", &a);
+        p.SetExpr(std::string(i, ' ') + "a");
+        check(p.EvalFloat() == 1, "operator name longer than the expression");
+    }
+
+    // Operators that are not part of a package
+    {
+        ParserX p;
+        p.DefinePostfixOprt(new OprtPercentage);
+        p.DefineOprt(TokenPtr<IOprtBin>(new OprtLogicAnd("land")));
+        p.DefineOprt(TokenPtr<IOprtBin>(new OprtLogicOr("lor")));
+        p.SetExpr("50%+1");
+        check(p.EvalFloat() == 1.5, "50%");
+        p.SetExpr("\"a\"%");
+        check(eval(p) == ecEVAL, "\"a\"%");
+        p.SetExpr("true land false");
+        check(!p.Eval().GetBool(), "land");
+        p.SetExpr("true lor false");
+        check(p.Eval().GetBool(), "lor");
+    }
+
+    // Description, text representation and copy of all callbacks
+    for (unsigned ePackages : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
+    {
+        ParserAccess p(ePackages);
+        std::vector<ICallback *> callbacks = p.GetCallbacks();
+        check(callbacks.size() > 70, "number of callbacks");
+
+        // These are not registered in a parser
+        OprtLogicAnd logicAnd;
+        OprtLogicOr logicOr;
+        OprtPercentage percentage;
+        OprtIndex index({false});
+        OprtCreateArray createArray({1});
+        OprtColon colon;
+        OprtMultiAssign multiAssign({});
+        callbacks.insert(callbacks.end(),
+                         {&logicAnd, &logicOr, &percentage, &index, &createArray, &colon, &multiAssign});
+
+        for (ICallback *pCallback : callbacks)
+        {
+            const std::string &sIdent = pCallback->GetIdent();
+            check(std::string(pCallback->GetDesc()).length() > 0, "description of " + sIdent);
+            check(pCallback->AsciiDump().find(sIdent) != std::string::npos, "AsciiDump of " + sIdent);
+
+            const ptr_tok_type copy(pCallback->Clone());
+            check(copy->GetIdent() == sIdent && copy->GetCode() == pCallback->GetCode(), "copy of " + sIdent);
+        }
+    }
+
+    // Copies of the remaining tokens
+    {
+        const ptr_tok_type tokens[] = {
+            ptr_tok_type(new TokenNewline),
+            ptr_tok_type(new TokenIfThenElse(cmIF)),
+            ptr_tok_type(new TokenIndexLast(0)),
+            ptr_tok_type(new GenericToken(cmBO, "(")),
+            ptr_tok_type(new OprtShortcutLogicOrBegin),
+            ptr_tok_type(new OprtShortcutLogicOrEnd),
+            ptr_tok_type(new OprtShortcutLogicAndBegin),
+            ptr_tok_type(new OprtShortcutLogicAndEnd),
+        };
+        for (const ptr_tok_type &token : tokens)
+        {
+            const ptr_tok_type copy(token->Clone());
+            check(copy->GetCode() == token->GetCode() && copy->GetIdent() == token->GetIdent(), "copy of a token");
+            check(!copy->ToString().empty(), "ToString of a token");
+        }
+    }
+
+    // Packages
+    for (IPackage *pPackage : {PackageCmplx::Instance(), PackageCommon::Instance(), PackageMatrix::Instance(),
+                               PackageNonCmplx::Instance(), PackageStr::Instance(), PackageUnit::Instance()})
+    {
+        check(pPackage->GetPrefix().empty(), "prefix of a package");
+        pPackage->GetDesc();
+    }
+
+    // Text representation of values and variables
+    {
+        float_type real = 2.5;
+        const Value matrix(2, 2, 0.);
+        for (const auto &[val, sText] : std::vector<std::pair<Value, std::string>>{
+                 {Value(1.), "val=1"}, {Value(2.5), "val=2.5"}, {matrix, "val=("}, {Value("abc"), "val=\""}})
+        {
+            Value copy(val);
+            check(val.AsciiDump().find(sText) != std::string::npos, "AsciiDump of a value: " + sText);
+            check(Variable(&copy).AsciiDump().find(sText) != std::string::npos, "AsciiDump of a variable: " + sText);
+        }
+        check(Variable(&real).AsciiDump().find("val=2.5") != std::string::npos, "AsciiDump of a double");
+        check(Value().ToString() == "void", "ToString of a void value");
+    }
+
+    // The debug output is written to the console
+    {
+        std::stringstream output;
+        std::streambuf *pBuffer = console().rdbuf(output.rdbuf());
+        ParserXBase::EnableDebugDump(true, true);
+        const EErrorCodes code = error([] {
+            ParserX p;
+            float_type a = 1;
+            p.DefineVar("a", &a);
+            p.SetExpr("a>0 && true ? sin(a)+[1 2](1) : -a!\n2");
+            p.SetIndexStyle(idxPARENTHESES, 1);
+            p.Eval();
+            p.DumpRPN();
+        });
+        ParserXBase::EnableDebugDump(false, false);
+        console().rdbuf(pBuffer);
+        check(code == ecNONE, "expression with debug output");
+        for (const char *szText : {"Number of tokens", "MaxStackPos", "Operator stack is empty", "\"sin\""})
+            check(output.str().find(szText) != std::string::npos, std::string("debug output: ") + szText);
+    }
+
+    // Errors
+    {
+        ParserX p;
+        p.SetExpr("1+undef");
+        ParserError err;
+        check(err.GetMsg().empty() && err.GetCode() == ecUNDEFINED, "empty error");
+        try
+        {
+            p.Eval();
+        }
+        catch (ParserError &e)
+        {
+            err = e;
+        }
+        check(err.GetCode() == ecUNASSIGNABLE_TOKEN && err.GetToken() == "undef" && err.GetExpr() == "1+undef" &&
+                  err.GetPos() == 2 && err.GetMsg().find("\"undef\"") != std::string::npos,
+              "copied error");
+    }
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Test operators, assignments and conversions of values and variables. */
+int ParserTester::TestValueOprt()
+{
+    int iNumErr = 0;
+    *m_stream << "testing operators of values and variables...";
+
+    const auto check = [&](bool bOk, const std::string &sWhat) {
+        ParserTester::c_iCount++;
+        if (!bOk)
+        {
+            *m_stream << "\n  " << sWhat << " failed";
+            iNumErr++;
+        }
+    };
+    const auto fails = [](auto fun) {
+        try
+        {
+            fun();
+        }
+        catch (ParserError &)
+        {
+            return true;
+        }
+        catch (MatrixError &)
+        {
+            return true;
+        }
+        return false;
+    };
+
+    Value matrix(2, 2, 1.);
+    matrix.At(0, 1) = 5.;
+
+    // Values and variables must behave in the same way
+    for (bool bVariable : {false, true})
+    {
+        const std::string sWhat = bVariable ? "variable: " : "value: ";
+        Value value;
+        Variable variable(&value);
+        IValue &val = bVariable ? static_cast<IValue &>(variable) : value;
+
+        val = (int_type)3;
+        check(val.GetType() == 'i' && val.GetInteger() == 3, sWhat + "= integer");
+        val = 2.5;
+        check(val.GetType() == 'f' && val.GetFloat() == 2.5, sWhat + "= double");
+        val += Value(0.5);
+        check(val.GetType() == 'i' && val.GetFloat() == 3, sWhat + "+= double");
+        val -= Value(0.5);
+        check(val.GetType() == 'f' && val.GetFloat() == 2.5, sWhat + "-= double");
+        val *= Value(2.);
+        check(val.GetFloat() == 5, sWhat + "*= double");
+        val = cmplx_type(1, 2);
+        check(val.GetType() == 'c' && val.GetComplex() == cmplx_type(1, 2), sWhat + "= complex");
+        val = true;
+        check(val.GetType() == 'b' && val.GetBool(), sWhat + "= bool");
+        check(fails([&] { val += Value(1.); }) && fails([&] { val -= Value(1.); }) && fails([&] { val *= Value(1.); }),
+              sWhat + "bool and number");
+        val = std::string("abc");
+        val += Value("def");
+        check(val.GetType() == 's' && val.GetString() == "abcdef", sWhat + "+= string");
+        check(fails([&] { val -= Value("def"); }), sWhat + "-= string");
+        val = std::string("xyz");
+        check(val.GetString() == "xyz", sWhat + "= string");
+        check(val.GetDim() == 0, sWhat + "dimension of a string");
+
+        val = matrix.GetArray();
+        val += matrix;
+        check(val.GetType() == 'm' && val.At(0, 1).GetFloat() == 10, sWhat + "+= matrix");
+        val -= matrix;
+        check(val == matrix && val.GetDim() == 2, sWhat + "-= matrix");
+        val = matrix.GetArray();
+        check(val == matrix, sWhat + "= matrix");
+        check(fails([&] { val += Value(1.); }) && fails([&] { val += Value(3, 3, 1.); }), sWhat + "+= wrong type");
+        check(val.At(Value(0.), Value(1.)).GetFloat() == 5, sWhat + "element");
+        check(fails([&] { val.At(Value(0.5), Value(0.)); }) && fails([&] { val.At(Value(0.), Value("a")); }) &&
+                  fails([&] { val.At(Value(-1.), Value(0.)); }) && fails([&] { val.At(Value(0.), Value(2.)); }) &&
+                  fails([&] { val.At(2, 0); }),
+              sWhat + "invalid index");
+
+        val = static_cast<const IValue &>(Value(7.));
+        check(val.GetFloat() == 7 && val.GetDim() == 0, sWhat + "= IValue");
+        check(val.At(0, 0).GetFloat() == 7 && fails([&] { val.At(0, 1); }), sWhat + "element of a number");
+        check(fails([&] { val = static_cast<const IValue &>(Value()); }), sWhat + "= void");
+    }
+
+    // Comparisons
+    {
+        const Value one(1.), two(2.), a("a"), b("b"), yes(true), no(false), none, i(cmplx_type(1, 1));
+        check(one == Value(cmplx_type(1, 0)) && one != two && one < two && two > one && one <= one && two >= one,
+              "comparing numbers");
+        check(a == Value("a") && a != b && a < b && b > a && a <= a && b >= a, "comparing strings");
+        check(yes == Value(true) && yes != no && no < yes && yes > no && yes >= yes && no <= yes, "comparing bool");
+        check(matrix == Value(matrix) && !(matrix != Value(matrix)) && matrix != Value(2, 2, 1.), "comparing matrices");
+        check(i == Value(cmplx_type(1, 1)) && i != Value(cmplx_type(1, 2)), "comparing complex numbers");
+        check(!(none == Value()) && none != Value(), "comparing void");
+        check(!(one == a) && one != a && fails([&] { (void)(one < a); }) && fails([&] { (void)(a > one); }),
+              "comparing different types");
+        check(fails([&] { (void)(matrix < matrix); }), "order of matrices");
+    }
+
+    // Matrices
+    {
+        check(fails([] { Matrix(-1, 2); }) && fails([] { Matrix(2, 2, std::vector<float_type>(3)); }) &&
+                  fails([] { Matrix(2, 2, std::vector<cmplx_type>(3)); }),
+              "invalid matrix dimensions");
+
+        const Matrix a(2, 2, std::vector<float_type>{1, 2, 3, 4}), i(2, 2, std::vector<cmplx_type>{{0, 1}, 0, 0, 1});
+        check(a * Matrix(2, 2, std::vector<float_type>{1, 0, 0, 1}) == a, "product of matrices");
+        check(!(a == Matrix(2, 1, 1.)) && !(a == i), "different matrices");
+
+        Matrix b(a), c(i);
+        b *= Value(2.);
+        check(b == a + a, "matrix and number");
+        c *= Value(cmplx_type(0, 1));
+        check(c.At(0, 0).GetFloat() == -1 && c.At(1, 1).GetImag() == 1, "matrix and complex number");
+        c = i;
+        c *= Value(2.);
+        check(c.At(0, 0).GetImag() == 2, "complex matrix and number");
+        c = Matrix(1, 2, true);
+        check(fails([&] { c *= Value(3.); }), "matrix of type bool and number");
+        check(fails([&] { b.SetElements({0, 1, 2}, Value(2, 1, 1.)); }), "wrong number of elements");
+    }
+
+    // Conversions
+    {
+        Value number(3.), text("abc"), yes(true), complex(cmplx_type(1, 2));
+        check(static_cast<float_type>(number) == 3 && static_cast<int_type>(number) == 3, "conversion to a number");
+        check(static_cast<std::string>(text) == "abc" && static_cast<bool>(yes), "conversion to string and bool");
+        check(static_cast<cmplx_type>(complex) == cmplx_type(1, 2), "conversion to a complex number");
+    }
+
+    // Variables
+    {
+        Value value = 1.;
+        float_type real = 2;
+        Variable var(&real), other(&value);
+        check(var.GetRealPtr() == &real && var.GetFloat() == 2 && var.IsVariable(), "variable bound to a double");
+        var = 3.;
+        check(real == 3, "assigning a number");
+        check(fails([&] { var = std::string("a"); }) && fails([&] { var = cmplx_type(0, 1); }) &&
+                  fails([&] { var = true; }) && real == 3,
+              "assigning another type");
+        var += Value(1.);
+        check(real == 4, "adding a number");
+        other = var;
+        check(other.GetRealPtr() == &real, "copying the binding");
+        other = *&other;
+        check(other.GetFloat() == 4, "assigning a variable to itself");
+        other.Bind(&value);
+        check(other.GetRealPtr() == nullptr && other.GetFloat() == 1, "Bind");
+        check(Variable().GetType() == 'v', "unbound variable");
+        other = Value("text");
+        check(value.GetString() == "text", "assigning a value");
+    }
 
     Assessment(iNumErr);
     return iNumErr;

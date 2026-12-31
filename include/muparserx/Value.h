@@ -63,6 +63,11 @@ public:
     Value(const char *val);
     Value(const cmplx_type &v);
     Value(const matrix_type &val);
+#ifdef MUP_LONG_DOUBLE
+    Value(double val)
+        : Value(static_cast<float_type>(val))
+    {}
+#endif
 
     // Array and Matrix constructors
     Value(int_type m, float_type v);
@@ -85,6 +90,9 @@ public:
     IValue &operator=(const matrix_type &a_vVal) override;
     IValue &operator=(const cmplx_type &val) override;
     virtual IValue &operator=(const char *a_szVal);
+#ifdef MUP_LONG_DOUBLE
+    IValue &operator=(double val) { return *this = static_cast<float_type>(val); }
+#endif
     IValue &operator+=(const IValue &val) override;
     IValue &operator-=(const IValue &val) override;
     IValue &operator*=(const IValue &val) override;

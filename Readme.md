@@ -57,6 +57,8 @@ ctest --test-dir build -C Release
 
 `cmake --install build` installs the library. Other projects find it with `find_package(muparserx CONFIG REQUIRED)`.
 
+The option `-DMUPARSERX_LONG_DOUBLE=ON` selects `long double` instead of `double`. This is more precise on x86 with GCC or Clang, but basic arithmetic takes about twice as long and functions like `sin` more than ten times as long. Variables must be of type `mup::float_type` then and the library is named `muparserxl`.
+
 ## Speed
 
 Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 20 times as fast as version 4 and 2.1 times as fast as [muparser](https://github.com/beltoforion/muparser):

@@ -58,7 +58,7 @@ bool UnitValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
     else
     {
         char *szEnd;
-        val = std::strtod(szExpr, &szEnd);
+        val = ParseFloat(szExpr, &szEnd);
         len = (int)(szEnd - szExpr);
         if (len == 0)
             return false;
@@ -66,9 +66,9 @@ bool UnitValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 
     switch (szExpr[len])
     {
-    case 'n': val *= (float_type)1e-9; break;
-    case 'u': val *= (float_type)1e-6; break;
-    case 'm': val *= (float_type)1e-3; break;
+    case 'n': val *= (float_type)1e-9L; break;
+    case 'u': val *= (float_type)1e-6L; break;
+    case 'm': val *= (float_type)1e-3L; break;
     case 'k': val *= (float_type)1e3; break;
     case 'M': val *= (float_type)1e6; break;
     case 'G': val *= (float_type)1e9; break;

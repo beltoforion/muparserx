@@ -57,7 +57,7 @@ DblValReader::~DblValReader() {}
 bool DblValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 {
     char *szEnd;
-    float_type fVal = std::strtod(a_szExpr + a_iPos, &szEnd);
+    float_type fVal = ParseFloat(a_szExpr + a_iPos, &szEnd);
     int parsedLen = (int)(szEnd - (a_szExpr + a_iPos));
 
     if (parsedLen == 0)

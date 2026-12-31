@@ -40,10 +40,10 @@
 #include "muparserx/ValReader.h"
 
 /** \brief Pi (what else?). */
-#define MUP_CONST_PI 3.141592653589793238462643
+#define MUP_CONST_PI 3.141592653589793238462643L
 
 /** \brief The eulerian number. */
-#define MUP_CONST_E 2.718281828459045235360287
+#define MUP_CONST_E 2.718281828459045235360287L
 
 namespace mup
 {

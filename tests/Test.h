@@ -72,6 +72,9 @@ private:
     int TestScript();
     int TestValReader();
     int TestIssueReports();
+    int TestMuparser();
+    int TestInterface();
+    int TestValueOprt();
 
     void Assessment(int a_iNumErr) const;
     void Abort() const;

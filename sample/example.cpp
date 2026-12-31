@@ -619,7 +619,7 @@ void Calc()
     parser.EnableAutoCreateVar(true);
 
     Value x = 1.0;
-    Value y = std::complex<double>(0, 1);
+    Value y = cmplx_type(0, 1);
     parser.DefineVar("x", Variable(&x));
     parser.DefineVar("y", Variable(&y));
 

@@ -21,6 +21,7 @@ option(BUILD_SHARED_LIBS "Build a shared library" OFF)
 option(BUILD_EXAMPLES "Build the example application" ${top_level})
 option(BUILD_TESTS "Build the tests" ${top_level})
 option(MUPARSERX_INSTALL "Install muparserx" ${top_level})
+option(MUPARSERX_LONG_DOUBLE "Calculate with long double instead of double" OFF)
 
 include(GNUInstallDirs)
 
@@ -42,6 +43,15 @@ set_target_properties(muparserx PROPERTIES
     WINDOWS_EXPORT_ALL_SYMBOLS ON
     VERSION ${PROJECT_VERSION}
     SOVERSION ${PROJECT_VERSION})
+
+# Programs using the library need the same definition. The name differs because the variants are not compatible.
+set(library_name muparserx)
+if(MUPARSERX_LONG_DOUBLE)
+    set(library_name muparserxl)
+    set_target_properties(muparserx PROPERTIES OUTPUT_NAME ${library_name})
+    target_compile_definitions(muparserx PUBLIC MUP_LONG_DOUBLE)
+    set(pc_cflags " -DMUP_LONG_DOUBLE")
+endif()
 
 if(UNIX)
     target_link_libraries(muparserx PRIVATE m)

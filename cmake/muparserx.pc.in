@@ -6,6 +6,6 @@ Name: muparserx
 Description: A mathematical expression parser library.
 URL: https://beltoforion.de/en/muparserx/5.x
 Version: @PROJECT_VERSION@
-Cflags: -I${includedir} -I${includedir}/muparserx
-Libs: -L${libdir} -lmuparserx
+Cflags: -I${includedir} -I${includedir}/muparserx@pc_cflags@
+Libs: -L${libdir} -l@library_name@
 Libs.private: -lm

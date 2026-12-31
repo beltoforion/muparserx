@@ -45,6 +45,7 @@
 #include <cassert>
 #include <climits>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
 
@@ -95,11 +96,28 @@ using val_vec_type = std::vector<ptr_val_type>;
 
 // parser type definitions
 
-/** \brief Parser datatype for floating point value. */
+/** \brief Parser datatype for floating point value.
+
+      Defined by the CMake option MUPARSERX_LONG_DOUBLE. The library and the program using it must agree on it.
+*/
+#ifdef MUP_LONG_DOUBLE
+using float_type = long double;
+#else
 using float_type = double;
+#endif
 
 /** \brief Parser datatype for integer values. */
 using int_type = std::int64_t;
+
+/** \brief Read a floating point number, works like strtod. */
+inline float_type ParseFloat(const char *szNum, char **szEnd)
+{
+#ifdef MUP_LONG_DOUBLE
+    return std::strtold(szNum, szEnd);
+#else
+    return std::strtod(szNum, szEnd);
+#endif
+}
 
 /** \brief Convert a floating point value to an integer.
 

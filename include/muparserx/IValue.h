@@ -72,6 +72,9 @@ public:
     virtual IValue &operator=(const cmplx_type &val) = 0;
     virtual IValue &operator=(const matrix_type &val) = 0;
     IValue &operator=(const IValue &ref);
+#ifdef MUP_LONG_DOUBLE
+    IValue &operator=(double val) { return *this = static_cast<float_type>(val); }
+#endif
 
     virtual IValue &operator+=(const IValue &ref) = 0;
     virtual IValue &operator-=(const IValue &ref) = 0;

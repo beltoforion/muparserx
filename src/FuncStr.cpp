@@ -153,17 +153,17 @@ void FunStrToDbl::Eval(ptr_val_type *stack, [[maybe_unused]] int a_iArgc, int /*
 {
     assert(a_iArgc == 1);
     std::string in;
-    double out; // <- double is intended here, even if float_type is long double.
-                // sscanf does not work with long double when using GCC!
+    float_type out;
+    const char *szFormat = std::is_same_v<float_type, double> ? "%lf" : "%Lf";
 
     in = stack[0]->GetString();
 
-    const int num = SSCANF(in.c_str(), "%lf", &out);
+    const int num = SSCANF(in.c_str(), szFormat, &out);
 
     if (num != 1)
         throw ParserError("The string is not a number.");
 
-    Return(stack, 0, (float_type)out);
+    Return(stack, 0, out);
 }
 
 //------------------------------------------------------------------------------
@@ -295,7 +295,7 @@ void FunFormat::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         if (bInteger)
             out += FormatNumber(spec + "ll" + static_cast<char>(type), static_cast<long long>(val.GetFloat()));
         else
-            out += FormatNumber(spec + static_cast<char>(type), static_cast<double>(val.GetFloat()));
+            out += FormatNumber(spec + (std::is_same_v<float_type, double> ? "" : "L") + type, val.GetFloat());
     }
 
     if (arg != argc - 1)

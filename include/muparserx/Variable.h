@@ -70,6 +70,9 @@ public:
     IValue &operator=(float_type val) override;
     IValue &operator=(std::string val) override;
     IValue &operator=(bool val) override;
+#ifdef MUP_LONG_DOUBLE
+    IValue &operator=(double val) { return *this = static_cast<float_type>(val); }
+#endif
     IValue &operator+=(const IValue &ref) override;
     IValue &operator-=(const IValue &ref) override;
     IValue &operator*=(const IValue &val) override;
