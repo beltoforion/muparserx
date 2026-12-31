@@ -973,6 +973,11 @@ int ParserTester::TestStringFun()
     }
     ParserX::ResetErrorMessageProvider(new ParserMessageProviderEnglish);
     iNumErr += EqnTest("strlen(toupper(\"abcde\"))", 5.0, true);
+    // Numbers beyond 64 bit
+    iNumErr += EqnTest("(int)1e300", 1e300, true);
+    iNumErr += EqnTest("(int)-1e300", -1e300, true);
+    iNumErr += EqnTest("(int)-2.7", -2.0, true);
+
     iNumErr += EqnTest("sin(0)+(float)strlen(\"12345\")", (float_type)5.0, true);
     iNumErr += EqnTest("10*(float)strlen(toupper(\"12345\"))", (float_type)50.0, true);
     iNumErr += EqnTest("\"hello \"//\"world\"", std::string("hello world"), true);

@@ -1,9 +1,3 @@
 @PACKAGE_INIT@
 
 include("${CMAKE_CURRENT_LIST_DIR}/muparserxTargets.cmake")
-
-# For projects written for older versions, others only need the target muparserx::muparserx
-set(muparserx_LIBRARIES muparserx::muparserx)
-set(muparserx_INCLUDE_DIRS
-    "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@"
-    "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@/muparserx")

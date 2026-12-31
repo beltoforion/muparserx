@@ -37,7 +37,7 @@
 #include <cassert>
 
 /** \brief A macro containing the version of muParserX. */
-#define MUP_PARSER_VERSION "5.0.0 (beta 2, in development)"
+#define MUP_PARSER_VERSION "5.0.0 (beta 2)"
 
 /** \brief A macro for setting the parser namespace. */
 #define MUP_NAMESPACE_START \

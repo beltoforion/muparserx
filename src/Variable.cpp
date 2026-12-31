@@ -286,7 +286,7 @@ std::string Variable::AsciiDump() const
 
     switch (GetType())
     {
-    case 'i': ss << (int_type)GetFloat(); break;
+    case 'i': ss << ToInteger(GetFloat()); break;
     case 'f': ss << GetFloat(); break;
     case 'm': ss << "(array)"; break;
     case 's': ss << "\"" << GetString() << "\""; break;

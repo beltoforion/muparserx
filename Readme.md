@@ -8,7 +8,7 @@
 muparserx 5 is coming
 ===========================
 
-Version 5 brings the matrix syntax of MATLAB to muparserx. The first beta is available: [v5.0.0-beta1](https://github.com/beltoforion/muparserx/releases/tag/v5.0.0-beta1). Development continues on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5), see also the [documentation](https://beltoforion.de/en/muparserx/5.x).
+Version 5 brings the matrix syntax of MATLAB to muparserx. A beta is available: [v5.0.0-beta2](https://github.com/beltoforion/muparserx/releases/tag/v5.0.0-beta2). Development continues on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5), see also the [documentation](https://beltoforion.de/en/muparserx/5.x).
 
 | Expression | Result | |
 |---|---|---|
@@ -20,17 +20,25 @@ Version 5 brings the matrix syntax of MATLAB to muparserx. The first beta is ava
 
 - **Faster:** In our benchmark, evaluating an expression took about 30 % less time than with version 4.0.14 and reading it about 14 % less.
 - **Not compatible:** Expressions with matrices and your own callbacks have to be adapted, see [Migrating from version 4](#migrating-from-version-4). C++20 is required.
-- **Do you prefer the index of MATLAB?** `parser.SetIndexStyle(idxPARENTHESES, 1)` selects `m(1,2)` instead of `m[0,1]`. This is the default in beta 1.
+- **Do you prefer the index of MATLAB?** `parser.SetIndexStyle(idxPARENTHESES, 1)` selects `m(1,2)` instead of `m[0,1]`.
 
 Is something missing, or does an expression no longer work? Please [open an issue](https://github.com/beltoforion/muparserx/issues), the syntax can still be changed before the release.
 
 **Version 4 is no longer maintained.** The last release is [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
 
 
-V5.0.0 (beta 2, in development)
+V5.0.0 (beta 2, 20261231)
 ------------------
 Changes since beta 1:
   - The index is `m[0,1]` by default, like in version 4. Beta 1 used `m(1,2)`. Call `SetIndexStyle(idxPARENTHESES, 1)` for the syntax of MATLAB.
+  - All files were renamed: `mpParser.h` is now `muparserx/Parser.h`, `mpValue.h` is `muparserx/Value.h`.
+  - CMake exports the target `muparserx::muparserx` instead of the variables `muparserx_LIBRARIES` and `muparserx_INCLUDE_DIRS`. FetchContent and add_subdirectory are supported.
+  - The tests are a separate program and no longer a part of the library
+  - Wide strings were removed (`USE_WIDE_STRING` and the macro `_T`). Strings are encoded in UTF-8.
+  - `strlen` counts characters, not bytes: `strlen("ä")` is 1
+  - The german error messages are always available: `ParserX::ResetErrorMessageProvider(new ParserMessageProviderGerman)`
+  - Error codes are a scoped enum. Use `(int)e.GetCode()` for the number of an error.
+  - `(int)` returned a wrong value for numbers beyond 64 bit, i.e. `(int)1e300`
 
 Changes:
   - Matrix syntax follows MATLAB:
@@ -83,6 +91,8 @@ Bugfixes:
 | `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
 | `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
 
+  - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
+  - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
   - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol and pol2cart.
   - Results with a single element are always scalars.
   - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetArray().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
@@ -111,8 +121,8 @@ Arguments and return values share the same stack positions: read all arguments b
 `A\b`, `inv`, `det` and `A^-1` work without other libraries. Specialized libraries solve large systems faster. The file `mpLinAlgEigen.h` is an adapter for [Eigen](https://eigen.tuxfamily.org), for all other libraries implement the interface `ILinAlg`:
 
 ```cpp
-#include "mpParser.h"
-#include "mpLinAlgEigen.h"   // requires Eigen, not used by muparserx itself
+#include <muparserx/Parser.h>
+#include <muparserx/LinAlgEigen.h>   // requires Eigen, not used by muparserx itself
 
 ParserX p;
 p.SetLinAlg(std::make_shared<LinAlgEigen>());

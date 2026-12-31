@@ -44,6 +44,7 @@
 #include <algorithm>
 #include <cassert>
 #include <climits>
+#include <limits>
 #include <stdexcept>
 
 //--- muParserX framework ---------------------------------------------------
@@ -98,6 +99,16 @@ typedef MUP_FLOAT_TYPE float_type;
 
 /** \brief Parser datatype for integer valuse. */
 typedef MUP_INT_TYPE int_type;
+
+/** \brief Convert a floating point value to an integer.
+
+      The result is the smallest integer if the value is out of range. (A cast would be undefined behavior)
+*/
+inline int_type ToInteger(float_type v)
+{
+    const int_type nMin = (std::numeric_limits<int_type>::min)();
+    return (v >= (float_type)nMin && v < -(float_type)nMin) ? (int_type)v : nMin;
+}
 
 /** \brief The basic type used for representing complex numbers. */
 typedef std::complex<float_type> cmplx_type;

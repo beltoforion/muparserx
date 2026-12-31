@@ -147,7 +147,7 @@ public:
     {
         // checking the type is is insufficient. The integer could be disguised
         // as a float or a complex value
-        return IsScalar() && GetImag() == 0 && GetFloat() == static_cast<int_type>(GetFloat());
+        return IsScalar() && GetImag() == 0 && GetFloat() == ToInteger(GetFloat());
     }
 
     /** \brief Returns true if this value is an array.

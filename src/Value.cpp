@@ -147,7 +147,7 @@ Value::Value(float_type val)
     , m_val(val, 0)
     , m_psVal(nullptr)
     , m_pvVal(nullptr)
-    , m_cType((val == (int_type)val) ? 'i' : 'f')
+    , m_cType((val == ToInteger(val)) ? 'i' : 'f')
     , m_iFlags(flNONE)
     , m_pCache(nullptr)
 {}
@@ -393,7 +393,7 @@ IValue &Value::operator=(float_type val)
     delete m_pvVal;
     m_pvVal = nullptr;
 
-    m_cType = (val == (int_type)val) ? 'i' : 'f';
+    m_cType = (val == ToInteger(val)) ? 'i' : 'f';
     m_iFlags = flNONE;
     return *this;
 }
@@ -630,7 +630,7 @@ int_type Value::GetInteger() const
         throw ParserError(err);
     }
 
-    return (int_type)v;
+    return ToInteger(v);
 }
 
 //---------------------------------------------------------------------------
@@ -754,7 +754,7 @@ std::string Value::AsciiDump() const
 
     switch (m_cType)
     {
-    case 'i': ss << (int_type)m_val.real(); break;
+    case 'i': ss << ToInteger(m_val.real()); break;
     case 'f': ss << m_val.real(); break;
     case 'm': ss << "(matrix)"; break;
     case 's':

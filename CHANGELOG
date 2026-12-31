@@ -30,11 +30,19 @@
 #                                                                       #
 #########################################################################
 
-V5.0.0 (beta 2, in development)
+V5.0.0 (beta 2, 20261231)
 -----------------------
 
 Changes since beta 1:
     The index is m[0,1] by default, like in version 4. Beta 1 used m(1,2). Call SetIndexStyle(idxPARENTHESES, 1) for the syntax of MATLAB.
+    All files were renamed: mpParser.h -> muparserx/Parser.h, mpValue.h -> muparserx/Value.h
+    CMake exports the target muparserx::muparserx instead of the variables muparserx_LIBRARIES and muparserx_INCLUDE_DIRS. FetchContent and add_subdirectory are supported.
+    The tests are a separate program and no longer a part of the library
+    Wide strings were removed (USE_WIDE_STRING, MUP_USE_WIDE_STRING and the macro _T). Strings are encoded in UTF-8.
+    strlen counts characters, not bytes: strlen("ä") is 1
+    The german error messages are always available: ParserX::ResetErrorMessageProvider(new ParserMessageProviderGerman)
+    Error codes are a scoped enum. Use (int)e.GetCode() for the number of an error.
+    (int) returned a wrong value for numbers beyond 64 bit, i.e. (int)1e300
 
 Changes:
     Matrix syntax follows MATLAB:
@@ -80,6 +88,8 @@ Bugfixes:
     Matrices are limited to 100 million elements (Matrix::MAX_ELEMENTS). Running out of memory raises a ParserError.
 
 Migrating from version 4 (4.x -> 5.0):
+    #include "mpParser.h" -> #include <muparserx/Parser.h>
+    _T("a")  -> "a"      Wide strings are no longer supported, use UTF-8.
     {1,2,3}  -> [1,2,3]  Curly brackets are an error.
     {1,2,3}' -> [1;2;3]  Column vector, [1,2,3]' works too.
     5 k, (a)k -> 5k, a*1k  The prefixes n, u, m, k, M and G must directly follow a number. Use pckALL_COMPLEX & ~pckUNIT to turn them off.

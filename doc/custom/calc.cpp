@@ -1,4 +1,4 @@
-#include "mpParser.h"
+#include <muparserx/Parser.h>
 
 
 void Calc()

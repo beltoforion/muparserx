@@ -1,8 +1,4 @@
-#ifdef USE_OLD_HEADER
-#include "mpParser.h"
-#else
 #include <muparserx/Parser.h>
-#endif
 
 int main()
 {
