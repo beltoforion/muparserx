@@ -34,6 +34,8 @@
 #include <limits>
 
 #include "mpOprtMatrix.h"
+#include "mpLinAlg.h"
+#include "mpParserBase.h"
 
 
 MUP_NAMESPACE_START
@@ -234,4 +236,40 @@ MUP_NAMESPACE_START
   { 
     return new OprtColon(*this); 
   }
+
+  //-----------------------------------------------------------------------------------------------
+  //
+  //  class  OprtLeftDiv
+  //
+  //-----------------------------------------------------------------------------------------------
+
+  OprtLeftDiv::OprtLeftDiv()
+    :IOprtBin(_T("\\"), (int)prMUL_DIV, oaLEFT)
+  {}
+
+  //-----------------------------------------------------------------------------------------------
+  void OprtLeftDiv::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    if (stack[0]->IsMatrix())
+      Return(stack, 0, LinSolve(GetParent()->GetLinAlg(), *stack[0], *stack[1]));
+    else if (EvalElementwise(stack, argc))
+      return;
+    else if (stack[0]->IsComplex() || stack[1]->IsComplex())
+      Return(stack, 0, stack[1]->GetComplex() / stack[0]->GetComplex());
+    else
+      Return(stack, 0, stack[1]->GetFloat() / stack[0]->GetFloat());
+  }
+
+  //-----------------------------------------------------------------------------------------------
+  const char_type* OprtLeftDiv::GetDesc() const
+  {
+    return _T("A\\b - Solves the linear system A*x = b. Returns the least squares solution if A is not a square matrix.");
+  }
+
+  //-----------------------------------------------------------------------------------------------
+  IToken* OprtLeftDiv::Clone() const
+  {
+    return new OprtLeftDiv(*this); 
+  }
+
 MUP_NAMESPACE_END

@@ -112,6 +112,32 @@ MUP_NAMESPACE_START
     virtual IToken* Clone() const override;
   }; // class FunMatrixSort
 
+  //------------------------------------------------------------------------------
+  /** \brief Computes the inverse of a square matrix.
+      \ingroup functions
+  */
+  class FunMatrixInv : public ICallback
+  {
+  public:
+    FunMatrixInv();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunMatrixInv
+
+  //------------------------------------------------------------------------------
+  /** \brief Computes the determinant of a square matrix.
+      \ingroup functions
+  */
+  class FunMatrixDet : public ICallback
+  {
+  public:
+    FunMatrixDet();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunMatrixDet
+
 }  // namespace mu
 
 #endif

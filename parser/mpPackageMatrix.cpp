@@ -59,10 +59,13 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
   pParser->DefineFun(new FunMatrixEye());
   pParser->DefineFun(new FunMatrixSize());
   pParser->DefineFun(new FunMatrixSort());
+  pParser->DefineFun(new FunMatrixInv());
+  pParser->DefineFun(new FunMatrixDet());
   
   // Matrix Operators
   pParser->DefinePostfixOprt(new OprtTranspose());
   pParser->DefinePostfixOprt(new OprtTranspose(_T(".'"), false));
+  pParser->DefineOprt(new OprtLeftDiv());
 }
 
 //------------------------------------------------------------------------------

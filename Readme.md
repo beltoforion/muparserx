@@ -20,7 +20,9 @@ Changes:
     - New element-wise operators `.*`, `./` and `.^`
     - Scalars can be added to, subtracted from and multiplied with matrices: `A+1`, `1-A`, `2*A`, `A/2`
     - `A'` transposes a matrix and replaces complex values with their conjugate. The new operator `A.'` transposes only.
-    - Matrix power `A^n` for square matrices and integers n >= 0
+    - Matrix power `A^n` for square matrices and integers n. Negative exponents use the inverse matrix.
+    - Linear systems are solved with `A\b`. Returns the least squares solution if A is not a square matrix.
+    - New functions `inv(A)` and `det(A)`
     - New logical operator `~x` (not). `~=` is the same as `!=`. The operators `&` and `|` combine boolean values too, integers are still combined bitwise.
     - Conditions select elements of a matrix: `v(v>2)`
     - New functions `any(v)` and `all(v)`. `sum(v>2)` counts the elements matching a condition.
@@ -50,7 +52,7 @@ Bugfixes:
 | `A'` | `A.'` | Only for complex values: `A'` yields the complex conjugate now. This does not raise an error! |
 | `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
 
-  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, sort, gcd, cart2pol and pol2cart.
+  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, cart2pol and pol2cart.
   - Results with a single element are always scalars.
   - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.
 
@@ -71,6 +73,18 @@ void MyFun::Eval(ptr_val_type *stack, int argc, int nret)
 ```
 
 Arguments and return values share the same stack positions: read all arguments before the first call to `Return` and never write to `stack[i]` directly. The maximum number of return values is the last argument of the ICallback constructor, `nret` is the number of values requested by the expression.
+
+### Using another linear algebra library
+
+`A\b`, `inv`, `det` and `A^-1` work without other libraries. Specialized libraries solve large systems faster. The file `mpLinAlgEigen.h` is an adapter for [Eigen](https://eigen.tuxfamily.org), for all other libraries implement the interface `ILinAlg`:
+
+```cpp
+#include "mpParser.h"
+#include "mpLinAlgEigen.h"   // requires Eigen, not used by muparserx itself
+
+ParserX p;
+p.SetLinAlg(std::make_shared<LinAlgEigen>());
+```
 
 V4.0.14 (20261231)
 ------------------

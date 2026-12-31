@@ -49,6 +49,8 @@
 //--- Parser framework -----------------------------------------------------
 #include "mpValue.h"
 #include "mpError.h"
+#include "mpLinAlg.h"
+#include "mpParserBase.h"
 
 
 MUP_NAMESPACE_START
@@ -327,6 +329,62 @@ const char_type* FunMatrixSort::GetDesc() const
 IToken* FunMatrixSort::Clone() const
 {
     return new FunMatrixSort(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixInv
+//
+//-----------------------------------------------------------------------
+
+FunMatrixInv::FunMatrixInv()
+:ICallback(cmFUNC, _T("inv"), 1)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixInv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    Return(stack, 0, LinInverse(GetParent()->GetLinAlg(), *stack[0]));
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixInv::GetDesc() const
+{
+    return _T("inv(A) - Returns the inverse of a square matrix.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixInv::Clone() const
+{
+    return new FunMatrixInv(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixDet
+//
+//-----------------------------------------------------------------------
+
+FunMatrixDet::FunMatrixDet()
+:ICallback(cmFUNC, _T("det"), 1)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixDet::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    Return(stack, 0, LinDet(GetParent()->GetLinAlg(), *stack[0]));
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixDet::GetDesc() const
+{
+    return _T("det(A) - Returns the determinant of a square matrix.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixDet::Clone() const
+{
+    return new FunMatrixDet(*this);
 }
 
 MUP_NAMESPACE_END

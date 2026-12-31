@@ -211,6 +211,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestElementwise);
 	AddTest(&ParserTester::TestVectorFun);
 	AddTest(&ParserTester::TestLogic);
+	AddTest(&ParserTester::TestLinAlg);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -1580,7 +1581,6 @@ int ParserTester::TestElementwise()
 	iNumErr += ThrowTest(_T("[va .']"), ecUNEXPECTED_OPERATOR);
 	iNumErr += EqnTest(_T("([0 1i;1i 0]^2)(1)"), (float_type)-1.0, true);
 	iNumErr += ThrowTest(_T("va^2"), ecMATRIX_DIMENSION_MISMATCH);
-	iNumErr += ThrowTest(_T("m1^(-1)"), ecDOMAIN_ERROR);
 	iNumErr += ThrowTest(_T("m1^0.5"), ecEVAL);
 
 	// The arguments must not be changed
@@ -1772,6 +1772,126 @@ int ParserTester::TestLogic()
 	iNumErr += ThrowTest(_T("all(m1==m1)"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("a~b"), ecUNEXPECTED_OPERATOR);
 	iNumErr += ThrowTest(_T("~=a"), ecUNEXPECTED_OPERATOR);
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestLinAlg()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing linear algebra...");
+
+	// (a=1, b=2, c=3, m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
+	const char_type *szPairs[][2] = {
+		// square systems
+		{ _T("[2 0;0 4]\\[2;8]"), _T("[1;2]") },
+		{ _T("[0 1;1 0]\\[5;6]"), _T("[6;5]") },
+		{ _T("[-2 0;0 -4]\\[2 0;0 4]"), _T("[-1 0;0 -1]") },
+		{ _T("all(abs(m3*(m3\\[5;6])-[5;6])<1e-12)"), _T("true") },
+		{ _T("all(abs([0 2 1;1 1 0;3 0 1]*([0 2 1;1 1 0;3 0 1]\\va)-va)<1e-12)"), _T("true") },
+		{ _T("all(abs([1e-20 1;1 1]\\[1;2]-[1;1])<1e-12)"), _T("true") },
+		{ _T("size(m3\\[1 2 3;4 5 6])"), _T("[2 3]") },
+		// least squares, line through three points
+		{ _T("all(abs([1 1;1 2;1 3]\\[1;2;3]-[0;1])<1e-12)"), _T("true") },
+		{ _T("all(abs([1 1;1 2;1 3]\\[1;2;2]-[2/3;1/2])<1e-12)"), _T("true") },
+		{ _T("abs(va\\va-1)<1e-12"), _T("true") },
+		// less equations than unknowns
+		{ _T("abs([1 2 3]*([1 2 3]\\6)-6)<1e-12"), _T("true") },
+		// scalars, precedence
+		{ _T("2\\6"), _T("3") },
+		{ _T("2\\[2 4]"), _T("[1 2]") },
+		{ _T("2\\6+1"), _T("4") },
+		{ _T("2\\2*3"), _T("3") },
+		{ _T("[b \\ 6]"), _T("3") },
+		// inverse
+		{ _T("inv([2 0;0 4])"), _T("[0.5 0;0 0.25]") },
+		{ _T("inv(2)"), _T("0.5") },
+		{ _T("all((abs(inv(m3)-[-2 1;1.5 -0.5])<1e-12)(:))"), _T("true") },
+		{ _T("[2 0;0 4]^-1"), _T("[0.5 0;0 0.25]") },
+		{ _T("[2 0;0 4]^-2"), _T("[0.25 0;0 0.0625]") },
+		// determinant
+		{ _T("det([2 0;0 4])"), _T("8") },
+		{ _T("det([0 1;1 0])"), _T("-1") },
+		{ _T("det([1 2;2 4])"), _T("0") },
+		{ _T("det(5)"), _T("5") },
+		{ _T("abs(det(m3)+2)<1e-12"), _T("true") },
+	};
+
+	for (const auto &sz : szPairs)
+		iNumErr += PairTest(sz[0], sz[1]);
+
+	iNumErr += EqnTest(_T("[2i 0;0 1]\\[2;1]"), Value(matrix_type(std::vector<Value>{ cmplx_type(0, -1), 1.0 })), true);
+	iNumErr += EqnTest(_T("all(abs([1i 1;1 1]*([1i 1;1 1]\\[1;2i])-[1;2i])<1e-12)"), true, true);
+	iNumErr += EqnTest(_T("abs([1;1i;2]\\[2i;-2;4i]-2i)<1e-12"), true, true);
+	iNumErr += EqnTest(_T("abs(det([1i 1;1 1])-(1i-1))<1e-12"), true, true);
+
+	iNumErr += ThrowTest(_T("[1 2;2 4]\\[1;2]"), ecSINGULAR_MATRIX);
+	iNumErr += ThrowTest(_T("inv(m2)"), ecSINGULAR_MATRIX);
+	iNumErr += ThrowTest(_T("m2^-1"), ecSINGULAR_MATRIX);
+	iNumErr += ThrowTest(_T("inv(0)"), ecSINGULAR_MATRIX);
+	iNumErr += ThrowTest(_T("[1 2;2 4;3 6]\\va"), ecSINGULAR_MATRIX);
+	iNumErr += ThrowTest(_T("[0;0;0]\\va"), ecSINGULAR_MATRIX);
+	iNumErr += ThrowTest(_T("m2\\[1 2 3]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("inv(va)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("det(va)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("va^-1"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("inv(m1==m1)"), ecEVAL);
+	iNumErr += ThrowTest(_T("inv(\"a\")"), ecEVAL);
+	iNumErr += ThrowTest(_T("m1\\(va>1)"), ecEVAL);
+
+	// Replacing the implementation
+	class TestAlg : public ILinAlg
+	{
+	public:
+		virtual void Solve(const DenseMatrix<float_type> &A, const DenseMatrix<float_type>&, DenseMatrix<float_type> &X) const override
+		{
+			// The data must be stored column by column
+			for (int i = 0; i < X.GetRows() * X.GetCols(); ++i)
+				X.Data()[i] = A.Data()[1];
+		}
+		virtual void Solve(const DenseMatrix<cmplx_type>&, const DenseMatrix<cmplx_type>&, DenseMatrix<cmplx_type>&) const override { throw SingularMatrixError(); }
+		virtual float_type Det(const DenseMatrix<float_type>&) const override { return 42; }
+		virtual cmplx_type Det(const DenseMatrix<cmplx_type>&) const override { return 43; }
+	};
+
+	auto Check = [&](ParserX &p, const char_type *szExpr, const Value &expected)
+	{
+		ParserTester::c_iCount++;
+		try
+		{
+			if (szExpr)
+				p.SetExpr(szExpr);
+
+			Value v1 = p.Eval(), v2 = p.Eval();
+			if (v1 == expected && v2 == expected)
+				return;
+
+			*m_stream << _T("\n  ") << p.GetExpr() << _T(" : ") << v1.ToString() << _T("  Expected: ") << expected.ToString();
+		}
+		catch (ParserError &e)
+		{
+			*m_stream << _T("\n  ") << p.GetExpr() << _T(" : ") << e.GetMsg();
+		}
+		iNumErr++;
+	};
+
+	std::unique_ptr<ParserX> p1(new ParserX());
+	Check(*p1, _T("det([2 0;0 4])"), (float_type)8);
+	p1->SetLinAlg(std::make_shared<TestAlg>());
+	Check(*p1, nullptr, (float_type)42);
+	Check(*p1, _T("det([1i 1;1 1])"), (float_type)43);
+	Check(*p1, _T("([1 2;3 4]\\[5;6])(2)"), (float_type)3);
+	Check(*p1, _T("inv([1 2;3 4])(1)"), (float_type)3);
+	Check(*p1, _T("([1 2;3 4]^-1)(1)"), (float_type)3);
+
+	// Copies use the implementation of the original, but are independent of it
+	ParserX p2(*p1);
+	p1->SetLinAlg(nullptr);
+	Check(*p1, _T("det([2 0;0 4])"), (float_type)8);
+	p1.reset();
+	Check(p2, _T("det([2 0;0 4])"), (float_type)42);
 
 	Assessment(iNumErr);
 	return iNumErr;

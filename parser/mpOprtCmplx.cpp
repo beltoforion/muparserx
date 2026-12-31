@@ -33,6 +33,8 @@
                POSSIBILITY OF SUCH DAMAGE.
                */
 #include "mpOprtCmplx.h"
+#include "mpLinAlg.h"
+#include "mpParserBase.h"
 #include <iomanip>
 #include <limits>
 
@@ -332,12 +334,9 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         if (!stack[1]->IsInteger())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
-        // A negative exponent requires the inverse matrix
-        if (stack[1]->GetFloat() < 0)
-            throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
-
-        matrix_type m = stack[0]->GetArray();
-        Return(stack, 0, m.Pow(static_cast<unsigned long long>(stack[1]->GetFloat())));
+        const float_type n = stack[1]->GetFloat();
+        matrix_type m = (n < 0) ? LinInverse(GetParent()->GetLinAlg(), *stack[0]) : stack[0]->GetArray();
+        Return(stack, 0, m.Pow(static_cast<unsigned long long>(std::abs(n))));
         return;
     }
 
@@ -354,7 +353,7 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------------------------------
 const char_type* OprtPowCmplx::GetDesc() const
 {
-    return _T("x^y - Raises x to the power of y. x may be a square matrix if y is a non negative integer.");
+    return _T("x^y - Raises x to the power of y. x may be a square matrix if y is an integer.");
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -40,6 +40,7 @@
 #include <sstream>
 
 #include "utGeneric.h"
+#include "mpLinAlg.h"
 #include "mpDefines.h"
 #include "mpIfThenElse.h"
 #include "mpOprtBinAssign.h"
@@ -128,6 +129,7 @@ ParserXBase::ParserXBase()
 	, m_sInfixOprtChars()
 	, m_bIsQueryingExprVar(false)
 	, m_bAutoCreateVar(false)
+	, m_pLinAlg(std::make_shared<LinAlg>())
 	, m_rpn()
 	, m_vStackBuffer()
 {
@@ -155,6 +157,7 @@ ParserXBase::ParserXBase(const ParserXBase& a_Parser)
 	, m_sOprtChars()
 	, m_sInfixOprtChars()
 	, m_bAutoCreateVar()
+	, m_pLinAlg()
 	, m_rpn()
 	, m_vStackBuffer()
 {
@@ -223,6 +226,7 @@ void ParserXBase::Assign(const ParserXBase& ref)
 	m_sInfixOprtChars = ref.m_sInfixOprtChars;
 
 	m_bAutoCreateVar = ref.m_bAutoCreateVar;
+	m_pLinAlg = ref.m_pLinAlg;
 
 	// Things that should not be copied:
 	// - m_vStackBuffer
@@ -348,6 +352,22 @@ void ParserXBase::ReInit() const
 	m_rpn.Reset();
 	m_vStackBuffer.clear();
 	m_nPos = 0;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Select the linear algebra used by A\b, inv, det and A^-1.
+	  \param pLinAlg The implementation to use, nullptr activates the built-in one.
+	  \sa ILinAlg, LinAlgEigen
+	  */
+void ParserXBase::SetLinAlg(const std::shared_ptr<const ILinAlg>& pLinAlg)
+{
+	m_pLinAlg = pLinAlg ? pLinAlg : std::make_shared<LinAlg>();
+}
+
+//---------------------------------------------------------------------------
+const ILinAlg& ParserXBase::GetLinAlg() const
+{
+	return *m_pLinAlg;
 }
 
 //---------------------------------------------------------------------------
@@ -1194,6 +1214,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 				if (exc.GetCode() == ecTOO_FEW_PARAMS ||
 					exc.GetCode() == ecDOMAIN_ERROR ||
 					exc.GetCode() == ecEMPTY_MATRIX ||
+					exc.GetCode() == ecSINGULAR_MATRIX ||
 					exc.GetCode() == ecOVERFLOW ||
 					exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS ||
 					exc.GetCode() == ecASSIGNEMENT_TO_VALUE)

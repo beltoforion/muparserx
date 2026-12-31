@@ -42,7 +42,9 @@ Changes:
         New element-wise operators .*, ./ and .^
         Scalars can be added to, subtracted from and multiplied with matrices: A+1, 1-A, 2*A, A/2
         A' transposes a matrix and replaces complex values with their conjugate. The new operator A.' transposes only.
-        Matrix power A^n for square matrices and integers n >= 0
+        Matrix power A^n for square matrices and integers n. Negative exponents use the inverse matrix.
+        Linear systems are solved with A\b. Returns the least squares solution if A is not a square matrix.
+        New functions inv(A) and det(A)
         New logical operator ~x (not). ~= is the same as !=. The operators & and | combine boolean values too, integers are still combined bitwise.
         Conditions select elements of a matrix: v(v>2)
         New functions any(v) and all(v). sum(v>2) counts the elements matching a condition.
@@ -50,9 +52,11 @@ Changes:
     Multiple return values: [r,c] = size(A), [w,k] = max(v), [w,k] = min(v), [s,k] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
     max, min and sum accept a vector
     Callbacks have a new signature: Eval(ptr_val_type *stack, int argc, int nret)
+    The linear algebra can be replaced with ParserXBase::SetLinAlg. mpLinAlgEigen.h is an adapter for the Eigen library.
     C++20 is now the minimum required C++ version to compile the code
 
 Bugfixes:
+    Functions and operators of a copied parser referred to the original parser
     The signs and the operators +, - and * ignored all but the first column of a matrix (signs in both packages, the others in the non-complex package)
     Functions for scalars silently returned a wrong result when called with a matrix. This is an error now.
     Comparing matrices ignored all but the first column
@@ -68,7 +72,7 @@ Migrating from version 4 (4.x -> 5.0):
     A*2.*B   -> A*2.0*B  "2.*B" is the new operator ".*" now. This does not raise an error!
     A'       -> A.'      Only for complex values: A' yields the complex conjugate now. This does not raise an error!
     A==B     -> -        Returns a matrix of boolean values now instead of a single value.
-    "end" is a reserved name. The names of functions and variables must be different, new functions are any, all, sort, gcd, cart2pol and pol2cart.
+    "end" is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, cart2pol and pol2cart.
     Results with a single element are always scalars.
     IValue::ToString writes matrices as [1, 2; 3, 4] instead of {{1, 2}; {3, 4}}.
     Callbacks must be changed, see Readme.md

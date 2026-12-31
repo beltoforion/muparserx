@@ -88,6 +88,18 @@ MUP_NAMESPACE_START
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; 
+
+  //-----------------------------------------------------------------------------------------------
+  /** \brief Left division, A\b is the solution of A*x = b. 
+  */
+  class OprtLeftDiv : public IOprtBin
+  {
+  public:
+    OprtLeftDiv();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; 
 MUP_NAMESPACE_END
 
 #endif

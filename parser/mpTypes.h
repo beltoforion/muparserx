@@ -364,6 +364,7 @@ enum EErrorCodes
 
     ecMULTI_ASSIGN              = 52, ///< Invalid right hand side of a multiple assignment
     ecEMPTY_MATRIX              = 53, ///< The result would be an empty matrix, i.e. "3:1"
+    ecSINGULAR_MATRIX           = 54, ///< A matrix is singular or close to singular
 
     // The last two are special entries
     ecCOUNT,                          ///< This is no error code, It just stores just the total number of error codes

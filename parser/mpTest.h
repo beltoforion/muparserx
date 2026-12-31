@@ -59,6 +59,7 @@ MUP_NAMESPACE_START
         int TestMultiAssign();
         int TestRange();
         int TestLogic();
+        int TestLinAlg();
         int TestVectorFun();
         int TestElementwise();
         int TestUndefVar();

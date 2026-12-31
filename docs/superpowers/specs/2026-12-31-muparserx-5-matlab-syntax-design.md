@@ -30,7 +30,7 @@ Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 
 - Vollständige MATLAB-Kompatibilität.
 - Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `A(1,:) = ...`, `[]`,
-  `[~,i] = f(x)`, `v(v>2) = ...`, `A^(-1)`, Cell-Arrays.
+  `[~,i] = f(x)`, `v(v>2) = ...`, Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
 
 Was auf keinen Fall passieren darf: Ein Ausdruck aus 4.x liefert in 5.0 ohne Meldung ein
@@ -200,8 +200,8 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
   Paket bisher ein Skalarprodukt, wird zum Fehler. **[E]**
 - `A'` transponiert und konjugiert komplexe Werte, `A.'` transponiert nur. In 4.x hat `A'` nicht konjugiert. **[E]**
 - `A+1`, `1-A` und `A/2` rechnen mit einem Skalar elementweise. `2/A` und `A/B` bleiben Fehler. **[E]**
-- `A^n` ist die Matrixpotenz für quadratische Matrizen und ganze Zahlen `n >= 0`. Negative Exponenten bräuchten
-  die Inverse und sind ein Fehler, ebenso `2^A`. **[E]**
+- `A^n` ist die Matrixpotenz für quadratische Matrizen und ganze Zahlen. Negative Exponenten benutzen die
+  Inverse, `2^A` bleibt ein Fehler. **[E]**
 - `==` und `!=` rechnen mit mindestens einer Matrix elementweise und liefern eine Matrix aus
   Wahrheitswerten, mit denselben Größenregeln. `<`, `>`, `<=`, `>=` ebenso. **[V für die vier]**
   Der C++-Vergleich `operator==` vergleicht weiterhin als Ganzes. Heute berücksichtigt er dabei nur die
@@ -220,6 +220,17 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
 - `v(v>2)` wählt die Elemente aus, für die die Bedingung zutrifft. Die Maske muss genau so viele Elemente haben
   wie `v`. Trifft nichts zu, ist das `ecEMPTY_MATRIX`. **[E]**
 - `any(v)` und `all(v)` für Vektoren aus Wahrheitswerten, `sum(v>2)` zählt. **[E]**
+
+### Lineare Algebra
+
+- `A\b` löst `A*x = b`, dazu `inv(A)` und `det(A)`. Ist `A` nicht quadratisch, werden die kleinsten
+  Fehlerquadrate bestimmt. Mit einem Skalar links ist es die elementweise Division.
+- Gerechnet wird über die Schnittstelle `ILinAlg` (`Solve` und `Det`, reell und komplex), austauschbar mit
+  `ParserXBase::SetLinAlg`. Kopien eines Parsers teilen sich das Objekt, `nullptr` stellt das eingebaute wieder her.
+- Eingebaut sind LU mit Pivotsuche und QR mit Spaltentausch, ohne Abhängigkeit. `mpLinAlgEigen.h` ist ein
+  Adapter für Eigen und wird nicht mit muparserx übersetzt.
+- MATLAB warnt bei (fast) singulären Matrizen nur, hier ist es `ecSINGULAR_MATRIX`. Grenze ist wie dort eine
+  reziproke Konditionszahl unter `eps`. **[E]**
 
 ## Teil 5: Funktionen
 

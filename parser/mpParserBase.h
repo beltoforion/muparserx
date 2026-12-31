@@ -42,6 +42,7 @@
 #include <map>
 #include <memory>
 
+#include "mpILinAlg.h"
 #include "mpIOprt.h"
 #include "mpIOprtBinShortcut.h"
 #include "mpIValReader.h"
@@ -91,6 +92,9 @@ MUP_NAMESPACE_START
     void AddValueReader(IValueReader *a_pReader);
 
     void AddPackage(IPackage *p);
+
+    void SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg);
+    const ILinAlg& GetLinAlg() const;
 
     void DefineConst(const string_type &ident, const Value &val);
     void DefineVar(const string_type &ident, const Variable &var);
@@ -217,6 +221,8 @@ MUP_NAMESPACE_START
     mutable bool m_bIsQueryingExprVar;    
 
     mutable bool m_bAutoCreateVar;      ///< If this flag is set unknown variables will be defined automatically
+
+    std::shared_ptr<const ILinAlg> m_pLinAlg; ///< Used by A\b, inv, det and A^-1. Shared by copies of the parser
 
     mutable RPN m_rpn;                  ///< reverse polish notation
     mutable val_vec_type m_vStackBuffer;

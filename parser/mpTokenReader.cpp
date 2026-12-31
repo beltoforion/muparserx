@@ -284,6 +284,11 @@ const ptr_tok_type& TokenReader::Store(const ptr_tok_type &t, int token_pos)
 {
 	m_eLastTokCode = t->GetCode();
 	t->SetExprPos(token_pos);
+
+	// Tokens are clones of objects that may have been defined in another parser
+	if (ICallback *pCallback = t->AsICallback())
+		pCallback->SetParent(m_pParser);
+
 	m_vTokens.push_back(t);
 	return t;
 }
