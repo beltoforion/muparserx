@@ -9,6 +9,61 @@ muparserx
 ===========================
 
 
+V5.0.0 (in development)
+------------------
+Changes:
+  - Matrix syntax follows MATLAB:
+    - Matrix literals use square brackets, rows are separated by semicolons: `[1,2;3,4]` or `[1 2;3 4]`
+    - Matrices can be combined: `[A,B]` and `[A;B]`
+    - The index operator uses parentheses and is one based: `A(1,2)`. `A(k)` counts the elements column by column.
+    - Ranges: `1:5`, `0:0.1:1`. They can be used as an index: `v(2:4)`, `A(1,:)`, `v(2:end)`
+    - New element-wise operators `.*`, `./` and `.^`
+    - Comparison operators and math functions with a single argument work on each element of a matrix
+  - Multiple return values: `[r,c] = size(A)`, `[w,i] = max(v)`, `[w,i] = min(v)`, `[s,i] = sort(v)`, `[g,u,v] = gcd(a,b)`, `[theta,r] = cart2pol(x,y)`, `[x,y] = pol2cart(theta,r)`
+  - max and min accept a vector
+  - Callbacks have a new signature: `Eval(ptr_val_type *stack, int argc, int nret)`
+  - C++20 is now the minimum required C++ version to compile the code
+
+Bugfixes:
+  - The signs and the operators +, - and * ignored all but the first column of a matrix (signs in both packages, the others in the non-complex package)
+  - Functions for scalars silently returned a wrong result when called with a matrix. This is an error now.
+  - Comparing matrices ignored all but the first column
+  - max and min were limited to the range -1e30 to 1e30
+
+### Migrating from version 4
+
+| 4.x | 5.0 | Remarks |
+|---|---|---|
+| `{1,2,3}` | `[1,2,3]` | Curly brackets are an error. |
+| `{1,2,3}'` | `[1;2;3]` | Column vector, [1,2,3]' works too. |
+| `m[0,1]` | `m(1,2)` | Indices start at 1. Square brackets behind a value are an error. Indices in the C++ API still start at 0. |
+| `v[i]` | `v(i+1)` |  |
+| `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
+| `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |
+| `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
+
+  - `end` is a reserved name. The names of functions and variables must be different, new functions are sort, gcd, cart2pol and pol2cart.
+  - Results with a single element are always scalars.
+  - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.
+
+Callbacks need the new signature:
+
+```cpp
+// 4.x
+void MyFun::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+{
+  *ret = a_pArg[0]->GetFloat() + a_pArg[1]->GetFloat();
+}
+
+// 5.0
+void MyFun::Eval(ptr_val_type *stack, int argc, int nret)
+{
+  Return(stack, 0, stack[0]->GetFloat() + stack[1]->GetFloat());
+}
+```
+
+Arguments and return values share the same stack positions: read all arguments before the first call to `Return` and never write to `stack[i]` directly. The maximum number of return values is the last argument of the ICallback constructor, `nret` is the number of values requested by the expression.
+
 V4.0.14 (20261231)
 ------------------
 Bugfixes:

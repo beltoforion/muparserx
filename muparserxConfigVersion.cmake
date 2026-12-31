@@ -1,5 +1,5 @@
 set(PACKAGE_FIND_NAME "muparserx")
-set(PACKAGE_VERSION "4.0.14")
+set(PACKAGE_VERSION "5.0.0")
 
 # Check whether the requested PACKAGE_FIND_VERSION is compatible
 if("${PACKAGE_VERSION}" VERSION_LESS "${PACKAGE_FIND_VERSION}")
