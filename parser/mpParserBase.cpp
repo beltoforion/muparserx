@@ -130,8 +130,8 @@ ParserXBase::ParserXBase()
 	, m_bIsQueryingExprVar(false)
 	, m_bAutoCreateVar(false)
 	, m_pLinAlg(std::make_shared<LinAlg>())
-	, m_eIndexStyle(idxPARENTHESES)
-	, m_nIndexBase(1)
+	, m_eIndexStyle(idxBRACKETS)
+	, m_nIndexBase(0)
 	, m_rpn()
 	, m_vStackBuffer()
 {
@@ -160,8 +160,8 @@ ParserXBase::ParserXBase(const ParserXBase& a_Parser)
 	, m_sInfixOprtChars()
 	, m_bAutoCreateVar()
 	, m_pLinAlg()
-	, m_eIndexStyle(idxPARENTHESES)
-	, m_nIndexBase(1)
+	, m_eIndexStyle(idxBRACKETS)
+	, m_nIndexBase(0)
 	, m_rpn()
 	, m_vStackBuffer()
 {
@@ -388,7 +388,7 @@ const ILinAlg& ParserXBase::GetLinAlg() const
 	  \param style The brackets: m(1,2) or m[1,2]. The other form is an error.
 	  \param base Index of the first element, either 0 or 1
 
-	The default is idxPARENTHESES and 1, like MATLAB. Version 4 used idxBRACKETS and 0.
+	The default is idxBRACKETS and 0, like in version 4. MATLAB uses idxPARENTHESES and 1.
 	The keyword "end" and the positions returned by max, min and sort depend on the base too.
 	*/
 void ParserXBase::SetIndexStyle(EIndexStyle style, int base)

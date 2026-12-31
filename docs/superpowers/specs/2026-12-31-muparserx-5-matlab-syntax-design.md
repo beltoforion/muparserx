@@ -159,6 +159,9 @@ gets the sign `+` it was missing.
 
 ### Index
 
+This describes the MATLAB syntax `SetIndexStyle(idxPARENTHESES, 1)`, see "Changing the index syntax" for the default. All
+examples in this document use it.
+
 - `A(r,c)`, one-based, row first. `A(k)` counts column by column, so for vectors it simply counts the elements.
 - `A[0,0]` is an error. If `[ ]` stayed valid, `A[1,1]` would silently return a different element. **[D]**
 - An index is allowed wherever `[` is allowed as an index today, i.e. also `A'(1,2)` and `(A')(1,2)`. **[P]**
@@ -175,8 +178,8 @@ gets the sign `+` it was missing.
 ### Changing the index syntax
 
 `SetIndexStyle(style, base)` defines the type of brackets (`idxPARENTHESES`, `idxBRACKETS`) and the first index
-(0 or 1) for each parser. The default is `m(1,2)` starting at 1 as in MATLAB, `m[0,1]` starting at 0 corresponds
-to version 4.
+(0 or 1) for each parser. The default is `m[0,1]` starting at 0 as in version 4, `m(1,2)` starting at 1 corresponds
+to MATLAB. **[D]** (Beta 1 still used the MATLAB syntax as the default.)
 
 - The other type of brackets is an error.
 - `end` and the positions returned by `max`, `min` and `sort` depend on the first index.

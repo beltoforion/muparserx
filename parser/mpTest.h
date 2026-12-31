@@ -93,6 +93,7 @@ MUP_NAMESPACE_START
 
     private:
         std::vector<testfun_type> m_vTestFun;
+        bool m_bMatlabIndex = false;   ///< Test expressions use m(1,2) instead of m[0,1]
 
 #if defined(MUP_USE_WIDE_STRING)
         std::wostream *m_stream;

@@ -214,7 +214,7 @@ extern const char_type *g_sCmdCode[];
 enum EIndexStyle
 {
     idxPARENTHESES,  ///< m(1,2), the syntax of MATLAB
-    idxBRACKETS      ///< m[1,2], square brackets are used for matrix literals too
+    idxBRACKETS      ///< m[1,2], the default. Square brackets are used for matrix literals too
 };
 
 //------------------------------------------------------------------------------

@@ -15,27 +15,30 @@ Version 5 brings the matrix syntax of MATLAB to muparserx. The first beta is ava
 | `[1 2;3 4] * [5;6]` | `[17; 39]` | Matrices |
 | `[2 1;1 3] \ [3;5]` | `[0.8; 1.4]` | Linear systems |
 | `sum((1:100).^2)` | `338350` | Ranges and element-wise operators |
-| `[w,k] = max([3 9 4])` | `w=9`, `k=2` | Multiple return values |
+| `[w,k] = max([3 9 4])` | `w=9`, `k=1` | Multiple return values |
 | `format("%d: %.2f", 1, 2.5)` | `1: 2.50` | Formatted text |
 
 - **Faster:** In our benchmark, evaluating an expression took about 30 % less time than with version 4.0.14 and reading it about 14 % less.
 - **Not compatible:** Expressions with matrices and your own callbacks have to be adapted, see [Migrating from version 4](#migrating-from-version-4). C++20 is required.
-- **Do you prefer `m[0,1]`?** `parser.SetIndexStyle(idxBRACKETS, 0)` keeps the index of version 4.
+- **Do you prefer the index of MATLAB?** `parser.SetIndexStyle(idxPARENTHESES, 1)` selects `m(1,2)` instead of `m[0,1]`. This is the default in beta 1.
 
 Is something missing, or does an expression no longer work? Please [open an issue](https://github.com/beltoforion/muparserx/issues), the syntax can still be changed before the release.
 
 **Version 4 is no longer maintained.** The last release is [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
 
 
-V5.0.0 (beta 1, 20261231)
+V5.0.0 (beta 2, in development)
 ------------------
+Changes since beta 1:
+  - The index is `m[0,1]` by default, like in version 4. Beta 1 used `m(1,2)`. Call `SetIndexStyle(idxPARENTHESES, 1)` for the syntax of MATLAB.
+
 Changes:
   - Matrix syntax follows MATLAB:
     - Matrix literals use square brackets, rows are separated by semicolons: `[1,2;3,4]` or `[1 2;3 4]`
     - Matrices can be combined: `[A,B]` and `[A;B]`
-    - The index operator uses parentheses and is one based: `A(1,2)`. `A(k)` counts the elements column by column.
-    - The syntax of the index can be changed: `parser.SetIndexStyle(idxBRACKETS, 0)` selects `m[0,1]` like in version 4. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
-    - Ranges: `1:5`, `0:0.1:1`. They can be used as an index: `v(2:4)`, `A(1,:)`, `v(2:end)`
+    - The index operator is still `A[0,1]`. `A[k]` counts the elements column by column.
+    - The syntax of the index can be changed: `parser.SetIndexStyle(idxPARENTHESES, 1)` selects `m(1,2)` like in MATLAB. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
+    - Ranges: `1:5`, `0:0.1:1`. They can be used as an index: `v[1:3]`, `A[0,:]`, `v[1:end]`
     - New element-wise operators `.*`, `./` and `.^`
     - Scalars can be added to, subtracted from and multiplied with matrices: `A+1`, `1-A`, `2*A`, `A/2`
     - `A'` transposes a matrix and replaces complex values with their conjugate. The new operator `A.'` transposes only.
@@ -43,8 +46,8 @@ Changes:
     - Linear systems are solved with `A\b`. Returns the least squares solution if A is not a square matrix.
     - New functions `inv(A)` and `det(A)`
     - New logical operator `~x` (not). `~=` is the same as `!=`. The operators `&` and `|` combine boolean values too, integers are still combined bitwise.
-    - Conditions select elements of a matrix: `v(v>2)`
-    - Values can be assigned to several elements at once: `A(1,:)=[7 8]`, `v(v>2)=0`
+    - Conditions select elements of a matrix: `v[v>2]`
+    - Values can be assigned to several elements at once: `A[0,:]=[7 8]`, `v[v>2]=0`
     - Boolean values become 0 or 1 if they are combined with numbers in a matrix: `[true 5]` is `[1 5]`
     - New functions `any(v)` and `all(v)`. `sum(v>2)` counts the elements matching a condition.
     - Comparison operators and math functions with a single argument work on each element of a matrix
@@ -73,8 +76,6 @@ Bugfixes:
 |---|---|---|
 | `{1,2,3}` | `[1,2,3]` | Curly brackets are an error. |
 | `{1,2,3}'` | `[1;2;3]` | Column vector, [1,2,3]' works too. |
-| `m[0,1]` | `m(1,2)` | Indices start at 1. Square brackets behind a value are an error. Indices in the C++ API still start at 0. Call `SetIndexStyle(idxBRACKETS, 0)` to keep the indices of version 4. |
-| `v[i]` | `v(i+1)` |  |
 | `5 k`, `(a)k` | `5k`, `a*1k` | The prefixes n, u, m, k, M and G are a part of the number and no longer operators. Their names can be used for variables. `ParserX p(pckALL_COMPLEX & ~pckUNIT)` turns the prefixes off. |
 | `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
 | `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |

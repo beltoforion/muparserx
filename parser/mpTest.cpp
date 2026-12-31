@@ -341,6 +341,7 @@ int ParserTester::TestMatrix()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing matrix calculations...");
+	m_bMatlabIndex = true;
 
 	Value unity(3, 3, 0);
 	unity.At(0, 0) = 1.0;
@@ -825,11 +826,13 @@ int ParserTester::TestErrorCodes()
 	Value empty(_T('m')), vec(1, 3, 2.0);
 	for (const char_type *szExpr : { _T("\"abc\"^2"), _T("2^\"abc\""), _T("\"abc\"\\2"), _T("sqrt(\"abc\")"), _T("sin(\"abc\")"), 
 		_T("exp(\"abc\")"), _T("pow(\"abc\",2)"), _T("str2dbl(\"abc\")"), _T("str2dbl(\"\")"), _T("sin(idx)"), _T("max(idx)"), _T("min(idx)"), 
-		_T("idx+1"), _T("vec(idx)"), _T("vec(idx,1)"), _T("vec(1,idx)"), _T("ones(1,2e8)"), _T("1:2e9"), _T("(1:20000)'*(1:20000)") })
+		_T("idx+1"), _T("vec[idx]"), _T("vec[idx,0]"), _T("vec[0,idx]"), _T("ones(1,2e8)"), _T("1:2e9"), _T("(1:20000)'*(1:20000)") })
 	{
 		for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
 		{
 			ParserX p(package);
+			if (m_bMatlabIndex)
+				p.SetIndexStyle(idxPARENTHESES, 1);
 			p.DefineVar(_T("idx"), Variable(&empty));
 			p.DefineVar(_T("vec"), Variable(&vec));
 			p.SetExpr(szExpr);
@@ -916,7 +919,7 @@ int ParserTester::TestErrorCodes()
 	iNumErr += ThrowTest(_T("a+0x"), ecUNASSIGNABLE_TOKEN);  // incomplete hex value
 
 	// index operator
-	iNumErr += ThrowTest(_T("3!(2)"), ecINDEX_OUT_OF_BOUNDS);  // Indexing a scalar is ok, but this index is out of bounds (1 would be ok)
+	iNumErr += ThrowTest(_T("3![1]"), ecINDEX_OUT_OF_BOUNDS);  // Indexing a scalar is ok, but this index is out of bounds (0 would be ok)
 	iNumErr += ThrowTest(_T("min(3,]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("sin(]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("va()"), ecUNEXPECTED_PARENS);
@@ -926,7 +929,8 @@ int ParserTester::TestErrorCodes()
 	iNumErr += ThrowTest(_T("1[8]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("1]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("]1"), ecUNEXPECTED_SQR_BRACKET);
-	iNumErr += ThrowTest(_T("va[3]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("va[3]"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va(1)"), ecUNEXPECTED_PARENS);
 
 	// test for #117
 	iNumErr += ThrowTest(_T("returnFalse()==0"), ecEVAL);
@@ -1026,7 +1030,7 @@ int ParserTester::TestPostfix()
 	iNumErr += EqnTest(_T(".5M"), (float_type)5e5, true);
 	iNumErr += EqnTest(_T("1e3G"), (float_type)1e12, true);
 	iNumErr += EqnTest(_T("3u*1M"), (float_type)3.0, true);
-	iNumErr += EqnTest(_T("[1k 2k](2)"), (float_type)2000, true);
+	iNumErr += EqnTest(_T("[1k 2k][1]"), (float_type)2000, true);
 	iNumErr += ThrowTest(_T("1000 m"), ecUNASSIGNABLE_TOKEN);
 	iNumErr += ThrowTest(_T("(a)m"), ecUNASSIGNABLE_TOKEN);
 	iNumErr += ThrowTest(_T("pi k"), ecUNASSIGNABLE_TOKEN);
@@ -1175,12 +1179,12 @@ int ParserTester::TestMultiArg()
 	iNumErr += EqnTest(_T("multiret(b)*10+b"), (float_type)22.0, true);
 	iNumErr += EqnTest(_T("a+b*multiret(c)"), (float_type)7.0, true);
 	iNumErr += EqnTest(_T("sum(a,b,multiret(multiret(c)),a)"), (float_type)7.0, true);
-	iNumErr += EqnTest(_T("va(multiret(a))"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("va[multiret(a)-1]"), (float_type)1.0, true);
 
 	// Return value refers to the stack position it is written to
 	iNumErr += EqnTest(_T("first(m2)"), (float_type)1.0, true);
 	iNumErr += EqnTest(_T("first(m2*2)"), (float_type)2.0, true);
-	iNumErr += EqnTest(_T("first(va(3))+va(3)"), (float_type)6.0, true);
+	iNumErr += EqnTest(_T("first(va[2])+va[2]"), (float_type)6.0, true);
 
 	// added as response to this bugreport:
 	// http://code.google.com/p/muparserx/issues/detail?id=1
@@ -1203,6 +1207,7 @@ int ParserTester::TestVector()
 {
 	int  iNumErr = 0;
 	*m_stream << _T("testing vector operations...");
+	m_bMatlabIndex = true;
 
 	// Vector operations
 	iNumErr += ThrowTest(_T("va+vc"), ecMATRIX_DIMENSION_MISMATCH);   // fail: vectors of different size
@@ -1297,6 +1302,7 @@ int ParserTester::TestMatrixSyntax()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing matrix syntax...");
+	m_bMatlabIndex = true;
 
 	Value size_1x2(1, 2, 1.0);
 	size_1x2.At(0, 1) = (float_type)2.0;
@@ -1512,7 +1518,7 @@ int ParserTester::TestMultiAssign()
 	iNumErr += EqnTest(_T("[a,b]=size([1,2,3;4,5,6])\na*10+b"), (float_type)23.0, true);
 
 	// A matrix literal followed by a comparison
-	iNumErr += EqnTest(_T("[1,2](1)==1"), true, true);
+	iNumErr += EqnTest(_T("[1,2][0]==1"), true, true);
 
 	iNumErr += ThrowTest(_T("[a,b,c]=size(m1)"), ecMULTI_ASSIGN);
 	iNumErr += ThrowTest(_T("[a,b]=sin(1)"), ecMULTI_ASSIGN);
@@ -1554,6 +1560,8 @@ int ParserTester::PairTest(const string_type &a_str, const string_type &a_expect
 	for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
 	{
 		ParserX p(package);
+		if (m_bMatlabIndex)
+			p.SetIndexStyle(idxPARENTHESES, 1);
 		Value a((float_type)1), b((float_type)2), c((float_type)3), va(3, 0.0), vb(3, 0.0), m2(3, 3, 0.0), m3(2, 2, 0.0);
 		for (int i = 0; i < 9; ++i)
 			m2.At(i / 3, i % 3) = (float_type)(i + 1);
@@ -1602,6 +1610,7 @@ int ParserTester::TestElementwise()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing element-wise operations...");
+	m_bMatlabIndex = true;
 
 	// Expressions yielding the same result. (m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
 	const char_type *szPairs[][2] = {
@@ -1752,6 +1761,8 @@ int ParserTester::TestElementwise()
 			_T("x ? 1 : 2"), _T("(int)x"), _T("x!"), _T("norm(x)") })
 		{
 			ParserX p(package);
+			if (m_bMatlabIndex)
+				p.SetIndexStyle(idxPARENTHESES, 1);
 			Value x(2, 2, 1.0);
 			p.DefineVar(_T("x"), Variable(&x));
 			p.SetExpr(szExpr);
@@ -1776,6 +1787,7 @@ int ParserTester::TestVectorFun()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing functions with multiple return values...");
+	m_bMatlabIndex = true;
 
 	// (va = [1;2;3], vb = [4;3;2])
 	const char_type *szPairs[][2] = {
@@ -1845,6 +1857,7 @@ int ParserTester::TestLogic()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing logical operations...");
+	m_bMatlabIndex = true;
 
 	// (a=1, b=2, c=3, m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
 	const char_type *szPairs[][2] = {
@@ -1931,6 +1944,7 @@ int ParserTester::TestLinAlg()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing linear algebra...");
+	m_bMatlabIndex = true;
 
 	// (a=1, b=2, c=3, m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
 	const char_type *szPairs[][2] = {
@@ -2031,9 +2045,9 @@ int ParserTester::TestLinAlg()
 	p1->SetLinAlg(std::make_shared<TestAlg>());
 	Check(*p1, nullptr, (float_type)42);
 	Check(*p1, _T("det([1i 1;1 1])"), (float_type)43);
-	Check(*p1, _T("([1 2;3 4]\\[5;6])(2)"), (float_type)3);
-	Check(*p1, _T("inv([1 2;3 4])(1)"), (float_type)3);
-	Check(*p1, _T("([1 2;3 4]^-1)(1)"), (float_type)3);
+	Check(*p1, _T("([1 2;3 4]\\[5;6])[1]"), (float_type)3);
+	Check(*p1, _T("inv([1 2;3 4])[0]"), (float_type)3);
+	Check(*p1, _T("([1 2;3 4]^-1)[0]"), (float_type)3);
 
 	// Copies use the implementation of the original, but are independent of it
 	ParserX p2(*p1);
@@ -2051,6 +2065,7 @@ int ParserTester::TestMatrixStorage()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing matrix storage and assignments to matrix elements...");
+	m_bMatlabIndex = true;
 
 	// (a=1, b=2, c=3, m2 = [1 2 3;4 5 6;7 8 9], m3 = [1 2;3 4], va = [1;2;3], vb = [4;3;2])
 	const char_type *szPairs[][2] = {
@@ -2117,6 +2132,8 @@ int ParserTester::TestMatrixStorage()
 				}
 
 				ParserX p(package);
+				if (m_bMatlabIndex)
+					p.SetIndexStyle(idxPARENTHESES, 1);
 				p.DefineVar(_T("a"), Variable(&a));
 				p.DefineVar(_T("b"), Variable(&b));
 				p.DefineVar(_T("va"), Variable(&va));
@@ -2170,6 +2187,8 @@ int ParserTester::TestMatrixStorage()
 	{
 		ParserTester::c_iCount++;
 		ParserX p;
+		if (m_bMatlabIndex)
+			p.SetIndexStyle(idxPARENTHESES, 1);
 		try
 		{
 			p.SetExpr(item.szExpr);
@@ -2205,6 +2224,8 @@ int ParserTester::TestMatrixStorage()
 	// Expressions do not invalidate references to elements
 	Value x;
 	ParserX p;
+	if (m_bMatlabIndex)
+		p.SetIndexStyle(idxPARENTHESES, 1);
 	p.DefineVar(_T("x"), Variable(&m.At(0, 0)));
 	p.DefineVar(_T("y"), Variable(&m));
 	p.SetExpr(_T("y=[5 6;7 8]\nx+1"));
@@ -2233,7 +2254,7 @@ int ParserTester::TestIndexStyle()
 	// Expected results are written without using an index, nullptr stands for an error.
 	// (v = [10 20 30], mat = [1 2 3;4 5 6])
 	struct { EIndexStyle style; int base; const char_type *szExpr; const char_type *szExpected; } tests[] = {
-		// like version 4
+		// default, like version 4
 		{ idxBRACKETS, 0, _T("v[0]"), _T("10") },
 		{ idxBRACKETS, 0, _T("mat[0,1]"), _T("2") },
 		{ idxBRACKETS, 0, _T("mat[1,0]"), _T("4") },
@@ -2281,7 +2302,7 @@ int ParserTester::TestIndexStyle()
 		{ idxBRACKETS, 0, _T("v[0;1]"), nullptr },
 		{ idxBRACKETS, 0, _T("sin[0]"), nullptr },
 		{ idxBRACKETS, 0, _T("end"), nullptr },
-		// default
+		// like MATLAB
 		{ idxPARENTHESES, 1, _T("mat(1,2)"), _T("2") },
 		{ idxPARENTHESES, 1, _T("v(end)"), _T("30") },
 		{ idxPARENTHESES, 1, _T("[a,b]=max(v)\nb"), _T("3") },
@@ -2348,14 +2369,14 @@ int ParserTester::TestIndexStyle()
 	Value v(matrix_type(1, 3, std::vector<float_type>{ 10, 20, 30 }));
 	ParserX p;
 	p.DefineVar(_T("v"), Variable(&v));
-	p.SetExpr(_T("v(1)"));
+	p.SetExpr(_T("v[1]"));
 	ParserTester::c_iCount += 2;
-	bool bOk = p.Eval().GetFloat() == 10;
-	p.SetIndexStyle(idxPARENTHESES, 0);
-	bOk &= p.Eval().GetFloat() == 20;
+	bool bOk = p.GetIndexStyle() == idxBRACKETS && p.GetIndexBase() == 0 && p.Eval().GetFloat() == 20;
+	p.SetIndexStyle(idxBRACKETS, 1);
+	bOk &= p.Eval().GetFloat() == 10;
 	if (!bOk)
 	{
-		*m_stream << _T("\n  changing the first index has no effect");
+		*m_stream << _T("\n  wrong default or changing the first index has no effect");
 		iNumErr++;
 	}
 
@@ -2367,7 +2388,7 @@ int ParserTester::TestIndexStyle()
 	}
 	catch (ParserError&)
 	{
-		if (p.GetIndexBase() != 0)
+		if (p.GetIndexBase() != 1)
 			iNumErr++;
 	}
 
@@ -2380,6 +2401,7 @@ int ParserTester::TestRange()
 {
 	int iNumErr = 0;
 	*m_stream << _T("testing ranges...");
+	m_bMatlabIndex = true;
 
 	// Expressions yielding the same result. (m2 = [1 2 3;4 5 6;7 8 9], va = [1;2;3])
 	const char_type *szPairs[][2] = {
@@ -2803,7 +2825,7 @@ int ParserTester::TestScript()
 	iNumErr += ThrowTest(_T("sin(\n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("1+\n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("a*\n"), ecUNEXPECTED_NEWLINE);
-	iNumErr += ThrowTest(_T("va(\n"), ecUNEXPECTED_NEWLINE);
+	iNumErr += ThrowTest(_T("va[\n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("(true) ? \n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("(true) ? 10:\n"), ecUNEXPECTED_NEWLINE);
 
@@ -2884,7 +2906,10 @@ void ParserTester::Run()
 	try
 	{
 		for (int i = 0; i < (int)m_vTestFun.size(); ++i)
+		{
+			m_bMatlabIndex = false;
 			iStat += (this->*m_vTestFun[i])();
+		}
 	}
 	catch (ParserError &e)
 	{
@@ -2929,6 +2954,8 @@ int ParserTester::ThrowTest(const string_type &a_sExpr, int a_nErrc, int a_nPos,
 	try
 	{
 		ParserX p;
+		if (m_bMatlabIndex)
+			p.SetIndexStyle(idxPARENTHESES, 1);
 
 		// Add variables
 		Value vVarVal[] = { 1., 2., 3., -2. };
@@ -3035,6 +3062,8 @@ int ParserTester::EqnTest(const string_type &a_str, Value a_val, bool a_fPass, i
 		// parsers after copy construction still refer to members of the deleted object.
 		// !! If this is the case this function will crash !!
 		std::unique_ptr<ParserX> p1(new ParserX());
+		if (m_bMatlabIndex)
+			p1->SetIndexStyle(idxPARENTHESES, 1);
 
 		// Add variables
 		Value vVarVal[] = { 1., 2., 3., -2., -1.};
