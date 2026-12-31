@@ -33,7 +33,6 @@
 	</pre>
 	*/
 #include "mpTest.h"
-#include "mpPackageUnit.h"
 #include "mpValue.h"
 
 #include <cstdio>
@@ -231,7 +230,7 @@ int ParserTester::TestIssueReports()
 	iNumErr += ThrowTest(_T("[0,[0]]*[0,[0]]*[,[0]]*[0,[0]0,[0]]*[0,[0]]*[,[0]]*[0]*[000]"), ecUNEXPECTED_COMMA);
 
 	// Github: Issue 56
-	iNumErr += ThrowTest(_T("0M(,1)(0/1M(0M)M)"), ecUNEXPECTED_COMMA);
+	iNumErr += ThrowTest(_T("0M(,1)(0/1M(0M)M)"), ecUNEXPECTED_PARENS);
 
 	// Github Issue 57:
 	iNumErr += ThrowTest(_T("[?[[[[:44"), ecUNEXPECTED_CONDITIONAL);
@@ -777,7 +776,7 @@ int ParserTester::TestErrorCodes()
 	iNumErr += ThrowTest(_T("str2dbl(sin(3.14))"), ecEVAL, 0);
 
 	// Invalid unary operator argument types
-	iNumErr += ThrowTest(_T("\"test\"n"), ecEVAL, 6); // (nano can only be applied to floats)
+	iNumErr += ThrowTest(_T("\"test\"!"), ecEVAL, 6); // (the factorial can only be applied to integers)
 	iNumErr += ThrowTest(_T("(1+3i)/(8*9i)+\"hallo\""), ecEVAL);
 	iNumErr += ThrowTest(_T("(1+3i)/(8*9i)-\"hallo\""), ecEVAL);
 	iNumErr += ThrowTest(_T("(1+3i)/(8*9i)*\"hallo\""), ecEVAL);
@@ -848,7 +847,7 @@ int ParserTester::TestErrorCodes()
 	iNumErr += ThrowTest(_T("a+0x"), ecUNASSIGNABLE_TOKEN);  // incomplete hex value
 
 	// index operator
-	iNumErr += ThrowTest(_T("3n(2)"), ecINDEX_OUT_OF_BOUNDS);  // Indexing a scalar is ok, but this index is out of bounds (1 would be ok)
+	iNumErr += ThrowTest(_T("3!(2)"), ecINDEX_OUT_OF_BOUNDS);  // Indexing a scalar is ok, but this index is out of bounds (1 would be ok)
 	iNumErr += ThrowTest(_T("min(3,]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("sin(]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("va()"), ecUNEXPECTED_PARENS);
@@ -893,6 +892,24 @@ int ParserTester::TestStringFun()
 }
 
 //---------------------------------------------------------------------------
+/** \brief A user defined postfix operator. */
+class OprtScale : public IOprtPostfix
+{
+public:
+	OprtScale(const char_type *szIdent, float_type factor)
+		:IOprtPostfix(szIdent)
+		,m_factor(factor)
+	{}
+
+	virtual void Eval(ptr_val_type *stack, int, int) override { Return(stack, 0, stack[0]->GetFloat() * m_factor); }
+	virtual const char_type* GetDesc() const override { return _T(""); }
+	virtual IToken* Clone() const override { return new OprtScale(*this); }
+
+private:
+	float_type m_factor;
+};
+
+//---------------------------------------------------------------------------
 int ParserTester::TestPostfix()
 {
 	int iNumErr = 0;
@@ -904,24 +921,55 @@ int ParserTester::TestPostfix()
 	iNumErr += EqnTest(_T("8n"), (float_type)123.0, false);
 	iNumErr += EqnTest(_T("3m+5"), (float_type)5.003, true);
 	iNumErr += EqnTest(_T("1000m"), (float_type)1.0, true);
-	iNumErr += EqnTest(_T("1000 m"), (float_type)1.0, true);
-	iNumErr += EqnTest(_T("(a)m"), (float_type)1e-3, true);
-	iNumErr += EqnTest(_T("-(a)m"), (float_type)-1e-3, true);
+	iNumErr += EqnTest(_T("2.5k"), (float_type)2500, true);
+	iNumErr += EqnTest(_T(".5M"), (float_type)5e5, true);
+	iNumErr += EqnTest(_T("1e3G"), (float_type)1e12, true);
+	iNumErr += EqnTest(_T("3u*1M"), (float_type)3.0, true);
+	iNumErr += EqnTest(_T("[1k 2k](2)"), (float_type)2000, true);
+	iNumErr += ThrowTest(_T("1000 m"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("(a)m"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("pi k"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("5k2"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("5km"), ecUNASSIGNABLE_TOKEN);
+
+	// The prefixes are not reserved
+	for (const char_type *szName : { _T("n"), _T("u"), _T("m"), _T("k"), _T("M"), _T("G") })
+	{
+		c_iCount += 2;
+		try
+		{
+			Value val((float_type)7);
+			ParserX p;
+			p.DefineVar(szName, Variable(&val));
+			p.SetExpr(string_type(szName) + _T("+1k"));
+			if (p.Eval().GetFloat() != 1007)
+				iNumErr++;
+
+			// Without the package this is just a number followed by a name
+			ParserX p2(pckALL_COMPLEX & ~pckUNIT);
+			p2.SetExpr(string_type(_T("5")) + szName);
+			p2.Eval();
+			iNumErr++;
+		}
+		catch (ParserError &e)
+		{
+			if (e.GetCode() != ecUNASSIGNABLE_TOKEN)
+				iNumErr++;
+		}
+	}
+
 	iNumErr += EqnTest(_T("-2m"), (float_type)-2e-3, true);
 	iNumErr += EqnTest(_T("a++b"), 3.0, true);
 	iNumErr += EqnTest(_T("a ++ b"), 3.0, true);
 	iNumErr += EqnTest(_T("1++2"), 3.0, true);
 	iNumErr += EqnTest(_T("1 ++ 2"), 3.0, true);
-	iNumErr += EqnTest(_T("2+(a*1000)m"), (float_type)3.0, true);
 	// some incorrect results
 	iNumErr += EqnTest(_T("1000m"), (float_type)0.1, false);
-	iNumErr += EqnTest(_T("(a)m"), (float_type)2.0, false);
 	// Issue #134: overlapping postfix operators in either registration order.
 	for (bool longerFirst : {false, true})
 	{
 		ParserX p(pckCOMMON | pckNON_COMPLEX);
-		TokenPtr<IOprtPostfix> m(new OprtMilli), mm(new OprtKilo);
-		mm->SetIdent(_T("mm"));
+		TokenPtr<IOprtPostfix> m(new OprtScale(_T("m"), 1e-3)), mm(new OprtScale(_T("mm"), 1e3));
 		p.DefinePostfixOprt(longerFirst ? mm : m);
 		p.DefinePostfixOprt(longerFirst ? m : mm);
 
@@ -2459,7 +2507,7 @@ int ParserTester::TestIfElse()
 
 	iNumErr += ThrowTest(_T("1==?"), ecUNEXPECTED_CONDITIONAL);
 	iNumErr += ThrowTest(_T("1+?"), ecUNEXPECTED_CONDITIONAL);  // bin oprt + ?
-	iNumErr += ThrowTest(_T("1m?"), ecUNEXPECTED_CONDITIONAL);  // postfix + ?
+	iNumErr += ThrowTest(_T("1!?"), ecUNEXPECTED_CONDITIONAL);  // postfix + ?
 	iNumErr += ThrowTest(_T("-?"), ecUNEXPECTED_CONDITIONAL);  // infix + ?
 
 	iNumErr += EqnTest(_T("(true) ? 128 : 255"), 128.0, true);
@@ -2613,10 +2661,10 @@ int ParserTester::TestEqn()
 	iNumErr += EqnTest(_T("-(2^1.1)"), (float_type)-2.14354692, true);
 
 	// infix + postfix operator in arguments for binary operators (Reference: Matlab)
-	iNumErr += EqnTest(_T("-sin(8)m*6"), (float_type)-0.00593615, true);
-	iNumErr += EqnTest(_T("-sin(8)m/6"), (float_type)-1.6489e-4, true);
-	iNumErr += EqnTest(_T("-sin(8)m+6"), (float_type)5.99901, true);
-	iNumErr += EqnTest(_T("-sin(8)m-6"), (float_type)-6.000989, true);
+	iNumErr += EqnTest(_T("-sin(8)*1m*6"), (float_type)-0.00593615, true);
+	iNumErr += EqnTest(_T("-sin(8)*1m/6"), (float_type)-1.6489e-4, true);
+	iNumErr += EqnTest(_T("-sin(8)*1m+6"), (float_type)5.99901, true);
+	iNumErr += EqnTest(_T("-sin(8)*1m-6"), (float_type)-6.000989, true);
 
 	iNumErr += EqnTest(_T("(cos(2.41)/b)"), (float_type)-0.372056, true);
 

@@ -55,6 +55,7 @@ Changes:
     Multiple return values: [r,c] = size(A), [w,k] = max(v), [w,k] = min(v), [s,k] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
     max, min and sum accept a vector
     Matrices of real numbers, complex numbers or boolean values use packed storage, this is less memory and a lot faster.
+    The postfix operators n, u, m, k, M and G were removed. The prefix is a part of the number now: 5k. The names can be used for variables.
     Callbacks have a new signature: Eval(ptr_val_type *stack, int argc, int nret)
     The linear algebra can be replaced with ParserXBase::SetLinAlg. mpLinAlgEigen.h is an adapter for the Eigen library.
     C++20 is now the minimum required C++ version to compile the code
@@ -73,6 +74,7 @@ Migrating from version 4 (4.x -> 5.0):
     m[0,1]   -> m(1,2)   Indices start at 1. Square brackets behind a value are an error. Indices in the C++ API still start at 0.
                          Call SetIndexStyle(idxBRACKETS, 0) to keep the indices of version 4.
     v[i]     -> v(i+1)
+    5 k, (a)k -> 5k, a*1k  The prefixes n, u, m, k, M and G must directly follow a number. Use pckALL_COMPLEX & ~pckUNIT to turn them off.
     va*vb    -> va'*vb   Scalar product of two column vectors, only affects the non-complex package.
     A*2.*B   -> A*2.0*B  "2.*B" is the new operator ".*" now. This does not raise an error!
     A'       -> A.'      Only for complex values: A' yields the complex conjugate now. This does not raise an error!

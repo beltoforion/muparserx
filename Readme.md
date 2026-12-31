@@ -50,6 +50,7 @@ Bugfixes:
 | `{1,2,3}'` | `[1;2;3]` | Column vector, [1,2,3]' works too. |
 | `m[0,1]` | `m(1,2)` | Indices start at 1. Square brackets behind a value are an error. Indices in the C++ API still start at 0. Call `SetIndexStyle(idxBRACKETS, 0)` to keep the indices of version 4. |
 | `v[i]` | `v(i+1)` |  |
+| `5 k`, `(a)k` | `5k`, `a*1k` | The prefixes n, u, m, k, M and G are a part of the number and no longer operators. Their names can be used for variables. `ParserX p(pckALL_COMPLEX & ~pckUNIT)` turns the prefixes off. |
 | `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
 | `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |
 | `A'` | `A.'` | Only for complex values: `A'` yields the complex conjugate now. This does not raise an error! |

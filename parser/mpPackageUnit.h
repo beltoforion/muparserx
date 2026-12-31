@@ -34,31 +34,28 @@
 
 #include <memory>
 #include "mpIPackage.h"
-#include "mpIOprt.h"
+#include "mpIValReader.h"
 
 MUP_NAMESPACE_START
 
-#define MUP_POSTFIX_DEF(CLASS)                                             \
-    class CLASS : public IOprtPostfix                                      \
-    {                                                                      \
-    public:                                                                \
-      CLASS(IPackage* pPackage=nullptr);                                      \
-      virtual void Eval(ptr_val_type *stack, int argc, int nret);  \
-      virtual const char_type* GetDesc() const;                            \
-      virtual IToken* Clone() const;                                       \
-    }; 
+//------------------------------------------------------------------------------
+/** \brief A class for reading numbers with an SI prefix such as "5k" or "2.5m".
 
-MUP_POSTFIX_DEF(OprtNano)
-MUP_POSTFIX_DEF(OprtMicro)
-MUP_POSTFIX_DEF(OprtMilli)
-MUP_POSTFIX_DEF(OprtKilo)
-MUP_POSTFIX_DEF(OprtMega)
-MUP_POSTFIX_DEF(OprtGiga)
-
-#undef MUP_POSTFIX_DEF
+  Supported prefixes are n, u, m, k, M and G. The prefix is a part of the number, there must not
+  be a space in between.
+*/
+class UnitValReader : public IValueReader
+{
+public:
+  virtual bool IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val) override;
+  virtual IValueReader* Clone(TokenReader *pTokenReader) const override;
+};
 
 //------------------------------------------------------------------------------
-/** \brief Package for installing unit postfix operators into muParserX. */
+/** \brief Package for reading numbers with an SI prefix. 
+
+  Must be added before the packages containing the readers for other numbers.
+*/
 class PackageUnit : public IPackage
 {
 friend class std::unique_ptr<PackageUnit>;

@@ -29,55 +29,55 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include "mpPackageUnit.h"
+#include "mpStringConversionHelper.h"
 
 #include "mpParserBase.h"
 
 
 MUP_NAMESPACE_START
 
-/** \brief This is a macro for defining scaling postfix operators.
+//------------------------------------------------------------------------------
+bool UnitValReader::IsValue(const char_type *a_szExpr, int &a_iPos, Value &a_Val)
+{
+  // ParseDouble accepts names like "inf" too
+  const char_type *szExpr = a_szExpr + a_iPos;
+  if (szExpr[0] != '.' && (szExpr[0] < '0' || szExpr[0] > '9'))
+    return false;
 
-  These operators can be used for unit conversions.
-*/
-#define MUP_POSTFIX_IMLP(CLASS, IDENT, MUL, DESC)                  \
-  CLASS::CLASS(IPackage*)                                          \
-    :IOprtPostfix(_T(IDENT))                                       \
-  {}                                                               \
-                                                                   \
-  void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) \
-  {                                                                \
-    if (!stack[0]->IsScalar())                                    \
-    {                                                              \
-      ErrorContext err(ecTYPE_CONFLICT,                            \
-                       GetExprPos(),                               \
-                       stack[0]->ToString(),                      \
-                       stack[0]->GetType(),                       \
-                       'c',                                        \
-                       1);                                         \
-      throw ParserError(err);                                      \
-    }                                                              \
-                                                                   \
-    Return(stack, 0, stack[0]->GetComplex() * MUL);                          \
-  }                                                                \
-                                                                   \
-  const char_type* CLASS::GetDesc() const                          \
-  {                                                                \
-    return _T(DESC);                                               \
-  }                                                                \
-                                                                   \
-  IToken* CLASS::Clone() const                                     \
-  {                                                                \
-    return new CLASS(*this);                                       \
+  bool stat;
+  int len;
+  float_type val = StringConversionHelper<char_type>::ParseDouble(szExpr, len, stat);
+  if (!stat)
+    return false;
+
+  switch (szExpr[len])
+  {
+  case 'n': val *= (float_type)1e-9; break;
+  case 'u': val *= (float_type)1e-6; break;
+  case 'm': val *= (float_type)1e-3; break;
+  case 'k': val *= (float_type)1e3;  break;
+  case 'M': val *= (float_type)1e6;  break;
+  case 'G': val *= (float_type)1e9;  break;
+  default:  return false;
   }
 
-  MUP_POSTFIX_IMLP(OprtNano,   "n",   (float_type)1e-9,   "n - unit multiplicator 1e-9")
-  MUP_POSTFIX_IMLP(OprtMicro,  "u",   (float_type)1e-6,   "u - unit multiplicator 1e-6")
-  MUP_POSTFIX_IMLP(OprtMilli,  "m",   (float_type)1e-3,   "m - unit multiplicator 1e-3")
-  MUP_POSTFIX_IMLP(OprtKilo,   "k",   (float_type)1e3,    "k - unit multiplicator 1e3")
-  MUP_POSTFIX_IMLP(OprtMega,   "M",   (float_type)1e6,    "M - unit multiplicator 1e6")
-  MUP_POSTFIX_IMLP(OprtGiga,   "G",   (float_type)1e9,    "G - unit multiplicator 1e9")
+  // "5mm" is not a number with a prefix
+  const char_type next = szExpr[len + 1];
+  if (next == '_' || (next >= '0' && next <= '9') || (next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z'))
+    return false;
 
-#undef MUP_POSTFIX_IMLP
+  a_iPos += len + 1;
+  a_Val = val;
+  return true;
+}
+
+//------------------------------------------------------------------------------
+IValueReader* UnitValReader::Clone(TokenReader *pTokenReader) const
+{
+  IValueReader *pReader = new UnitValReader(*this);
+  pReader->SetParent(pTokenReader);
+  return pReader;
+}
 
 //------------------------------------------------------------------------------
 std::unique_ptr<PackageUnit> PackageUnit::s_pInstance;
@@ -96,18 +96,13 @@ IPackage* PackageUnit::Instance()
 //------------------------------------------------------------------------------
 void PackageUnit::AddToParser(ParserXBase *pParser)
 {
-  pParser->DefinePostfixOprt(new OprtNano(this));
-  pParser->DefinePostfixOprt(new OprtMicro(this));
-  pParser->DefinePostfixOprt(new OprtMilli(this));
-  pParser->DefinePostfixOprt(new OprtKilo(this));
-  pParser->DefinePostfixOprt(new OprtMega(this));
-  pParser->DefinePostfixOprt(new OprtGiga(this));
+  pParser->AddValueReader(new UnitValReader);
 }
 
 //------------------------------------------------------------------------------
 string_type PackageUnit::GetDesc() const
 {
-  return _T("Postfix operators for basic unit conversions.");
+  return _T("Numbers with an SI prefix: 5k, 2.5m");
 }
 
 //------------------------------------------------------------------------------
