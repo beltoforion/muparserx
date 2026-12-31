@@ -209,6 +209,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestMultiAssign);
 	AddTest(&ParserTester::TestRange);
 	AddTest(&ParserTester::TestElementwise);
+	AddTest(&ParserTester::TestVectorFun);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -1573,6 +1574,67 @@ int ParserTester::TestElementwise()
 			{}
 		}
 	}
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestVectorFun()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing functions with multiple return values...");
+
+	// (va = [1;2;3], vb = [4;3;2])
+	const char_type *szPairs[][2] = {
+		{ _T("max(vb)"), _T("4") },
+		{ _T("max(vb')"), _T("4") },
+		{ _T("min(vb)"), _T("2") },
+		{ _T("max(1:3)+1"), _T("4") },
+		{ _T("max(-1e31,-1e32)"), _T("-1e31") },
+		{ _T("min(1e31,1e32)"), _T("1e31") },
+		{ _T("max(5)"), _T("5") },
+		{ _T("sort(vb)"), _T("[2;3;4]") },
+		{ _T("sort(vb')"), _T("[2 3 4]") },
+		{ _T("sort([3 1 2 1])"), _T("[1 1 2 3]") },
+		{ _T("sort(5)"), _T("5") },
+		{ _T("vb"), _T("[4;3;2]") },
+		{ _T("gcd(12,18)"), _T("6") },
+		{ _T("gcd(0,0)"), _T("0") },
+		{ _T("gcd(0,-5)"), _T("5") },
+		{ _T("gcd(-4,6)"), _T("2") },
+		{ _T("gcd(7,1)"), _T("1") },
+		{ _T("cart2pol(1,0)"), _T("0") },
+		{ _T("pol2cart(0,2)"), _T("2") },
+	};
+
+	for (const auto &sz : szPairs)
+		iNumErr += PairTest(sz[0], sz[1]);
+
+	iNumErr += EqnTest(_T("[a,b]=max([3 9 9 1])\na*10+b"), (float_type)92.0, true);
+	iNumErr += EqnTest(_T("[a,b]=min([3 1 9 1])\na*10+b"), (float_type)12.0, true);
+	iNumErr += EqnTest(_T("[a,b]=max(3,9,4)\na*10+b"), (float_type)92.0, true);
+	iNumErr += EqnTest(_T("[a,b]=max(7)\na*10+b"), (float_type)71.0, true);
+	iNumErr += EqnTest(_T("[a,b]=sort([30 10 20 10])\na(4)+b(1)*1000+b(2)*100"), (float_type)2430.0, true);
+	iNumErr += EqnTest(_T("[a,b]=sort([3;1])\n[c,d]=size(b)\nc*10+d"), (float_type)21.0, true);
+	iNumErr += EqnTest(_T("[a,b]=sort(vb)\nvb(1)*10+a(1)"), (float_type)42.0, true);
+	iNumErr += EqnTest(_T("[a,b,c]=gcd(12,18)\na*100+b*10+c"), (float_type)591.0, true);
+	iNumErr += EqnTest(_T("[a,b,c]=gcd(240,-46)\na-(240*b-46*c)"), (float_type)0.0, true);
+	iNumErr += EqnTest(_T("[a,b,c]=gcd(0,-5)\na+5*c"), (float_type)0.0, true);
+	iNumErr += EqnTest(_T("[a,b]=cart2pol(3,4)\nb"), (float_type)5.0, true);
+	iNumErr += EqnTest(_T("[a,b]=cart2pol(-1,0)\na"), (float_type)MUP_CONST_PI, true);
+	iNumErr += EqnTest(_T("[a,b]=pol2cart(pi/2,2)\nb"), (float_type)2.0, true);
+
+	iNumErr += ThrowTest(_T("max(m1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("min(m1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("sort(m1)"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("max(va,3)"), ecEVAL);
+	iNumErr += ThrowTest(_T("max([1 2i])"), ecEVAL);
+	iNumErr += ThrowTest(_T("sort([\"a\" \"b\"])"), ecEVAL);
+	iNumErr += ThrowTest(_T("gcd(1.5,2)"), ecEVAL);
+	iNumErr += ThrowTest(_T("gcd(va,2)"), ecEVAL);
+	iNumErr += ThrowTest(_T("cart2pol(va,1)"), ecEVAL);
+	iNumErr += ThrowTest(_T("[a,b,c]=max(1,2)"), ecMULTI_ASSIGN);
 
 	Assessment(iNumErr);
 	return iNumErr;

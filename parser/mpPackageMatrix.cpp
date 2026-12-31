@@ -58,6 +58,7 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
   pParser->DefineFun(new FunMatrixZeros());
   pParser->DefineFun(new FunMatrixEye());
   pParser->DefineFun(new FunMatrixSize());
+  pParser->DefineFun(new FunMatrixSort());
   
   // Matrix Operators
   pParser->DefinePostfixOprt(new OprtTranspose());

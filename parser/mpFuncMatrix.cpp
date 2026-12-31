@@ -38,10 +38,13 @@
 
 //--- Standard includes ----------------------------------------------------
 #include <climits>
+#include <algorithm>
 #include <cmath>
 #include <cassert>
 #include <complex>
 #include <iostream>
+#include <utility>
+#include <vector>
 
 //--- Parser framework -----------------------------------------------------
 #include "mpValue.h"
@@ -266,6 +269,64 @@ const char_type* FunMatrixSize::GetDesc() const
 IToken* FunMatrixSize::Clone() const
 {
     return new FunMatrixSize(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixSort
+//
+//-----------------------------------------------------------------------
+
+FunMatrixSort::FunMatrixSort()
+:ICallback(cmFUNC, _T("sort"), 1, 2)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
+{
+    const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
+    if (rows != 1 && cols != 1)
+        throw MatrixError("Vector expected");
+
+    // Values and their original position
+    std::vector<std::pair<float_type, int>> elems;
+    for (int i = 0; i < rows * cols; ++i)
+    {
+        const IValue &elem = (rows == 1) ? stack[0]->At(0, i) : stack[0]->At(i, 0);
+        if (!elem.IsNonComplexScalar())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
+
+        elems.push_back({ elem.GetFloat(), i + 1 });
+    }
+
+    // Nan goes to the end
+    std::stable_sort(elems.begin(), elems.end(), [](const auto &a, const auto &b) 
+    { 
+        return a.first < b.first || (std::isnan(b.first) && !std::isnan(a.first)); 
+    });
+
+    matrix_type sorted(rows, cols), pos(rows, cols);
+    for (int i = 0; i < rows * cols; ++i)
+    {
+        sorted.At(i % rows, i / rows) = elems[i].first;
+        pos.At(i % rows, i / rows) = (float_type)elems[i].second;
+    }
+
+    Return(stack, 0, sorted);
+    if (nret > 1)
+        Return(stack, 1, pos);
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixSort::GetDesc() const
+{
+    return _T("[s,i]=sort(v) - Returns the sorted elements of a vector and their original positions.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixSort::Clone() const
+{
+    return new FunMatrixSort(*this);
 }
 
 MUP_NAMESPACE_END

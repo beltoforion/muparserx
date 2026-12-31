@@ -58,6 +58,7 @@ MUP_NAMESPACE_START
         int TestMatrixSyntax();
         int TestMultiAssign();
         int TestRange();
+        int TestVectorFun();
         int TestElementwise();
         int TestUndefVar();
         int TestIfElse();

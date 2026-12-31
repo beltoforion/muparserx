@@ -98,6 +98,20 @@ MUP_NAMESPACE_START
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
+
+  //------------------------------------------------------------------------------
+  /** \brief Sort the elements of a vector in ascending order.
+      \ingroup functions
+  */
+  class FunMatrixSort : public ICallback
+  {
+  public:
+    FunMatrixSort();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunMatrixSort
+
 }  // namespace mu
 
 #endif

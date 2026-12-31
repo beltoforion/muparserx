@@ -106,6 +106,45 @@ MUP_NAMESPACE_START
     virtual IToken* Clone() const override;
   }; // class FunSizeOf
 
+  //------------------------------------------------------------------------------
+  /** \brief Greatest common divisor and Bezout coefficients.
+      \ingroup functions
+  */
+  class FunGcd : public ICallback
+  {
+  public:
+    FunGcd();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunGcd
+
+  //------------------------------------------------------------------------------
+  /** \brief Convert cartesian into polar coordinates.
+      \ingroup functions
+  */
+  class FunCart2Pol : public ICallback
+  {
+  public:
+    FunCart2Pol();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunCart2Pol
+
+  //------------------------------------------------------------------------------
+  /** \brief Convert polar into cartesian coordinates.
+      \ingroup functions
+  */
+  class FunPol2Cart : public ICallback
+  {
+  public:
+    FunPol2Cart();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class FunPol2Cart
+
 MUP_NAMESPACE_END
 
 #endif

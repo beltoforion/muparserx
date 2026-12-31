@@ -85,6 +85,9 @@ void PackageCommon::AddToParser(ParserXBase* pParser)
 	pParser->DefineFun(new FunMax());
 	pParser->DefineFun(new FunMin());
 	pParser->DefineFun(new FunSum());
+	pParser->DefineFun(new FunGcd());
+	pParser->DefineFun(new FunCart2Pol());
+	pParser->DefineFun(new FunPol2Cart());
 
 	// misc
 	pParser->DefineFun(new FunParserID);

@@ -35,6 +35,8 @@
 #include "mpFuncCommon.h"
 
 #include <cassert>
+#include <cmath>
+#include <functional>
 #include <string>
 #include <iostream>
 
@@ -74,49 +76,83 @@ MUP_NAMESPACE_START
   }
 
   //------------------------------------------------------------------------------
+  /** \brief Get an element of a vector or, if there is no vector, one of the arguments. */
+  static const IValue& GetElement(ptr_val_type *stack, int argc, int i)
+  {
+    if (argc == 1 && stack[0]->IsMatrix())
+      return (stack[0]->GetRows() == 1) ? stack[0]->At(0, i) : stack[0]->At(i, 0);
+
+    return *stack[i];
+  }
+
+  //------------------------------------------------------------------------------
+  /** \brief Find the first element for which no other element is better. 
+
+    The values are either the elements of a single vector or the arguments. Nan is ignored.
+  */
+  template<typename TBetter>
+  static int FindExtremum(ptr_val_type *stack, int argc, TBetter better)
+  {
+    int num = argc;
+    if (argc == 1 && stack[0]->IsMatrix())
+    {
+      if (stack[0]->GetRows() != 1 && stack[0]->GetCols() != 1)
+        throw MatrixError("Vector expected");
+
+      num = stack[0]->GetRows() * stack[0]->GetCols();
+    }
+
+    int pos = 0;
+    float_type best = 0;
+    for (int i = 0; i < num; ++i)
+    {
+      const IValue &elem = GetElement(stack, argc, i);
+      if (!elem.IsNonComplexScalar())
+      {
+        ErrorContext err;
+        err.Errc = ecTYPE_CONFLICT_FUN;
+        err.Arg = (num == argc) ? i + 1 : 1;
+        err.Type1 = elem.GetType();
+        err.Type2 = 'f';
+        throw ParserError(err);
+      }
+
+      const float_type val = elem.GetFloat();
+      if (i == 0 || better(val, best) || (std::isnan(best) && !std::isnan(val)))
+      {
+        best = val;
+        pos = i;
+      }
+    }
+
+    return pos;
+  }
+
+  //------------------------------------------------------------------------------
   //
   // Max Function
   //
   //------------------------------------------------------------------------------
 
-  FunMax::FunMax() : ICallback(cmFUNC, _T("max"), -1)
+  FunMax::FunMax() : ICallback(cmFUNC, _T("max"), -1, 2)
   {}
 
   //------------------------------------------------------------------------------
-  void FunMax::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
+  void FunMax::Eval(ptr_val_type *stack, int argc, int /*nret*/)
   {
-    if (a_iArgc < 1)
+    if (argc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
-    float_type max(-1e30), val(0);
-    for (int i=0; i<a_iArgc; ++i)
-    {
-      switch(stack[i]->GetType())
-      {
-      case 'f':
-      case 'i': val = stack[i]->GetFloat(); break;
-      case 'n': break; // ignore not in list entries (missing parameter)
-      case 'c':
-      default:
-        {
-          ErrorContext err;
-          err.Errc = ecTYPE_CONFLICT_FUN;
-          err.Arg = i+1;
-          err.Type1 = stack[i]->GetType();
-          err.Type2 = 'f';
-          throw ParserError(err);
-        }
-      }
-      max = std::max(max, val);    
-    }
-    
-    Return(stack, 0, max);
+    const int pos = FindExtremum(stack, argc, std::greater<float_type>());
+    const float_type val = GetElement(stack, argc, pos).GetFloat();
+    Return(stack, 0, val);
+    Return(stack, 1, (float_type)(pos + 1));
   }
 
   //------------------------------------------------------------------------------
   const char_type* FunMax::GetDesc() const
   {
-    return _T("max(x,y,...,z) - Returns the maximum value from all of its function arguments.");
+    return _T("max(x,y,...,z), max(v) - Returns the maximum value and its position.");
   }
 
   //------------------------------------------------------------------------------
@@ -131,7 +167,7 @@ MUP_NAMESPACE_START
   //
   //------------------------------------------------------------------------------
 
-  FunMin::FunMin() : ICallback(cmFUNC, _T("min"), -1)
+  FunMin::FunMin() : ICallback(cmFUNC, _T("min"), -1, 2)
   {}
 
   //------------------------------------------------------------------------------
@@ -139,39 +175,21 @@ MUP_NAMESPACE_START
       \param stack Stack position of the first argument and of the return value
       \param argc Number of arguments
   */
-  void FunMin::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
+  void FunMin::Eval(ptr_val_type *stack, int argc, int /*nret*/)
   {
-    if (a_iArgc < 1)
+    if (argc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
-    float_type min(1e30), val(min);
-
-    for (int i=0; i<a_iArgc; ++i)
-    {
-      switch(stack[i]->GetType())
-      {
-      case 'f': 
-      case 'i': val = stack[i]->GetFloat();   break;
-      default:
-        {
-          ErrorContext err;
-          err.Errc = ecTYPE_CONFLICT_FUN;
-          err.Arg = i+1;
-          err.Type1 = stack[i]->GetType();
-          err.Type2 = 'f';
-          throw ParserError(err);
-        }
-      }
-      min = std::min(min, val);    
-    }
-    
-    Return(stack, 0, min);
+    const int pos = FindExtremum(stack, argc, std::less<float_type>());
+    const float_type val = GetElement(stack, argc, pos).GetFloat();
+    Return(stack, 0, val);
+    Return(stack, 1, (float_type)(pos + 1));
   }
 
   //------------------------------------------------------------------------------
   const char_type* FunMin::GetDesc() const
   {
-    return _T("min(x,y,...,z) - Returns the minimum value from all of its function arguments.");
+    return _T("min(x,y,...,z), min(v) - Returns the minimum value and its position.");
   }
 
   //------------------------------------------------------------------------------
@@ -267,6 +285,126 @@ MUP_NAMESPACE_START
   IToken* FunSizeOf::Clone() const
   {
     return new FunSizeOf(*this);
+  }
+
+  //------------------------------------------------------------------------------
+  //
+  // Greatest common divisor
+  //
+  //------------------------------------------------------------------------------
+
+  FunGcd::FunGcd()
+    :ICallback(cmFUNC, _T("gcd"), 2, 3)
+  {}
+
+  //------------------------------------------------------------------------------
+  void FunGcd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    for (int i = 0; i < argc; ++i)
+    {
+      if (!stack[i]->IsInteger())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[i]->GetType(), 'i', i + 1));
+    }
+
+    // Extended euclidean algorithm. At any time: g = u*a + v*b and g1 = u1*a + v1*b
+    float_type g = stack[0]->GetFloat(), u = 1, v = 0,
+               g1 = stack[1]->GetFloat(), u1 = 0, v1 = 1;
+    while (g1 != 0)
+    {
+      const float_type rest = std::fmod(g, g1), q = (g - rest) / g1;
+      const float_type u2 = u - q * u1, v2 = v - q * v1;
+      g = g1;   u = u1;   v = v1;
+      g1 = rest; u1 = u2; v1 = v2;
+    }
+
+    const float_type sign = (g < 0) ? -1 : 1;
+    Return(stack, 0, sign * g);
+    Return(stack, 1, sign * u);
+    Return(stack, 2, sign * v);
+  }
+
+  //------------------------------------------------------------------------------
+  const char_type* FunGcd::GetDesc() const
+  {
+    return _T("[g,u,v]=gcd(a,b) - Returns the greatest common divisor g and factors with g=u*a+v*b.");
+  }
+
+  //------------------------------------------------------------------------------
+  IToken* FunGcd::Clone() const
+  {
+    return new FunGcd(*this);
+  }
+
+  //------------------------------------------------------------------------------
+  //
+  // Cartesian to polar coordinates
+  //
+  //------------------------------------------------------------------------------
+
+  FunCart2Pol::FunCart2Pol()
+    :ICallback(cmFUNC, _T("cart2pol"), 2, 2)
+  {}
+
+  //------------------------------------------------------------------------------
+  void FunCart2Pol::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    for (int i = 0; i < argc; ++i)
+    {
+      if (!stack[i]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[i]->GetType(), 'f', i + 1));
+    }
+
+    const float_type x = stack[0]->GetFloat(), y = stack[1]->GetFloat();
+    Return(stack, 0, std::atan2(y, x));
+    Return(stack, 1, std::hypot(x, y));
+  }
+
+  //------------------------------------------------------------------------------
+  const char_type* FunCart2Pol::GetDesc() const
+  {
+    return _T("[theta,r]=cart2pol(x,y) - Converts cartesian into polar coordinates.");
+  }
+
+  //------------------------------------------------------------------------------
+  IToken* FunCart2Pol::Clone() const
+  {
+    return new FunCart2Pol(*this);
+  }
+
+  //------------------------------------------------------------------------------
+  //
+  // Polar to cartesian coordinates
+  //
+  //------------------------------------------------------------------------------
+
+  FunPol2Cart::FunPol2Cart()
+    :ICallback(cmFUNC, _T("pol2cart"), 2, 2)
+  {}
+
+  //------------------------------------------------------------------------------
+  void FunPol2Cart::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  {
+    for (int i = 0; i < argc; ++i)
+    {
+      if (!stack[i]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[i]->GetType(), 'f', i + 1));
+    }
+
+    const float_type theta = stack[0]->GetFloat(), r = stack[1]->GetFloat();
+    Return(stack, 0, r * std::cos(theta));
+    Return(stack, 1, r * std::sin(theta));
+  }
+
+  //------------------------------------------------------------------------------
+  const char_type* FunPol2Cart::GetDesc() const
+  {
+    return _T("[x,y]=pol2cart(theta,r) - Converts polar into cartesian coordinates.");
+  }
+
+  //------------------------------------------------------------------------------
+  IToken* FunPol2Cart::Clone() const
+  {
+    return new FunPol2Cart(*this);
   }
 
 MUP_NAMESPACE_END
