@@ -129,30 +129,21 @@ string_type IValue::ToString() const
     {
         const matrix_type &arr(GetArray());
 
-        if (arr.GetRows() > 1)
-            ss << _T("{");
-
+        ss << _T("[");
         for (int i = 0; i < arr.GetRows(); ++i)
         {
-            if (arr.GetCols()>1)
-                ss << _T("{");
+            if (i > 0)
+                ss << _T("; ");
 
             for (int j = 0; j < arr.GetCols(); ++j)
             {
-                ss << arr.At(i, j).ToString();
-                if (j != arr.GetCols() - 1)
+                if (j > 0)
                     ss << _T(", ");
+
+                ss << arr.At(i, j).ToString();
             }
-
-            if (arr.GetCols()>1)
-                ss << _T("}");
-
-            if (i != arr.GetRows() - 1)
-                ss << _T("; ");
         }
-
-        if (arr.GetRows() > 1)
-            ss << _T("} ");
+        ss << _T("]");
     }
     break;
 
@@ -213,8 +204,11 @@ bool IValue::operator==(const IValue &a_Val) const
                   {
                       for (int i = 0; i < GetRows(); ++i)
                       {
-                          if (const_cast<IValue*>(this)->At(i) != const_cast<IValue&>(a_Val).At(i))
-                              return false;
+                          for (int j = 0; j < GetCols(); ++j)
+                          {
+                              if (const_cast<IValue*>(this)->At(i, j) != const_cast<IValue&>(a_Val).At(i, j))
+                                  return false;
+                          }
                       }
 
                       return true;
@@ -258,8 +252,11 @@ bool IValue::operator!=(const IValue &a_Val) const
                   {
                       for (int i = 0; i < GetRows(); ++i)
                       {
-                          if (const_cast<IValue*>(this)->At(i) != const_cast<IValue&>(a_Val).At(i))
-                              return true;
+                          for (int j = 0; j < GetCols(); ++j)
+                          {
+                              if (const_cast<IValue*>(this)->At(i, j) != const_cast<IValue&>(a_Val).At(i, j))
+                                  return true;
+                          }
                       }
 
                       return false;

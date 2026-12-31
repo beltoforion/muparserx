@@ -796,7 +796,7 @@ void Calc()
 
 			if (sLine == _T("dbg"))
 			{
-				sLine = _T("{?{{{{:44");
+				sLine = _T("[?[[[[:44");
 				mup::console() << sLine << endl;
 			}
 

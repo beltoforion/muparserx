@@ -205,6 +205,8 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestPostfix);
 	AddTest(&ParserTester::TestInfix);
 	AddTest(&ParserTester::TestMultiArg);
+	AddTest(&ParserTester::TestMatrixSyntax);
+	AddTest(&ParserTester::TestMultiAssign);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -219,13 +221,13 @@ int ParserTester::TestIssueReports()
 	*m_stream << _T("testing github issue reports...");
 
 	// Github: Issue 55
-	iNumErr += ThrowTest(_T("{0,{0}}*{0,{0}}*{,{0}}*{0,{0}0,{0}}*{0,{0}}*{,{0}}*{0}*{000}"), ecUNEXPECTED_COMMA);
+	iNumErr += ThrowTest(_T("[0,[0]]*[0,[0]]*[,[0]]*[0,[0]0,[0]]*[0,[0]]*[,[0]]*[0]*[000]"), ecUNEXPECTED_COMMA);
 
 	// Github: Issue 56
-	iNumErr += ThrowTest(_T("0M[,1][0/1M[0M]M]"), ecUNEXPECTED_COMMA);
+	iNumErr += ThrowTest(_T("0M(,1)(0/1M(0M)M)"), ecUNEXPECTED_COMMA);
 
 	// Github Issue 57:
-	iNumErr += ThrowTest(_T("{?{{{{:44"), ecUNEXPECTED_CONDITIONAL);
+	iNumErr += ThrowTest(_T("[?[[[[:44"), ecUNEXPECTED_CONDITIONAL);
 
 	// Github Issue 60
 	iNumErr += ThrowTest(_T("0<01?1=:1"), ecMISPLACED_COLON);
@@ -242,11 +244,11 @@ int ParserTester::TestIssueReports()
 	iNumErr += ThrowTest(_T("0<01?1&:1"), ecMISPLACED_COLON);
 	iNumErr += ThrowTest(_T("0<01?1<<:1"), ecMISPLACED_COLON);
 	iNumErr += ThrowTest(_T("0<01?1>>:1"), ecMISPLACED_COLON);
-	iNumErr += ThrowTest(_T("{ ? 0 : 7m}-{7, -00007m}-{7M}"), ecUNEXPECTED_CONDITIONAL);
-	iNumErr += ThrowTest(_T("{ { { ? 2 }, 7:2 }*7m }"), ecUNEXPECTED_CONDITIONAL);
+	iNumErr += ThrowTest(_T("[ ? 0 : 7m]-[7, -00007m]-[7M]"), ecUNEXPECTED_CONDITIONAL);
+	iNumErr += ThrowTest(_T("[ [ [ ? 2 ], 7:2 ]*7m ]"), ecUNEXPECTED_CONDITIONAL);
 
 	// Not too happy about the undefined code, but better than a crash of an assertion at runtime
-	iNumErr += ThrowTest(_T("{0<0?0,0:0<0}"), ecUNEXPECTED_COMMA);
+	iNumErr += ThrowTest(_T("[0<0?0,0:0<0]"), ecUNEXPECTED_COMMA);
 
 	// Github Issue 63
 	iNumErr += ThrowTest(_T("0<0-0--eye()"), ecINVALID_NUMBER_OF_PARAMETERS);
@@ -398,16 +400,16 @@ int ParserTester::TestMatrix()
 	// Issue 63:
 	iNumErr += ThrowTest(_T("0-0-eye()"), ecINVALID_NUMBER_OF_PARAMETERS);
 
-	iNumErr += ThrowTest(_T("m1[1]"), ecINDEX_DIMENSION);
-	iNumErr += ThrowTest(_T("m1[1,2,3]"), ecINDEX_DIMENSION);
-	iNumErr += ThrowTest(_T("va[1,2]"), ecINDEX_OUT_OF_BOUNDS); // va has 1 column, 3 rows -> the coulumn index is referencing the third column
+	iNumErr += ThrowTest(_T("m1(2)"), ecINDEX_DIMENSION);
+	iNumErr += ThrowTest(_T("m1(2,3,4)"), ecINDEX_DIMENSION);
+	iNumErr += ThrowTest(_T("va(2,3)"), ecINDEX_OUT_OF_BOUNDS); // va has 1 column, 3 rows -> the coulumn index is referencing the third column
 	iNumErr += ThrowTest(_T("a+m1"), ecEVAL);
 	iNumErr += ThrowTest(_T("m1+a"), ecEVAL);
 	iNumErr += ThrowTest(_T("a-m1"), ecEVAL);
 	iNumErr += ThrowTest(_T("m1-a"), ecEVAL);
-	iNumErr += ThrowTest(_T("va[,1]"), ecUNEXPECTED_COMMA);
-	iNumErr += ThrowTest(_T("va[{1]"), ecMISSING_CURLY_BRACKET);
-	iNumErr += ThrowTest(_T("{,1}"), ecUNEXPECTED_COMMA);
+	iNumErr += ThrowTest(_T("va(,1)"), ecUNEXPECTED_COMMA);
+	iNumErr += ThrowTest(_T("va([1)"), ecUNEXPECTED_PARENS);
+	iNumErr += ThrowTest(_T("[,1]"), ecUNEXPECTED_COMMA);
 
 	// sample expressions
 	iNumErr += EqnTest(_T("m1"), unity, true);
@@ -429,7 +431,7 @@ int ParserTester::TestMatrix()
 	iNumErr += EqnTest(_T("ones(1)"), 1.0, true);
 	iNumErr += EqnTest(_T("ones(3,3)"), ones_3x3, true);
 	iNumErr += EqnTest(_T("ones(3,1)"), ones_3, true);
-	iNumErr += EqnTest(_T("ones(3)"), ones_3, true);
+	iNumErr += EqnTest(_T("ones(3)"), ones_3x3, true);
 
 	iNumErr += EqnTest(_T("size(ones(3,3))"), size_3x3, true);  // check return value dimension
 	iNumErr += EqnTest(_T("size(ones(1,3))"), size_1x3, true);  // check return value dimension
@@ -456,7 +458,7 @@ int ParserTester::TestMatrix()
 	iNumErr += ThrowTest(_T("zeros(0)"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("eye(65537)"), ecMATRIX_DIMENSION_MISMATCH);
 	iNumErr += ThrowTest(_T("eye(4294967297)"), ecMATRIX_DIMENSION_MISMATCH);
-	iNumErr += ThrowTest(_T("zeros(3,3)[4294967296,0]"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("zeros(3,3)(4294967297,1)"), ecINDEX_OUT_OF_BOUNDS);
 
 	// transposition
 	iNumErr += EqnTest(_T("va'*vb"), 16.0, true);
@@ -465,30 +467,30 @@ int ParserTester::TestMatrix()
 
 	// index operator
 	// erster index: Zeilenindex, zweiter index: Spaltenindex
-	iNumErr += EqnTest(_T("va[0]"), 1.0, true);
-	iNumErr += EqnTest(_T("va[1]"), 2.0, true);
-	iNumErr += EqnTest(_T("va[2]"), 3.0, true);
+	iNumErr += EqnTest(_T("va(1)"), 1.0, true);
+	iNumErr += EqnTest(_T("va(2)"), 2.0, true);
+	iNumErr += EqnTest(_T("va(3)"), 3.0, true);
 	// Use two dimensional index operator on a vector
-	iNumErr += EqnTest(_T("va[0,0]"), 1.0, true);
-	iNumErr += EqnTest(_T("va[1,0]"), 2.0, true);
-	iNumErr += EqnTest(_T("va[2,0]"), 3.0, true);
+	iNumErr += EqnTest(_T("va(1,1)"), 1.0, true);
+	iNumErr += EqnTest(_T("va(2,1)"), 2.0, true);
+	iNumErr += EqnTest(_T("va(3,1)"), 3.0, true);
 
 	// Now test the same with a transposed vector:
-	iNumErr += EqnTest(_T("va'[0]"), 1.0, true);
-	iNumErr += EqnTest(_T("va'[1]"), 2.0, true);
-	iNumErr += EqnTest(_T("va'[2]"), 3.0, true);
+	iNumErr += EqnTest(_T("va'(1)"), 1.0, true);
+	iNumErr += EqnTest(_T("va'(2)"), 2.0, true);
+	iNumErr += EqnTest(_T("va'(3)"), 3.0, true);
 	// Use two dimensional index operator on a vector
-	iNumErr += EqnTest(_T("va'[0,0]"), 1.0, true);
-	iNumErr += EqnTest(_T("va'[0,1]"), 2.0, true);
-	iNumErr += EqnTest(_T("va'[0,2]"), 3.0, true);
-	iNumErr += EqnTest(_T("(va')[0,2]"), 3.0, true); // <- Index operator after closing bracket is ok
+	iNumErr += EqnTest(_T("va'(1,1)"), 1.0, true);
+	iNumErr += EqnTest(_T("va'(1,2)"), 2.0, true);
+	iNumErr += EqnTest(_T("va'(1,3)"), 3.0, true);
+	iNumErr += EqnTest(_T("(va')(1,3)"), 3.0, true); // <- Index operator after closing bracket is ok
 
 	// vector creation
-	iNumErr += EqnTest(_T("{1,2,3}'"), va, true);
-	iNumErr += EqnTest(_T("{a,2,3}'"), va, true);		// that was an actual bug: variable a was overwritten
+	iNumErr += EqnTest(_T("[1,2,3]'"), va, true);
+	iNumErr += EqnTest(_T("[a,2,3]'"), va, true);		// that was an actual bug: variable a was overwritten
 
 	// assignment to element:
-	iNumErr += ThrowTest(_T("va'[0]=123"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("va'(1)=123"), ecASSIGNEMENT_TO_VALUE);
 
 	Assessment(iNumErr);
 	return iNumErr;
@@ -845,17 +847,17 @@ int ParserTester::TestErrorCodes()
 	iNumErr += ThrowTest(_T("a+0x"), ecUNASSIGNABLE_TOKEN);  // incomplete hex value
 
 	// index operator
-	iNumErr += ThrowTest(_T("3n[1]"), ecINDEX_OUT_OF_BOUNDS);  // Indexing a scalar is ok, but this index is out of bounds (0 would be ok)
+	iNumErr += ThrowTest(_T("3n(2)"), ecINDEX_OUT_OF_BOUNDS);  // Indexing a scalar is ok, but this index is out of bounds (1 would be ok)
 	iNumErr += ThrowTest(_T("min(3,]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("sin(]"), ecUNEXPECTED_SQR_BRACKET);
-	iNumErr += ThrowTest(_T("va[]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("va()"), ecUNEXPECTED_PARENS);
 	iNumErr += ThrowTest(_T("3+]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("sin[a)"), ecUNEXPECTED_SQR_BRACKET);
-	iNumErr += ThrowTest(_T("1+[8]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("1+[8"), ecMISSING_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("1[8]"), ecUNEXPECTED_SQR_BRACKET);
-	iNumErr += ThrowTest(_T("[1]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("1]"), ecUNEXPECTED_SQR_BRACKET);
 	iNumErr += ThrowTest(_T("]1"), ecUNEXPECTED_SQR_BRACKET);
-	iNumErr += ThrowTest(_T("va[[3]]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("va[3]"), ecUNEXPECTED_SQR_BRACKET);
 
 	// test for #117
 	iNumErr += ThrowTest(_T("returnFalse()==0"), ecEVAL);
@@ -1023,12 +1025,12 @@ int ParserTester::TestMultiArg()
 	iNumErr += EqnTest(_T("multiret(b)*10+b"), (float_type)22.0, true);
 	iNumErr += EqnTest(_T("a+b*multiret(c)"), (float_type)7.0, true);
 	iNumErr += EqnTest(_T("sum(a,b,multiret(multiret(c)),a)"), (float_type)7.0, true);
-	iNumErr += EqnTest(_T("va[multiret(a)]"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("va(multiret(a))"), (float_type)1.0, true);
 
 	// Return value refers to the stack position it is written to
 	iNumErr += EqnTest(_T("first(m2)"), (float_type)1.0, true);
 	iNumErr += EqnTest(_T("first(m2*2)"), (float_type)2.0, true);
-	iNumErr += EqnTest(_T("first(va[2])+va[2]"), (float_type)6.0, true);
+	iNumErr += EqnTest(_T("first(va(3))+va(3)"), (float_type)6.0, true);
 
 	// added as response to this bugreport:
 	// http://code.google.com/p/muparserx/issues/detail?id=1
@@ -1061,14 +1063,14 @@ int ParserTester::TestVector()
 	iNumErr += ThrowTest(_T("va*vb"), ecMATRIX_DIMENSION_MISMATCH);   // fail: matrix dimension mismatch
 	iNumErr += ThrowTest(_T("va*va"), ecMATRIX_DIMENSION_MISMATCH);   // fail: matrix dimension mismatch
 	iNumErr += ThrowTest(_T("(va*vb)*b"), ecMATRIX_DIMENSION_MISMATCH);   // fail: matrix dimension mismatch
-	iNumErr += ThrowTest(_T("va[1.23]"), ecTYPE_CONFLICT_IDX, 7);   // fail: float value used as index
-	iNumErr += ThrowTest(_T("va[sin(8)]"), ecTYPE_CONFLICT_IDX, 9);   // fail: float value used as index
-	iNumErr += ThrowTest(_T("va[-1]"), ecINDEX_OUT_OF_BOUNDS); // fail: negative value used as an index
-	iNumErr += ThrowTest(_T("va[c]"), ecINDEX_OUT_OF_BOUNDS);
-	iNumErr += ThrowTest(_T("va[(3)]"), ecINDEX_OUT_OF_BOUNDS);
-	iNumErr += ThrowTest(_T("a[1]"), ecINDEX_OUT_OF_BOUNDS); // indexing a scalar is ok, but this index is out of bounds (0 would be ok...)
-	iNumErr += ThrowTest(_T("va[1"), ecMISSING_SQR_BRACKET);
-	iNumErr += ThrowTest(_T("va[1]]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("va(1.23)"), ecTYPE_CONFLICT_IDX, 7);   // fail: float value used as index
+	iNumErr += ThrowTest(_T("va(sin(8))"), ecTYPE_CONFLICT_IDX, 9);   // fail: float value used as index
+	iNumErr += ThrowTest(_T("va(-1)"), ecINDEX_OUT_OF_BOUNDS); // fail: negative value used as an index
+	iNumErr += ThrowTest(_T("va(c+1)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va((4))"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("a(2)"), ecINDEX_OUT_OF_BOUNDS); // indexing a scalar is ok, but this index is out of bounds (1 would be ok...)
+	iNumErr += ThrowTest(_T("va(1"), ecMISSING_PARENS);
+	iNumErr += ThrowTest(_T("va(1)]"), ecUNEXPECTED_SQR_BRACKET);
 
 	//iNumErr += ThrowTest(_T("va==9"),      ecEVAL);
 	//iNumErr += ThrowTest(_T("va==a"),      ecEVAL);
@@ -1101,39 +1103,39 @@ int ParserTester::TestVector()
 	//iNumErr += EqnTest(_T("va<=vb"), false, true);
 	//iNumErr += EqnTest(_T("va>=vb"), true, true);
 
-	iNumErr += EqnTest(_T("vb[va[0]]"), 3.0, true);
-	iNumErr += EqnTest(_T("m1[0,0]+m1[1,1]+m1[2,2]"), 3.0, true);
-	iNumErr += EqnTest(_T("vb[m1[0,0]]"), 3.0, true);
+	iNumErr += EqnTest(_T("vb(va(1))"), 4.0, true);
+	iNumErr += EqnTest(_T("m1(1,1)+m1(2,2)+m1(3,3)"), 3.0, true);
+	iNumErr += EqnTest(_T("vb(m1(1,1))"), 4.0, true);
 
-	iNumErr += EqnTest(_T("m1[0,0]=2"), 2.0, true);
-	iNumErr += EqnTest(_T("m1[1,1]=2"), 2.0, true);
-	iNumErr += EqnTest(_T("m1[2,2]=2"), 2.0, true);
-	iNumErr += EqnTest(_T("va[0]=12.3"), (float_type)12.3, true);
-	iNumErr += EqnTest(_T("va[1]=12.3"), (float_type)12.3, true);
-	iNumErr += EqnTest(_T("va[2]=12.3"), (float_type)12.3, true);
+	iNumErr += EqnTest(_T("m1(1,1)=2"), 2.0, true);
+	iNumErr += EqnTest(_T("m1(2,2)=2"), 2.0, true);
+	iNumErr += EqnTest(_T("m1(3,3)=2"), 2.0, true);
+	iNumErr += EqnTest(_T("va(1)=12.3"), (float_type)12.3, true);
+	iNumErr += EqnTest(_T("va(2)=12.3"), (float_type)12.3, true);
+	iNumErr += EqnTest(_T("va(3)=12.3"), (float_type)12.3, true);
 
-	iNumErr += EqnTest(_T("va[0]"), 1.0, true);
-	iNumErr += EqnTest(_T("va[1]"), 2.0, true);
-	iNumErr += EqnTest(_T("va[2]"), 3.0, true);
-	iNumErr += EqnTest(_T("(va[2])"), 3.0, true);
-	iNumErr += EqnTest(_T("va[a]"), 2.0, true);
-	iNumErr += EqnTest(_T("(va[a])"), 2.0, true);
-	iNumErr += EqnTest(_T("va[b]"), 3.0, true);
-	iNumErr += EqnTest(_T("va[(2)]"), 3.0, true);
-	iNumErr += EqnTest(_T("va[-(-2)]"), 3.0, true);
-	iNumErr += EqnTest(_T("(va[(2)])"), 3.0, true);
-	iNumErr += EqnTest(_T("(va[-(-2)])"), 3.0, true);
-	iNumErr += EqnTest(_T("va[1+1]"), 3.0, true);
-	iNumErr += EqnTest(_T("va[(int)sin(8)+1]"), 2.0, true);
+	iNumErr += EqnTest(_T("va(1)"), 1.0, true);
+	iNumErr += EqnTest(_T("va(2)"), 2.0, true);
+	iNumErr += EqnTest(_T("va(3)"), 3.0, true);
+	iNumErr += EqnTest(_T("(va(3))"), 3.0, true);
+	iNumErr += EqnTest(_T("va(a)"), 1.0, true);
+	iNumErr += EqnTest(_T("(va(a))"), 1.0, true);
+	iNumErr += EqnTest(_T("va(b)"), 2.0, true);
+	iNumErr += EqnTest(_T("va((3))"), 3.0, true);
+	iNumErr += EqnTest(_T("va(-(-3))"), 3.0, true);
+	iNumErr += EqnTest(_T("(va((3)))"), 3.0, true);
+	iNumErr += EqnTest(_T("(va(-(-3)))"), 3.0, true);
+	iNumErr += EqnTest(_T("va(1+1)"), 2.0, true);
+	iNumErr += EqnTest(_T("va((int)sin(8)+1)"), 1.0, true);
 
-	iNumErr += EqnTest(_T("va[2]+4"), 7.0, true);
-	iNumErr += EqnTest(_T("4+va[2]"), 7.0, true);
-	iNumErr += EqnTest(_T("va[2]*4"), 12.0, true);
-	iNumErr += EqnTest(_T("4*va[2]"), 12.0, true);
-	iNumErr += EqnTest(_T("va[2]+a"), 4.0, true);
-	iNumErr += EqnTest(_T("a+va[2]"), 4.0, true);
-	iNumErr += EqnTest(_T("va[2]*b"), 6.0, true);
-	iNumErr += EqnTest(_T("b*va[2]"), 6.0, true);
+	iNumErr += EqnTest(_T("va(3)+4"), 7.0, true);
+	iNumErr += EqnTest(_T("4+va(3)"), 7.0, true);
+	iNumErr += EqnTest(_T("va(3)*4"), 12.0, true);
+	iNumErr += EqnTest(_T("4*va(3)"), 12.0, true);
+	iNumErr += EqnTest(_T("va(3)+a"), 4.0, true);
+	iNumErr += EqnTest(_T("a+va(3)"), 4.0, true);
+	iNumErr += EqnTest(_T("va(3)*b"), 6.0, true);
+	iNumErr += EqnTest(_T("b*va(3)"), 6.0, true);
 
 	// Issue 68 (and related issues):
 	iNumErr += EqnTest(_T("(abs(-3)+2)>=min(6,5)"), true, true);
@@ -1147,8 +1149,262 @@ int ParserTester::TestVector()
 	v.At(0) = (float_type)1.0;
 	v.At(1) = (float_type)0.0;
 	v.At(2) = (float_type)0.0;
-	iNumErr += EqnTest(_T("{1,0,0}'"), v, true);
-	iNumErr += EqnTest(_T("{(1),0,0}'"), v, true);
+	iNumErr += EqnTest(_T("[1,0,0]'"), v, true);
+	iNumErr += EqnTest(_T("[(1),0,0]'"), v, true);
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestMatrixSyntax()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing matrix syntax...");
+
+	Value size_1x2(1, 2, 1.0);
+	size_1x2.At(0, 1) = (float_type)2.0;
+
+	Value row(1, 3, 0.0), col(3, 0.0), m(2, 2, 0.0), wide(2, 4, 0.0), tall(4, 2, 0.0);
+	for (int i = 0; i < 3; ++i)
+	{
+		row.At(0, i) = (float_type)(i + 1);
+		col.At(i) = (float_type)(i + 1);
+	}
+
+	for (int y = 0; y < 2; ++y)
+	{
+		for (int x = 0; x < 2; ++x)
+		{
+			float_type v = (float_type)(2 * y + x + 1);
+			m.At(y, x) = v;
+			wide.At(y, x) = v;
+			wide.At(y, x + 2) = v;
+			tall.At(y, x) = v;
+			tall.At(y + 2, x) = v;
+		}
+	}
+
+	// matrix literals
+	iNumErr += EqnTest(_T("[1,2,3]"), row, true);
+	iNumErr += EqnTest(_T("[1;2;3]"), col, true);
+	iNumErr += EqnTest(_T("[1;2;3]"), row, false);
+	iNumErr += EqnTest(_T("[1,2;3,4]"), m, true);
+	iNumErr += EqnTest(_T("[1,2;3,5]"), m, false);
+	iNumErr += EqnTest(_T(" [ a , b ; c , 4 ] "), m, true);
+	iNumErr += EqnTest(_T("[1,2;3,4]'"), m, false);
+	iNumErr += EqnTest(_T("[1,3;2,4]'"), m, true);
+	iNumErr += EqnTest(_T("[a>b ? 5 : 1, max(1,2); sum(1,2), 4]"), m, true);
+
+	// concatenation
+	iNumErr += EqnTest(_T("[[1,2],3]"), row, true);
+	iNumErr += EqnTest(_T("[[1,2];[3,4]]"), m, true);
+	iNumErr += EqnTest(_T("[[1;3],[2;4]]"), m, true);
+	iNumErr += EqnTest(_T("[[1,2;3,4],[1,2;3,4]]"), wide, true);
+	iNumErr += EqnTest(_T("[[1,2;3,4];[1,2;3,4]]"), tall, true);
+	iNumErr += EqnTest(_T("[va]"), col, true);
+	iNumErr += ThrowTest(_T("[1,2;3]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("[va,1]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("[va;[1,2]]"), ecMATRIX_DIMENSION_MISMATCH);
+
+	// matrices with a single element are scalars
+	iNumErr += EqnTest(_T("[5]"), (float_type)5.0, true);
+	iNumErr += EqnTest(_T("[[5]]+1"), (float_type)6.0, true);
+	iNumErr += EqnTest(_T("[\"abc\"]"), _T("abc"), true);
+	iNumErr += EqnTest(_T("eye(1)+1"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("eye(1)==1"), true, true);
+
+	// syntax errors
+	iNumErr += ThrowTest(_T("[]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[1,]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[1,2;]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[1,2"), ecMISSING_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[1,2\n3,4]"), ecMISSING_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[1,2)"), ecUNEXPECTED_PARENS);
+	iNumErr += ThrowTest(_T("(1,2]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[;1]"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("[1;;2]"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("1;2"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("[max(1;2)]"), ecUNASSIGNABLE_TOKEN);
+	iNumErr += ThrowTest(_T("{1,2,3}"), ecUNEXPECTED_CURLY_BRACKET);
+	iNumErr += ThrowTest(_T("1+{1}"), ecUNEXPECTED_CURLY_BRACKET);
+	iNumErr += ThrowTest(_T("m1[0,0]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("va[0]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("va'[0]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("(va)[0]"), ecUNEXPECTED_SQR_BRACKET);
+	iNumErr += ThrowTest(_T("[1,2][0]"), ecUNEXPECTED_SQR_BRACKET);
+
+	// whitespace separates elements
+	iNumErr += EqnTest(_T("[1 2 3]"), row, true);
+	iNumErr += EqnTest(_T("[ 1  2   3 ]"), row, true);
+	iNumErr += EqnTest(_T("[1 2;3 4]"), m, true);
+	iNumErr += EqnTest(_T("[1 2 ; 3, 4]"), m, true);
+	iNumErr += EqnTest(_T("[a b c]"), row, true);
+	iNumErr += EqnTest(_T("[a +b +3]"), row, true);
+	iNumErr += EqnTest(_T("[a (b) (int)3.1]"), row, true);
+	iNumErr += EqnTest(_T("[a b' [3]]"), row, true);
+	iNumErr += EqnTest(_T("[[1 2;3 4] [1 2;3 4]]"), wide, true);
+	iNumErr += EqnTest(_T("[va(1) va(2) max(1, 3)]"), row, true);
+	iNumErr += EqnTest(_T("[1 a+1 a + 2]"), row, true);
+	iNumErr += EqnTest(_T("size([1 -2])"), size_1x2, true);
+	iNumErr += EqnTest(_T("size([a -b])"), size_1x2, true);
+	iNumErr += EqnTest(_T("size([a' -b'])"), size_1x2, true);
+	iNumErr += EqnTest(_T("size([\"x\" \"y\"])"), size_1x2, true);
+	iNumErr += EqnTest(_T("size([a .5])"), size_1x2, true);
+	iNumErr += EqnTest(_T("[1 -2](2)"), (float_type)-2.0, true);
+	iNumErr += EqnTest(_T("[a (1)](2)"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("[a == 1]"), true, true);
+	iNumErr += EqnTest(_T("[a ==1]"), true, true);
+	iNumErr += EqnTest(_T("[true and false]"), false, true);
+	iNumErr += EqnTest(_T("[true && false]"), false, true);
+	iNumErr += EqnTest(_T("[a > b ? 1 : 2]"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("[a - -b]"), (float_type)3.0, true);
+	iNumErr += EqnTest(_T("[va ; 4](4)"), (float_type)4.0, true);
+
+	// whitespace not separating elements
+	iNumErr += EqnTest(_T("[1-2]"), (float_type)-1.0, true);
+	iNumErr += EqnTest(_T("[1 - 2]"), (float_type)-1.0, true);
+	iNumErr += EqnTest(_T("[1- 2]"), (float_type)-1.0, true);
+	iNumErr += EqnTest(_T("[(1 -2)]"), (float_type)-1.0, true);
+	iNumErr += EqnTest(_T("[max(1 -2, 0)]"), (float_type)0.0, true);
+	iNumErr += EqnTest(_T("[1 *2]"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("[-1, -2, 0]"), Value(1, 3, 0.0), false);
+	iNumErr += EqnTest(_T("[ -1, +2, -3]"), row, false);
+	iNumErr += EqnTest(_T("1 -2"), (float_type)-1.0, true);
+	iNumErr += EqnTest(_T("va (1)"), (float_type)1.0, true);
+	iNumErr += ThrowTest(_T("(1 2)"), ecUNEXPECTED_VAL);
+	iNumErr += ThrowTest(_T("[(1 2)]"), ecUNEXPECTED_VAL);
+	iNumErr += ThrowTest(_T("[1 2;3]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("[sin (1)]"), ecUNEXPECTED_PARENS);
+	iNumErr += ThrowTest(_T("[va ']"), ecUNEXPECTED_OPERATOR);
+
+	// index operator
+	iNumErr += EqnTest(_T("m2(1,1)"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("m2(2,3)"), (float_type)6.0, true);
+	iNumErr += EqnTest(_T("m2'(2,3)"), (float_type)8.0, true);
+	iNumErr += EqnTest(_T("(m2')(2,3)"), (float_type)8.0, true);
+	iNumErr += EqnTest(_T("[1,2,3](2)"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("[1,2;3,4](2,1)"), (float_type)3.0, true);
+	iNumErr += EqnTest(_T("a(1)"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("m2(1,2)=7"), (float_type)7.0, true);
+	iNumErr += ThrowTest(_T("m2(0,1)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("m2(1,0)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("m2(1,4)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("m2(1,4)=1"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("m2(1)"), ecINDEX_DIMENSION);
+	iNumErr += ThrowTest(_T("m2(1,1)=[1,2,3]"), ecMATRIX_DIMENSION_MISMATCH);
+	iNumErr += ThrowTest(_T("5(1)"), ecUNEXPECTED_PARENS);
+
+	// reserved name, name conflicts and misspelled functions
+	iNumErr += ThrowTest(_T("va(end)"), ecUNASSIGNABLE_TOKEN);
+	for (int i = 0; i < 6; ++i)
+	{
+		EErrorCodes expected = ecUNASSIGNABLE_TOKEN;
+		ErrorContext err;
+		Value v((float_type)1.0);
+		ParserX p;
+		p.EnableAutoCreateVar(true);
+		ParserTester::c_iCount++;
+
+		try
+		{
+			switch (i)
+			{
+			case 0: expected = ecINVALID_NAME; p.DefineVar(_T("end"), Variable(&v)); break;
+			case 1: expected = ecINVALID_NAME; p.DefineConst(_T("end"), v); break;
+			case 2: p.SetExpr(_T("end=1")); p.Eval(); break;
+			case 3: p.SetExpr(_T("sinn(1)")); p.Eval(); break;
+			case 4: p.SetExpr(_T("sinn(1)")); p.GetExprVar(); break;
+			case 5: expected = ecFUNOPRT_DEFINED; p.DefineVar(_T("first"), Variable(&v)); p.DefineFun(new FunTestFirst); break;
+			}
+		}
+		catch (ParserError &e)
+		{
+			err.Errc = e.GetCode();
+		}
+
+		if (err.Errc != expected)
+		{
+			*m_stream << _T("\n  name check ") << i << _T(" failed");
+			iNumErr++;
+		}
+	}
+
+	// The output can be used as input
+	const char_type *szOut[] = { _T("[1, 2; 3, 4]"), _T("[1, 2, 3]"), _T("[1; 2; 3]"), _T("[true; \"a\"]") };
+	for (const char_type *sz : szOut)
+	{
+		ParserX p;
+		p.SetExpr(sz);
+		ParserTester::c_iCount++;
+		if (p.Eval().ToString() != sz)
+		{
+			*m_stream << _T("\n  ") << sz << _T(" is printed as ") << p.Eval().ToString();
+			iNumErr++;
+		}
+	}
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestMultiAssign()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing multiple assignment...");
+
+	// The result is the first value
+	iNumErr += EqnTest(_T("[a,b]=multiret(5)"), (float_type)5.0, true);
+	iNumErr += EqnTest(_T("[a]=multiret(5)"), (float_type)5.0, true);
+	iNumErr += EqnTest(_T("[a b , c  d ]=multiret(5)\na*1000+b*100+c*10+d"), (float_type)5678.0, true);
+	iNumErr += EqnTest(_T("[a,b,c,d]=multiret(5)\na*1000+b*100+c*10+d"), (float_type)5678.0, true);
+	iNumErr += EqnTest(_T(" [ a , b ] = multiret( 5 ) \n a*10+b"), (float_type)56.0, true);
+	iNumErr += EqnTest(_T("[a,b]=(multiret(5))\na*10+b"), (float_type)56.0, true);
+	iNumErr += EqnTest(_T("[a,a]=multiret(5)\na"), (float_type)6.0, true);
+	iNumErr += EqnTest(_T("[va,a]=multiret(5)\nva*10+a"), (float_type)56.0, true);
+	iNumErr += EqnTest(_T("c=1\n[a,b]=multiret(c)\n[c,d]=multiret(b)\na*1000+b*100+c*10+d"), (float_type)1223.0, true);
+	// arguments are evaluated before the assignment (a=1, b=2)
+	iNumErr += EqnTest(_T("[b,a]=multiret(a)\nb*10+a"), (float_type)12.0, true, -1, true);
+
+	// size depends on the number of targets
+	Value sz(1, 2, 0.0);
+	sz.At(0, 0) = (float_type)2.0;
+	sz.At(0, 1) = (float_type)3.0;
+	iNumErr += EqnTest(_T("size([1,2,3;4,5,6])"), sz, true);
+	iNumErr += EqnTest(_T("[a]=size([1,2,3;4,5,6])"), sz, true);
+	iNumErr += EqnTest(_T("[a,b]=size([1,2,3;4,5,6])\na*10+b"), (float_type)23.0, true);
+
+	// A matrix literal followed by a comparison
+	iNumErr += EqnTest(_T("[1,2](1)==1"), true, true);
+
+	iNumErr += ThrowTest(_T("[a,b,c]=size(m1)"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=sin(1)"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=size(m1)+1"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=1+size(m1)"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=-size(m1)"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=true ? size(m1) : size(m2)"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=[1,2]"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=c"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]=c=size(m1)"), ecMULTI_ASSIGN);
+	iNumErr += ThrowTest(_T("[a,b]="), ecUNEXPECTED_EOF);
+	iNumErr += ThrowTest(_T("[a,1]=size(m1)"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("[a,m1(1,1)]=size(m1)"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("[a;b]=size(m1)"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("[a,sin]=size(m1)"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("[a,x]=size(m1)"), ecASSIGNEMENT_TO_VALUE);
+	iNumErr += ThrowTest(_T("[]=size(m1)"), ecASSIGNEMENT_TO_VALUE);
+
+	// Unknown targets are created on demand
+	ParserX p;
+	p.EnableAutoCreateVar(true);
+	p.SetExpr(_T("[rows,cols]=size([1,2,3])\nrows*10+cols"));
+	ParserTester::c_iCount++;
+	if (p.GetExprVar().size() != 2 || p.Eval().GetFloat() != 13)
+	{
+		*m_stream << _T("\n  creation of target variables failed");
+		iNumErr++;
+	}
 
 	Assessment(iNumErr);
 	return iNumErr;
@@ -1487,7 +1743,7 @@ int ParserTester::TestScript()
 	iNumErr += ThrowTest(_T("sin(\n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("1+\n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("a*\n"), ecUNEXPECTED_NEWLINE);
-	iNumErr += ThrowTest(_T("va[\n"), ecUNEXPECTED_NEWLINE);
+	iNumErr += ThrowTest(_T("va(\n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("(true) ? \n"), ecUNEXPECTED_NEWLINE);
 	iNumErr += ThrowTest(_T("(true) ? 10:\n"), ecUNEXPECTED_NEWLINE);
 
@@ -1909,7 +2165,7 @@ int ParserTester::EqnTest(const string_type &a_str, Value a_val, bool a_fPass, i
 						if (v1.GetType() != v2.GetType())
 							return false;
 
-						if (v1.GetRows() != v2.GetRows())
+						if (v1.GetRows() != v2.GetRows() || v1.GetCols() != v2.GetCols())
 							return false;
 
 						if (v1.IsMatrix())
@@ -1925,9 +2181,14 @@ int ParserTester::EqnTest(const string_type &a_str, Value a_val, bool a_fPass, i
 
 							return true;
 						}
+						else if (!v1.IsScalar())
+						{
+							return v1 == v2;
+						}
 						else
 						{
-							return (fabs(v1.GetFloat() - v2.GetFloat()) <= std::max((float_type)1e-15, fabs(v1.GetFloat() * (float_type)0.0000001)));
+							return (fabs(v1.GetImag() - v2.GetImag()) <= std::max((float_type)1e-15, fabs(v1.GetImag() * (float_type)0.0000001))) &&
+								(fabs(v1.GetFloat() - v2.GetFloat()) <= std::max((float_type)1e-15, fabs(v1.GetFloat() * (float_type)0.0000001)));
 						}
 					}
 				} checker;

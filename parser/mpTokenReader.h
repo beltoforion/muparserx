@@ -62,7 +62,16 @@ MUP_NAMESPACE_START
 
     typedef std::vector<ptr_tok_type> token_buf_type;
 
+    static const char_type *c_ReservedName; ///< Reserved for future use as an index: v(end)
+
   private:
+
+    /** \brief An open bracket. */
+    struct Bracket
+    {
+      ECmdCode code;          ///< Either cmBO, cmIO or cmSBO
+      std::vector<int> rows;  ///< For matrix literals: number of elements in each row
+    };
 
     TokenReader(const TokenReader &a_Reader);
     TokenReader& operator=(const TokenReader &a_Reader);
@@ -84,19 +93,23 @@ MUP_NAMESPACE_START
     bool IsValTok(ptr_tok_type &t);
     bool IsVarOrConstTok(ptr_tok_type &t);
     bool IsUndefVarTok(ptr_tok_type &t);
+    bool IsMultiAssign(ptr_tok_type &t);
+    bool IsElementSeparator(ptr_tok_type &t);
     bool IsComment();
+    bool IsInLiteral() const;
+    void CheckBracketsClosed() const;
+    void CheckSpaceInLiteral(EErrorCodes errc) const;
 
     const ptr_tok_type& Store(const ptr_tok_type &t, int pos);
 
     ParserXBase *m_pParser;  ///< Pointer to the parser bound to this token reader
     string_type m_sExpr;     ///< The expression beeing currently parsed
     int  m_nPos;             ///< Current parsing position in the expression
-    int  m_nNumBra;          ///< Number of open parenthesis
-    int  m_nNumIndex;        ///< Number of open index paranethesis    
-	int  m_nNumCurly;        ///< Number of open curly brackets
+    bool m_bSpaceBefore;     ///< True if there is whitespace in front of the current token
     int  m_nNumIfElse;       ///< Coubter for if-then-else levels
     int  m_nSynFlags;        ///< Flags to controll the syntax flow
 
+    std::vector<Bracket> m_vBrackets; ///< Open brackets, the innermost is the last one
     token_buf_type m_vTokens;
     ECmdCode m_eLastTokCode;
 

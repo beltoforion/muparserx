@@ -55,6 +55,7 @@ MUP_NAMESPACE_START
     ,m_nArgc(a_nArgc)
     ,m_nArgsPresent(-1)
     ,m_nRetc(a_nRetc)
+    ,m_nRetsPresent(1)
     ,m_pCache(nullptr)
   {}
 
@@ -148,6 +149,43 @@ MUP_NAMESPACE_START
   int ICallback::GetRetc() const
   {
     return m_nRetc;
+  }
+
+  //------------------------------------------------------------------------------
+  /** \brief Returns the number of return values requested by the expression. */
+  int ICallback::GetRetsPresent() const
+  {
+    return m_nRetsPresent;
+  }
+
+  //------------------------------------------------------------------------------
+  void ICallback::SetNumRetsPresent(int nret)
+  {
+    m_nRetsPresent = nret;
+  }
+
+  //------------------------------------------------------------------------------
+  void ICallback::Assign(IValue &target, const IValue &val)
+  {
+    if (val.IsMatrix())
+      Assign(target, val.GetArray());
+    else
+      target = val;
+  }
+
+  //------------------------------------------------------------------------------
+  void ICallback::Assign(IValue &target, const matrix_type &val)
+  {
+    if (val.GetRows() == 1 && val.GetCols() == 1)
+      target = static_cast<const IValue&>(val.At(0, 0));
+    else
+      target = val;
+  }
+
+  //------------------------------------------------------------------------------
+  void ICallback::Assign(IValue &target, const string_type &val)
+  {
+    target = val;
   }
 
   //------------------------------------------------------------------------------

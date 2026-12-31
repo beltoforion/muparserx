@@ -55,6 +55,8 @@ MUP_NAMESPACE_START
         int TestInfix();
         int TestEqn();
         int TestMultiArg();
+        int TestMatrixSyntax();
+        int TestMultiAssign();
         int TestUndefVar();
         int TestIfElse();
         int TestMatrix();

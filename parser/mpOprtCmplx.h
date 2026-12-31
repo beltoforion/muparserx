@@ -62,6 +62,16 @@ MUP_NAMESPACE_START
   }; // class OprtSignCmplx
 
   //------------------------------------------------------------------------------
+  class OprtSignPosCmplx : public IOprtInfix
+  {
+  public:
+    OprtSignPosCmplx();
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+  }; // class OprtSignPosCmplx
+
+  //------------------------------------------------------------------------------
   /** \brief Parser callback for implementing an addition of two complex values.
       \ingroup binop
   */

@@ -55,15 +55,21 @@ MUP_NAMESPACE_START
   }; 
 
   //-----------------------------------------------------------------------------------------------
-  /** \brief On the fly array creation using the curly bracket operator.
+  /** \brief Creates a matrix from a literal such as [1,2;3,4].
+
+    The elements may be matrices too, in this case they are concatenated.
   */
   class OprtCreateArray : public ICallback
   {
   public:
-      OprtCreateArray();
+      /** \param rows The number of elements in each row of the literal */
+      explicit OprtCreateArray(const std::vector<int> &rows);
 	  virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	  virtual const char_type* GetDesc() const override;
 	  virtual IToken* Clone() const override;
+
+  private:
+      std::vector<int> m_rows;
   };
 
   //-----------------------------------------------------------------------------------------------

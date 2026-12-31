@@ -98,6 +98,43 @@ IToken* OprtSignCmplx::Clone() const
     return new OprtSignCmplx(*this);
 }
 
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtSignPosCmplx
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtSignPosCmplx::OprtSignPosCmplx()
+    :IOprtInfix(_T("+"), prINFIX)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtSignPosCmplx::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    if (!stack[0]->IsScalar() && !stack[0]->IsMatrix())
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_TYPE;
+        err.Type1 = stack[0]->GetType();
+        err.Type2 = 's';
+        throw ParserError(err);
+    }
+
+    Return(stack, 0, *stack[0]);
+}
+
+//-----------------------------------------------------------------------------------------------
+const char_type* OprtSignPosCmplx::GetDesc() const
+{
+    return _T("+x - positive sign operator");
+}
+
+//-----------------------------------------------------------------------------------------------
+IToken* OprtSignPosCmplx::Clone() const
+{
+    return new OprtSignPosCmplx(*this);
+}
+
 //-------------------------------------------------------------------------------------------------
 //
 // class OprtAddCmplx

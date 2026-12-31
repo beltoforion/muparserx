@@ -84,8 +84,10 @@ MUP_NAMESPACE_START
       int GetArgc() const;
       int GetArgsPresent() const;
       int GetRetc() const;
+      int GetRetsPresent() const;
       void  SetParent(parent_type *a_pParent);
       void  SetNumArgsPresent(int argc);
+      void  SetNumRetsPresent(int nret);
       void  BindToCache(ValueCache *pCache);
 
   protected:
@@ -95,6 +97,7 @@ MUP_NAMESPACE_START
       /** \brief Write a return value to the stack. 
 
         A variable located at this stack position is replaced, it is never written to.
+        Matrices with a single element are turned into scalars.
       */
       template<typename T>
       void Return(ptr_val_type *stack, int idx, const T &val)
@@ -116,7 +119,7 @@ MUP_NAMESPACE_START
           // val may refer to the current content of the slot. The new value must be 
           // complete before the old one is released.
           ptr_val_type buf(CreateValue());
-          *buf = val;
+          Assign(*buf, val);
           slot = buf;
         }
       }
@@ -124,10 +127,15 @@ MUP_NAMESPACE_START
   private:
       IValue* CreateValue() const;
 
+      static void Assign(IValue &target, const IValue &val);
+      static void Assign(IValue &target, const matrix_type &val);
+      static void Assign(IValue &target, const string_type &val);
+
       parent_type *m_pParent;      ///< Pointer to the parser object using this callback
       int  m_nArgc;                ///< Number of this function can take Arguments.
       int  m_nArgsPresent;         ///< Number of arguments actually submitted
       int  m_nRetc;                ///< Maximum number of return values
+      int  m_nRetsPresent;         ///< Number of return values requested by the expression
       ValueCache *m_pCache;        ///< Cache of the parser evaluating this callback (may be null)
   }; // class ICallback
 

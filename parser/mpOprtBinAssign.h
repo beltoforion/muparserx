@@ -65,6 +65,24 @@ MUP_NAMESPACE_START
   };
 
   //------------------------------------------------------------------------------
+  /** \brief Multiple assignment such as "[a,b] = f(x)".
+
+    This is an infix operator applied to the function call on the right hand side.
+  */
+  class OprtMultiAssign : public IOprtInfix
+  {
+  public:
+    explicit OprtMultiAssign(const std::vector<ptr_tok_type> &targets);
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
+    virtual const char_type* GetDesc() const override;
+    virtual IToken* Clone() const override;
+    int GetTargetCount() const;
+
+  private:
+    std::vector<ptr_tok_type> m_targets;
+  };
+
+  //------------------------------------------------------------------------------
   /** \brief Assignement operator. 
     
       This operator can only be applied to variable items.

@@ -221,7 +221,7 @@ IToken* FunMatrixEye::Clone() const
 //-----------------------------------------------------------------------
 
 FunMatrixSize::FunMatrixSize()
-    :ICallback(cmFUNC, _T("size"), -1)
+    :ICallback(cmFUNC, _T("size"), -1, 2)
 {}
 
 //-----------------------------------------------------------------------
@@ -229,7 +229,7 @@ FunMatrixSize::~FunMatrixSize()
 {}
 
 //-----------------------------------------------------------------------
-void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int nret)
 {
     if (argc != 1)
     {
@@ -240,9 +240,19 @@ void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         throw ParserError(err);
     }
 
+    float_type rows = (float_type)stack[0]->GetRows();
+    float_type cols = (float_type)stack[0]->GetCols();
+    if (nret == 2)
+    {
+        // [r,c] = size(m)
+        Return(stack, 0, rows);
+        Return(stack, 1, cols);
+        return;
+    }
+
     matrix_type sz(1, 2, 0.0);
-    sz.At(0, 0) = (float_type)stack[0]->GetRows();
-    sz.At(0, 1) = (float_type)stack[0]->GetCols();
+    sz.At(0, 0) = rows;
+    sz.At(0, 1) = cols;
     Return(stack, 0, sz);
 }
 

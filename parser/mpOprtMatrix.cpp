@@ -74,56 +74,69 @@ MUP_NAMESPACE_START
   //
   //-----------------------------------------------------------------------------------------------
 
-  OprtCreateArray::OprtCreateArray()
-      :ICallback(cmCBC, _T("Array constructor"), -1)
+  OprtCreateArray::OprtCreateArray(const std::vector<int> &rows)
+      :ICallback(cmSBC, _T("Array constructor"), -1)
+      ,m_rows(rows)
   {}
 
   //-----------------------------------------------------------------------------------------------
-  /** \brief Index operator implementation
-      \param stack Stack position of the first element and of the return value
-      \param a_iArgc Number of indices (=dimension) actully used in the expression found. This must
-             be 1 or 2 since three dimensional data structures are not supported by muParserX.
-  */
-  void OprtCreateArray::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
+  void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-	  try
+	  // Determine the dimension of the result. All elements of a row must have the same height,
+	  // all rows must have the same width.
+	  int height = 0, width = 0, idx = 0;
+	  for (std::size_t r = 0; r < m_rows.size(); ++r)
 	  {
-		  // The index is -1. 
-		  if (a_iArgc <= 0)
+		  int rowHeight = stack[idx]->GetRows(), rowWidth = 0;
+		  for (int i = 0; i < m_rows[r]; ++i, ++idx)
 		  {
-			  throw ParserError(ErrorContext(ecINVALID_PARAMETER, -1, GetIdent()));
+			  if (stack[idx]->GetRows() != rowHeight)
+				  throw MatrixError("Matrix dimension mismatch");
+
+			  rowWidth += stack[idx]->GetCols();
 		  }
 
-		  matrix_type m(a_iArgc, 1, 0.0);
-		  for (int i = 0; i < a_iArgc; ++i)
+		  if (r > 0 && rowWidth != width)
+			  throw MatrixError("Matrix dimension mismatch");
+
+		  width = rowWidth;
+		  height += rowHeight;
+	  }
+
+	  matrix_type m(height, width);
+	  int row = 0;
+	  idx = 0;
+	  for (int elements : m_rows)
+	  {
+		  int rowHeight = stack[idx]->GetRows(), col = 0;
+		  for (int i = 0; i < elements; ++i, ++idx)
 		  {
-			  if (stack[i]->GetDim() != 0)
+			  const IValue &elem = *stack[idx];
+			  if (elem.IsMatrix())
 			  {
-				  // Prevent people from using this constructor for matrix creation.
-				  // This would not work as expected and i dont't want them
-				  // to get used to awkward workarounds. It's just not working right now ok?
-				  ErrorContext errc(ecINVALID_PARAMETER, -1, GetIdent());
-				  errc.Arg = i+1;
-				  throw ParserError(errc);
+				  const matrix_type &src = elem.GetArray();
+				  for (int y = 0; y < src.GetRows(); ++y)
+				  {
+					  for (int x = 0; x < src.GetCols(); ++x)
+						  m.At(row + y, col + x) = src.At(y, x);
+				  }
 			  }
+			  else
+				  m.At(row, col) = elem;
 
-			  m.At(i) = *stack[i];
+			  col += elem.GetCols();
 		  }
-		  m.Transpose();
 
-		  Return(stack, 0, m);
+		  row += rowHeight;
 	  }
-	  catch (ParserError &exc)
-	  {
-		  exc.GetContext().Pos = GetExprPos();
-		  throw exc;
-	  }
+
+	  Return(stack, 0, m);
   }
 
   //-----------------------------------------------------------------------------------------------
   const char_type* OprtCreateArray::GetDesc() const
   {
-	  return _T("{,} - Array construction operator.");
+	  return _T("[,;] - Array construction operator.");
   }
 
   //-----------------------------------------------------------------------------------------------

@@ -45,8 +45,11 @@
 #include "mpScriptTokens.h"
 #include "mpOprtIndex.h"
 #include "mpOprtMatrix.h"
+#include "mpOprtBinAssign.h"
 
 MUP_NAMESPACE_START
+
+const char_type *TokenReader::c_ReservedName = _T("end");
 
 //---------------------------------------------------------------------------
 /** \brief Copy constructor.
@@ -83,9 +86,8 @@ void TokenReader::Assign(const TokenReader &obj)
 	m_pParser = obj.m_pParser;
 	m_sExpr = obj.m_sExpr;
 	m_nPos = obj.m_nPos;
-	m_nNumBra = obj.m_nNumBra;
-	m_nNumIndex = obj.m_nNumIndex;
-	m_nNumCurly = obj.m_nNumCurly;
+	m_bSpaceBefore = obj.m_bSpaceBefore;
+	m_vBrackets = obj.m_vBrackets;
 	m_nNumIfElse = obj.m_nNumIfElse;
 	m_nSynFlags = obj.m_nSynFlags;
 	m_UsedVar = obj.m_UsedVar;
@@ -121,11 +123,10 @@ TokenReader::TokenReader(ParserXBase *a_pParent)
 	: m_pParser(a_pParent)
 	, m_sExpr()
 	, m_nPos(0)
-	, m_nNumBra(0)
-	, m_nNumIndex(0)
-	, m_nNumCurly(0)
+	, m_bSpaceBefore(false)
 	, m_nNumIfElse(0)
 	, m_nSynFlags(0)
+	, m_vBrackets()
 	, m_vTokens()
 	, m_eLastTokCode(cmUNKNOWN)
 	, m_pFunDef(nullptr)
@@ -265,11 +266,10 @@ void TokenReader::SetExpr(const string_type &a_sExpr)
 void TokenReader::ReInit()
 {
 	m_nPos = 0;
-	m_nNumBra = 0;
-	m_nNumIndex = 0;
-	m_nNumCurly = 0;
+	m_bSpaceBefore = false;
+	m_vBrackets.clear();
 	m_nNumIfElse = 0;
-	m_nSynFlags = noOPT | noBC | noCBC | noPFX | noCOMMA | noIO | noIC | noIF | noELSE;
+	m_nSynFlags = sfSTART_OF_LINE;
 	m_UsedVar.clear();
 	m_eLastTokCode = cmUNKNOWN;
 	m_vTokens.clear();
@@ -317,9 +317,11 @@ ptr_tok_type TokenReader::ReadNextToken()
 {
 	assert(m_pParser);
 
-	SkipCommentsAndWhitespaces();
-
 	int token_pos = m_nPos;
+	SkipCommentsAndWhitespaces();
+	m_bSpaceBefore = m_nPos > token_pos;
+
+	token_pos = m_nPos;
 	ptr_tok_type pTok;
 
 	// Check for end of expression
@@ -327,6 +329,12 @@ ptr_tok_type TokenReader::ReadNextToken()
 		return Store(pTok, token_pos);
 
 	if (IsNewline(pTok))
+		return Store(pTok, token_pos);
+
+	if (IsMultiAssign(pTok))
+		return Store(pTok, token_pos);
+
+	if (IsElementSeparator(pTok))
 		return Store(pTok, token_pos);
 
 	if (!(m_nSynFlags & noOPT) && IsShortCutOprt(pTok))
@@ -443,6 +451,19 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 		*szFormula = m_sExpr.c_str();
 	int i;
 
+	if (szFormula[m_nPos] == _T('{') || szFormula[m_nPos] == _T('}'))
+		throw ParserError(ErrorContext(ecUNEXPECTED_CURLY_BRACKET, m_nPos, string_type(1, szFormula[m_nPos])));
+
+	if (szFormula[m_nPos] == _T(';') && IsInLiteral() && !(m_nSynFlags & noCOMMA))
+	{
+		// Next row of a matrix literal. For the parser this is just another argument separator.
+		m_vBrackets.back().rows.push_back(1);
+		m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
+		a_Tok = ptr_tok_type(new GenericToken(cmARG_SEP, _T(";")));
+		++m_nPos;
+		return true;
+	}
+
 	try
 	{
 		// Compare token with function and operator strings
@@ -458,7 +479,10 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 					if (m_nSynFlags & noCOMMA)
 						throw ecUNEXPECTED_COMMA;
 
-					m_nSynFlags = noBC | noCBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIC | noIO | noIF | noELSE;
+					if (IsInLiteral())
+						++m_vBrackets.back().rows.back();
+
+					m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
 					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
 					break;
 
@@ -470,7 +494,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 					if (m_nNumIfElse < 0)
 						throw ecMISPLACED_COLON;
 
-					m_nSynFlags = noBC | noCBC | noIO | noIC | noPFX | noEND | noNEWLINE | noCOMMA | noOPT | noIF | noELSE;
+					m_nSynFlags = noBC | noIO | noSBC | noPFX | noEND | noNEWLINE | noCOMMA | noOPT | noIF | noELSE;
 					a_Tok = ptr_tok_type(new TokenIfThenElse(cmELSE));
 					break;
 
@@ -479,82 +503,59 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 						throw ecUNEXPECTED_CONDITIONAL;
 
 					m_nNumIfElse++;
-					m_nSynFlags = noBC | noCBC | noIO | noPFX | noIC | noEND | noNEWLINE | noCOMMA | noOPT | noIF | noELSE;
+					m_nSynFlags = noBC | noIO | noPFX | noSBC | noEND | noNEWLINE | noCOMMA | noOPT | noIF | noELSE;
 					a_Tok = ptr_tok_type(new TokenIfThenElse(cmIF));
 					break;
 
 				case cmBO:
-					if (m_nSynFlags & noBO)
+				{
+					// An opening bracket following a value starts an index
+					bool bIndex = !(m_nSynFlags & noIO);
+					if (!bIndex && (m_nSynFlags & noBO))
 						throw ecUNEXPECTED_PARENS;
 
 					if (m_eLastTokCode == cmFUNC)
-					{
-						m_nSynFlags = noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIC | noIO | noIF | noELSE | noCBC;
-					}
-					else
-					{
-						m_nSynFlags = noBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIC | noIO | noIF | noELSE | noCBC;
-					}
+						CheckSpaceInLiteral(ecUNEXPECTED_PARENS);
 
-					m_nNumBra++;
-					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
-					break;
+					m_nSynFlags = noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noSBC | noIO | noIF | noELSE;
+					if (m_eLastTokCode != cmFUNC)
+						m_nSynFlags |= noBC;
+
+					ECmdCode eCode = bIndex ? cmIO : cmBO;
+					m_vBrackets.push_back({ eCode, {} });
+					a_Tok = ptr_tok_type(new GenericToken(eCode, pOprtDef[i]));
+				}
+				break;
 
 				case cmBC:
-					if (m_nSynFlags & noBC)
+					if ((m_nSynFlags & noBC) || m_vBrackets.empty() || IsInLiteral())
 						throw ecUNEXPECTED_PARENS;
 
-					m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX | noCBO;
-					m_nNumBra--;
+					if (m_vBrackets.back().code == cmIO)
+						a_Tok = ptr_tok_type(new OprtIndex());
+					else
+						a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
 
-					if (m_nNumBra < 0)
-						throw ecUNEXPECTED_PARENS;
-
-					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
+					m_vBrackets.pop_back();
+					m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX;
 					break;
 
-				case cmIO:
-					if (m_nSynFlags & noIO)
-						throw ecUNEXPECTED_SQR_BRACKET;
-
-					m_nSynFlags = noIC | noIO | noOPT | noPFX | noBC | noNEWLINE | noCBC | noCOMMA;
-					m_nNumIndex++;
-					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
-					break;
-
-				case cmIC:
-					if (m_nSynFlags & noIC)
-						throw ecUNEXPECTED_SQR_BRACKET;
-
-					m_nSynFlags = noBO | noIFX | noCBO;
-					m_nNumIndex--;
-
-					if (m_nNumIndex < 0)
-						throw ecUNEXPECTED_SQR_BRACKET;
-
-					a_Tok = ptr_tok_type(new OprtIndex());
-					break;
-
-				case cmCBO:
+				case cmSBO:
 					if (m_nSynFlags & noVAL)
-						throw ecUNEXPECTED_CURLY_BRACKET;
+						throw ecUNEXPECTED_SQR_BRACKET;
 
-					m_nSynFlags = noCBC | noIC | noIO | noOPT | noPFX | noBC | noNEWLINE | noCOMMA | noIF;
-					m_nNumCurly++;
+					m_nSynFlags = noSBC | noIO | noOPT | noPFX | noBC | noEND | noNEWLINE | noCOMMA | noIF | noELSE;
+					m_vBrackets.push_back({ cmSBO, { 1 } });
 					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
 					break;
 
-				case cmCBC:
-					if (m_nSynFlags & noIC)
-						throw ecUNEXPECTED_CURLY_BRACKET;
+				case cmSBC:
+					if ((m_nSynFlags & noSBC) || !IsInLiteral())
+						throw ecUNEXPECTED_SQR_BRACKET;
 
-					m_nSynFlags = noBO | noCBO | noIFX;
-					m_nNumCurly--;
-
-					if (m_nNumCurly < 0)
-						throw ecUNEXPECTED_CURLY_BRACKET;
-
-					a_Tok = ptr_tok_type(new OprtCreateArray());
+					a_Tok = ptr_tok_type(new OprtCreateArray(m_vBrackets.back().rows));
+					m_vBrackets.pop_back();
+					m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX;
 					break;
 
 				default:  // The operator is listed in c_DefaultOprt, but not here. This is a bad thing...
@@ -595,14 +596,7 @@ bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
 			if (m_nSynFlags & noNEWLINE)
 				throw ecUNEXPECTED_NEWLINE;
 
-			if (m_nNumBra > 0)
-				throw ecMISSING_PARENS;
-
-			if (m_nNumIndex > 0)
-				throw ecMISSING_SQR_BRACKET;
-
-			if (m_nNumCurly > 0)
-				throw ecMISSING_CURLY_BRACKET;
+			CheckBracketsClosed();
 
 			if (m_nNumIfElse > 0)
 				throw(ecMISSING_ELSE_CLAUSE);
@@ -639,14 +633,7 @@ bool TokenReader::IsEOF(ptr_tok_type &a_Tok)
 			if (m_nSynFlags & noEND)
 				throw ecUNEXPECTED_EOF;
 
-			if (m_nNumBra > 0)
-				throw ecMISSING_PARENS;
-
-			if (m_nNumCurly > 0)
-				throw ecMISSING_CURLY_BRACKET;
-
-			if (m_nNumIndex > 0)
-				throw ecMISSING_SQR_BRACKET;
+			CheckBracketsClosed();
 
 			if (m_nNumIfElse > 0)
 				throw ecMISSING_ELSE_CLAUSE;
@@ -696,7 +683,7 @@ bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
 			if (m_nSynFlags & noIFX)
 				throw ecUNEXPECTED_OPERATOR;
 
-			m_nSynFlags = noPFX | noIFX | noOPT | noBC | noIC | noIO | noEND | noCOMMA | noNEWLINE | noIF | noELSE;
+			m_nSynFlags = noPFX | noIFX | noOPT | noBC | noSBC | noIO | noEND | noCOMMA | noNEWLINE | noIF | noELSE;
 			return true;
 		}
 
@@ -794,6 +781,8 @@ bool TokenReader::IsPostOpTok(ptr_tok_type &a_Tok)
 			if (m_nSynFlags & noPFX)
 				throw ecUNEXPECTED_OPERATOR;
 
+			CheckSpaceInLiteral(ecUNEXPECTED_OPERATOR);
+
 			m_nSynFlags = noVAL | noVAR | noFUN | noBO | noPFX /*| noIO*/ | noIF;
 			return true;
 		}
@@ -853,7 +842,7 @@ bool TokenReader::IsOprt(ptr_tok_type &a_Tok)
 				a_Tok = ptr_tok_type(item->second->Clone());
 
 				m_nPos += (int)a_Tok->GetIdent().length();
-				m_nSynFlags = noBC | noIO | noIC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
+				m_nSynFlags = noBC | noIO | noSBC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
 				return true;
 			}
 		}
@@ -899,7 +888,7 @@ bool TokenReader::IsShortCutOprt(ptr_tok_type &a_Tok)
 			a_Tok = ptr_tok_type(item->second->Clone());
 
 			m_nPos += (int)a_Tok->GetIdent().length();
-			m_nSynFlags = noBC | noIO | noIC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
+			m_nSynFlags = noBC | noIO | noSBC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
 			return true;
 		}
 
@@ -1029,6 +1018,141 @@ bool TokenReader::IsVarOrConstTok(ptr_tok_type &a_Tok)
 }
 
 //---------------------------------------------------------------------------
+/** \brief Returns true if the innermost open bracket belongs to a matrix literal. */
+bool TokenReader::IsInLiteral() const
+{
+	return !m_vBrackets.empty() && m_vBrackets.back().code == cmSBO;
+}
+
+//---------------------------------------------------------------------------
+void TokenReader::CheckBracketsClosed() const
+{
+	if (!m_vBrackets.empty())
+		throw IsInLiteral() ? ecMISSING_SQR_BRACKET : ecMISSING_PARENS;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Reject whitespace in front of the current token inside of matrix literals.
+
+	Whitespace separates the elements of a literal. It can not be used in the middle of an 
+	element, such as in "[sin (1)]" or "[a ']".
+*/
+void TokenReader::CheckSpaceInLiteral(EErrorCodes errc) const
+{
+	if (m_bSpaceBefore && IsInLiteral())
+		throw errc;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Check for whitespace separating two elements of a matrix literal: "[1 2]" 
+
+	The rules are the same as in MATLAB: "[a -b]" has two elements, "[a - b]" and "[a-b]" have one.
+*/
+bool TokenReader::IsElementSeparator(ptr_tok_type &a_Tok)
+{
+	// There must be a complete value in front of the whitespace
+	if (!m_bSpaceBefore || !IsInLiteral() || !(m_nSynFlags & noVAL) || (m_nSynFlags & noOPT))
+		return false;
+
+	const char_type c = m_sExpr[m_nPos];
+	string_type sTok;
+	bool bNewElement;
+	if (ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos) != m_nPos)
+	{
+		// Binary operators may have names too, i.e. "and"
+		bNewElement = !m_pOprtDef->count(sTok) && !m_pOprtShortcutDef->count(sTok);
+	}
+	else if (c == _T('.'))
+		bNewElement = m_sExpr[m_nPos + 1] >= _T('0') && m_sExpr[m_nPos + 1] <= _T('9');
+	else if (c == _T('(') || c == _T('[') || c == _T('"'))
+		bNewElement = true;
+	else
+	{
+		// Length of the longest operator found at the current position
+		auto MatchLength = [this](const auto &oprtDef)
+		{
+			std::size_t len = 0;
+			for (const auto &item : oprtDef)
+			{
+				if (item.first.length() > len && m_sExpr.compare(m_nPos, item.first.length(), item.first) == 0)
+					len = item.first.length();
+			}
+			return len;
+		};
+
+		std::size_t nInfix = MatchLength(*m_pInfixOprtDef);
+		std::size_t nBinary = std::max(MatchLength(*m_pOprtDef), MatchLength(*m_pOprtShortcutDef));
+		bNewElement = nInfix > 0 && (nBinary == 0 || (nBinary <= nInfix && m_sExpr[m_nPos + nInfix] != _T(' ')));
+	}
+
+	if (!bNewElement)
+		return false;
+
+	++m_vBrackets.back().rows.back();
+	m_nSynFlags = noBC | noSBC | noOPT | noEND | noNEWLINE | noCOMMA | noPFX | noIO | noIF | noELSE;
+	a_Tok = ptr_tok_type(new GenericToken(cmARG_SEP, _T(" ")));
+	return true;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Check for the left hand side of a multiple assignment: "[a,b] =" */
+bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
+{
+	// Only allowed at the beginning of a statement
+	if (m_sExpr[m_nPos] != _T('[') || (m_eLastTokCode != cmUNKNOWN && m_eLastTokCode != cmSCRIPT_NEWLINE))
+		return false;
+
+	// Find the end of the bracket. There must be an assignment operator next to it, otherwise
+	// this is a matrix literal. Quotes may only occur in literals.
+	int nEnd = m_nPos, nDepth = 0;
+	do
+	{
+		nEnd = (int)m_sExpr.find_first_of(_T("[]\"\n#"), nEnd);
+		if (nEnd == (int)string_type::npos || (m_sExpr[nEnd] != _T('[') && m_sExpr[nEnd] != _T(']')))
+			return false;
+
+		nDepth += (m_sExpr[nEnd++] == _T('[')) ? 1 : -1;
+	} while (nDepth > 0);
+
+	int nAssign = (int)m_sExpr.find_first_not_of(_T(' '), nEnd);
+	if (nAssign == (int)string_type::npos || m_sExpr[nAssign] != _T('=') || m_sExpr[nAssign + 1] == _T('='))
+		return false;
+
+	std::vector<ptr_tok_type> vTargets;
+	++m_nPos;
+	do
+	{
+		// Targets are separated by a comma or by whitespace
+		if (!vTargets.empty() && m_sExpr[m_nPos] == _T(','))
+			++m_nPos;
+		SkipCommentsAndWhitespaces();
+
+		m_nSynFlags = 0;
+		int nStart = m_nPos;
+		ptr_tok_type pTok;
+		bool bFound = IsVarOrConstTok(pTok) || 
+			((m_pParser->m_bIsQueryingExprVar || m_pParser->m_bAutoCreateVar) && !IsFunTok(pTok) && IsUndefVarTok(pTok));
+		int nTargetEnd = m_nPos;
+		SkipCommentsAndWhitespaces();
+
+		if (!bFound || !pTok->AsIValue()->IsVariable() || 
+			(m_nPos == nTargetEnd && m_sExpr[m_nPos] != _T(',') && m_sExpr[m_nPos] != _T(']')))
+		{
+			ErrorContext err(ecASSIGNEMENT_TO_VALUE, nStart, _T("="));
+			err.Expr = m_sExpr;
+			throw ParserError(err);
+		}
+
+		vTargets.push_back(pTok);
+	} while (m_sExpr[m_nPos] != _T(']'));
+
+	m_nPos = nAssign + 1;
+	m_nSynFlags = noBC | noIO | noSBC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
+	a_Tok = ptr_tok_type(new OprtMultiAssign(vTargets));
+	return true;
+}
+
+//---------------------------------------------------------------------------
 bool TokenReader::IsComment()
 {
 	return false;
@@ -1045,6 +1169,11 @@ bool TokenReader::IsUndefVarTok(ptr_tok_type &a_Tok)
 	string_type sTok;
 	int iEnd = ExtractToken(m_pParser->ValidNameChars(), sTok, m_nPos);
 	if (iEnd == m_nPos || (sTok.size() > 0 && sTok[0] >= _T('0') && sTok[0] <= _T('9')))
+		return false;
+
+	// An unknown name in front of a bracket is most likely a misspelled function
+	int iNext = (int)m_sExpr.find_first_not_of(_T(' '), iEnd);
+	if (sTok == c_ReservedName || (iNext != (int)string_type::npos && m_sExpr[iNext] == _T('(')))
 		return false;
 
 	if (m_nSynFlags & noVAR)

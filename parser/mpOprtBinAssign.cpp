@@ -75,8 +75,52 @@ MUP_NAMESPACE_START
       throw ParserError(err);
     }
 
+    // A matrix can not be an element of another matrix
+    if (pVar->IsFlagSet(IToken::flMATRIX_CELL) && stack[1]->IsMatrix())
+      throw MatrixError("Matrix dimension mismatch");
+
     *pVar = *stack[1]; //pVar->SetFloat(stack[1]->GetFloat());
     Return(stack, 0, *pVar); 
+  }
+
+  //---------------------------------------------------------------------
+  //
+  //  class OprtMultiAssign
+  //
+  //---------------------------------------------------------------------
+
+  OprtMultiAssign::OprtMultiAssign(const std::vector<ptr_tok_type> &targets)
+    :IOprtInfix(_T("[]="), (int)prASSIGN)
+    ,m_targets(targets)
+  {}
+
+  //---------------------------------------------------------------------
+  int OprtMultiAssign::GetTargetCount() const
+  {
+    return (int)m_targets.size();
+  }
+
+  //---------------------------------------------------------------------
+  /** \brief Assign the values left on the stack by a function to the target variables. 
+
+    The first value remains on the stack, it is the result of the assignment.
+  */
+  void OprtMultiAssign::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+  {
+    for (std::size_t i = 0; i < m_targets.size(); ++i)
+      *m_targets[i]->AsIValue() = *stack[i];
+  }
+
+  //---------------------------------------------------------------------
+  const char_type* OprtMultiAssign::GetDesc() const
+  {
+    return _T("'[a,b]=' multiple assignment operator");
+  }
+
+  //---------------------------------------------------------------------
+  IToken* OprtMultiAssign::Clone() const
+  {
+    return new OprtMultiAssign(*this);
   }
 
   //---------------------------------------------------------------------

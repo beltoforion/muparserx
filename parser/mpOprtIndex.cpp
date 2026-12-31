@@ -44,8 +44,27 @@ MUP_NAMESPACE_START
     {}
 
     //-----------------------------------------------------------------------------------------------
+    /** \brief Convert a one based index into a zero based matrix position. */
+    static int ToMatrixPos(const IValue &idx, int size)
+    {
+        if (!idx.IsInteger())
+        {
+            ErrorContext errc(ecTYPE_CONFLICT_IDX);
+            errc.Type1 = idx.GetType();
+            errc.Type2 = 'i';
+            throw ParserError(errc);
+        }
+
+        int_type i = idx.GetInteger();
+        if (i < 1 || i > size)
+            throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS, -1, idx.GetIdent()));
+
+        return (int)i - 1;
+    }
+
+    //-----------------------------------------------------------------------------------------------
     /** \brief Index operator implementation
-    \param stack The indexed value followed by the indices
+    \param stack The indexed value followed by the indices. Indices are one based.
     \param argc One more than the number of indices (=dimension) used in the expression. There must 
             be 1 or 2 indices since three dimensional data structures are not supported by muParserX.
     */
@@ -55,44 +74,31 @@ MUP_NAMESPACE_START
         {
             int rows = stack[0]->GetRows();
             int cols = stack[0]->GetCols();
-            bool bArgIsVariable = stack[0]->IsVariable();
+            int row = 0, col = 0;
+
+            if (argc == 3)
+            {
+                row = ToMatrixPos(*stack[1], rows);
+                col = ToMatrixPos(*stack[2], cols);
+            }
+            else if (argc == 2 && cols == 1)
+                row = ToMatrixPos(*stack[1], rows);
+            else if (argc == 2 && rows == 1)
+                col = ToMatrixPos(*stack[1], cols);
+            else
+                throw ParserError(ErrorContext(ecINDEX_DIMENSION, -1, GetIdent()));
 
             // If the index operator is applied to a variable the return value is also a variable
             // pointing to a specific cell in the matrix. If the operator is applied to a value
             // the return value is also a value.
-            switch (argc - 1)
+            if (stack[0]->IsVariable())
             {
-            case 1:
-                if (cols == 1)
-                {
-                    if (bArgIsVariable) 
-                        stack[0].Reset(new Variable(&(stack[0]->At(*stack[1], Value(0.0)))));
-                    else
-                        *stack[0] = stack[0]->At(*stack[1], Value(0.0));
-                }
-                else if (rows == 1)
-                {
-                    if (bArgIsVariable) 
-                        stack[0].Reset(new Variable(&(stack[0]->At(Value(0.0), *stack[1]))));
-                    else
-                        *stack[0] = stack[0]->At(Value(0.0), *stack[1]);
-                }
-                else
-                {
-                    throw ParserError(ErrorContext(ecINDEX_DIMENSION, -1, GetIdent()));
-                }
-                break;
-
-            case 2:
-                if (bArgIsVariable)
-                    stack[0].Reset(new Variable(&(stack[0]->At(*stack[1], *stack[2]))));
-                else
-	                *stack[0] = stack[0]->At(*stack[1], *stack[2]);
-                break;
-
-            default:
-                throw ParserError(ErrorContext(ecINDEX_DIMENSION, -1, GetIdent()));
+                Variable *pCell = new Variable(&stack[0]->At(row, col));
+                pCell->AddFlags(IToken::flMATRIX_CELL);
+                stack[0].Reset(pCell);
             }
+            else
+                Return(stack, 0, stack[0]->At(row, col));
         }
         catch(ParserError &exc)
         {

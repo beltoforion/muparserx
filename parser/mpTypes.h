@@ -158,8 +158,8 @@ enum ECmdCode
     cmBC                =  1,  ///< Operator item:  closing bracket
     cmIO                =  2,  ///< Operator item:  index operator opening
     cmIC                =  3,  ///< Operator item:  index operator closing
-	cmCBO               =  4,  ///< Operator item:  curly bracket (opening)
-	cmCBC               =  5,  ///< Operator item:  curly bracket (closing)
+    cmSBO               =  4,  ///< Operator item:  square bracket (opening a matrix literal)
+    cmSBC               =  5,  ///< Operator item:  square bracket (closing a matrix literal)
     cmARG_SEP           =  6,  ///< Operator item:  comma
     cmIF                =  7,  ///< Ternary if then else operator
     cmELSE              =  8,  ///< Ternary if then else operator
@@ -225,10 +225,8 @@ enum ESynCodes
 {
     noBO      = 1 <<  0,  ///< to avoid i.e. "cos(7)("
     noBC      = 1 <<  1,  ///< to avoid i.e. "sin)" or "()"
-    noIO      = 1 <<  2,  ///< No opening bracket "["
-    noIC      = 1 <<  3,  ///< No closing bracket "]"
-	noCBO     = 1 <<  4,  ///< No opening curly bracket
-	noCBC     = 1 <<  5,  ///< No opening closing bracket
+    noIO      = 1 <<  2,  ///< An opening bracket "(" does not start an index
+    noSBC     = 1 <<  3,  ///< No closing square bracket "]"
     noVAL     = 1 <<  6,  ///< to avoid i.e. "tan 2" or "sin(8)3.14"
     noVAR     = 1 <<  7,  ///< to avoid i.e. "sin a" or "sin(8)a"
     noCOMMA   = 1 <<  8,  ///< to avoid i.e. ",," or "+," ...
@@ -241,7 +239,7 @@ enum ESynCodes
     noELSE    = 1 << 15,
     noNEWLINE = 1 << 16,  ///< to avoid i.e. "a+\nb" or "sin(\na)"
 
-    sfSTART_OF_LINE = noOPT | noBC | noPFX | noCOMMA | noIO | noIC | noIF | noELSE,
+    sfSTART_OF_LINE = noOPT | noBC | noPFX | noCOMMA | noIO | noSBC | noIF | noELSE,
     sfALLOW_NONE    = ~0  ///< All of he above flags set
 };
 
@@ -362,6 +360,8 @@ enum EErrorCodes
 
     // internal errors
     ecINTERNAL_ERROR            = 51, ///< Internal error of any kind.
+
+    ecMULTI_ASSIGN              = 52, ///< Invalid right hand side of a multiple assignment
 
     // The last two are special entries
     ecCOUNT,                          ///< This is no error code, It just stores just the total number of error codes

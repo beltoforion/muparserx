@@ -28,7 +28,7 @@ Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 ## Nicht-Ziele
 
 - Vollständige MATLAB-Kompatibilität.
-- Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `[1 2 3]`, `1:5`,
+- Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `1:5`,
   `A(1,:)`, `A(1:2,2:3)`, `A(1,:) = ...`, `end` als Index, lineare Indizes `A(k)` auf Matrizen, `[]`,
   `~=`, `~x`, `[~,i] = f(x)`, `.'`, `A^2`, `A/2`, `A+1`, Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
@@ -83,6 +83,11 @@ Regeln für `Return`:
 - Frische Werte kommen wie bisher aus dem `ValueCache` des Parsers. Der Parser bindet ihn nach dem
   Erzeugen des RPN an die Callbacks.
 
+Ein Ergebnis mit 1x1 Elementen ist immer ein Skalar. `Return` setzt das für alle Operatoren und Funktionen
+durch, auch für selbst geschriebene. In 4.x war das uneinheitlich: `ones(1)` lieferte einen Skalar, `eye(1)`
+und `{5}` eine Matrix. Grenze: Eine 1x1-Matrix, die das C++-Programm als Variable anlegt, bleibt eine Matrix,
+bis sie durch eine Funktion oder einen Operator geht. **[V]**
+
 Regel für Implementierungen: erst alle Argumente lesen, dann schreiben. Die 74 vorhandenen
 Implementierungen sind einzeln darauf durchzusehen, reines Suchen und Ersetzen genügt nicht.
 
@@ -136,18 +141,21 @@ später je nach Anzahl der Ziele anders antworten können und Funktionen ohne fe
 
 ### Leerzeichen in Literalen
 
-Direkt in `[ ]`, also nicht innerhalb runder Klammern darin, sind Schreibweisen ein Fehler, die
-MATLAB als zwei Elemente liest:
+Leerzeichen trennen Elemente nach denselben Regeln wie in MATLAB. **[E]** Das gilt direkt in `[ ]`, nicht
+innerhalb runder Klammern darin, und ebenso für die Ziele einer Mehrfachzuweisung (`[r c] = size(A)`).
 
-| Ausdruck | 5.0 |
+| Ausdruck | Ergebnis |
 |---|---|
-| `[1-2]`, `[1 - 2]`, `[1- 2]`, `[1, -2]` | erlaubt |
-| `[1 -2]`, `[1 +2]` | Fehler |
-| `[a (1)]`, `[sin (1)]`, `[a ']` | Fehler |
-| `[(1 -2)]`, `[f(1 -2)]` | erlaubt |
+| `[1 2;3 4]` | wie `[1,2;3,4]` |
+| `[1 -2]`, `[a +b]` | zwei Elemente |
+| `[1-2]`, `[1 - 2]`, `[1- 2]` | ein Element |
+| `[a (1)]` | zwei Elemente |
+| `[a(1)]` | ein Element, Index |
+| `[(1 -2)]`, `[f(1 -2)]` | ein Element |
+| `[sin (1)]`, `[a ']` | Fehler |
 
-Außerhalb von `[ ]` haben Leerzeichen weiterhin keine Bedeutung. `SkipCommentsAndWhitespaces`
-überspringt sie heute spurlos, der Reader muss sich also merken, ob vor dem Token eines stand.
+Benannte Operatoren wie `and` und `or` bleiben Operatoren. Damit `[a +b]` in beiden Paketen geht, bekommt das
+komplexe Paket das bisher fehlende Vorzeichen `+`.
 
 ### Index
 
@@ -231,8 +239,7 @@ anders definieren.
 **Matrix-Syntax**
 
 1. `{1,2;3,4}` ergänzen: klein und kompatibel, aber eine Sackgasse in Richtung MATLAB. Verworfen.
-2. Volle MATLAB-Syntax in 5.0: deutlich größer, vor allem Leerzeichen als Trenner und Teilbereiche
-   als Zuweisungsziel. Verworfen.
+2. Volle MATLAB-Syntax in 5.0: deutlich größer, vor allem Teilbereiche als Zuweisungsziel. Verworfen.
 3. **Gewählt:** MATLAB-nahe Schreibweise, Mehrdeutiges ist ein Fehler.
 
 ## Reihenfolge
@@ -242,7 +249,7 @@ Nach jedem Schritt ist die Bibliothek lauffähig und getestet.
 1. Build auf C++20 umstellen, dann `Eval`, Syntax unverändert. Alle bestehenden Tests laufen mit unveränderten Ausdrücken und
    Ergebnissen durch.
 2. Mehrere Rückgabewerte in `ICallback`, `RPN` und Stackberechnung.
-3. Literale `[ ]`, Leerzeichenregeln und Mehrfachzuweisung. Index `A(1,2)`, `end`, `{ }` und die Ausgabe
+3. Literale `[ ]`, Leerzeichen als Trenner und Mehrfachzuweisung. Index `A(1,2)`, `end`, `{ }` und die Ausgabe
    gehören in denselben Schritt, weil `[ ]` sonst doppelt belegt wäre.
 4. Elementweise Operatoren und Funktionen.
 5. Neue Funktionen aus Teil 5.
@@ -257,6 +264,7 @@ Nach jedem Schritt ist die Bibliothek lauffähig und getestet.
 - Die alte Syntax (`{1,2,3}`, `A[0,0]`) wird ausdrücklich als Fehler getestet.
 - Eigene Tests für `Return`: Variable als erstes Argument bleibt unverändert, `val` verweist auf den alten
   Platz, mehr Rückgabewerte als Argumente, Aufruf ohne Argumente. Zusätzlich ein Lauf mit AddressSanitizer.
+- `ones(3)` wurde in 4.x gegen einen Spaltenvektor geprüft und bestand nur wegen der fehlenden Spaltenprüfung.
 - Der Fuzzer in `.clusterfuzzlite` baut weiterhin.
 - Geschwindigkeit vor und nach Schritt 1 messen. `bench()` aus `sample/example.cpp` bietet sich an. Wird es
   im Mittel mehr als 5 % langsamer, wird das vor Schritt 2 geklärt. **[V]**

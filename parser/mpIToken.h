@@ -73,7 +73,8 @@ MUP_NAMESPACE_START
     enum EFlags
     {
       flNONE = 0,
-      flVOLATILE = 1
+      flVOLATILE = 1,
+      flMATRIX_CELL = 2  ///< Variable referring to a single matrix element
     };
 
     virtual IToken* Clone() const = 0;

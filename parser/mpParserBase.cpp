@@ -42,6 +42,7 @@
 #include "utGeneric.h"
 #include "mpDefines.h"
 #include "mpIfThenElse.h"
+#include "mpOprtBinAssign.h"
 #include "mpScriptTokens.h"
 #include "mpOprtBinShortcut.h"
 
@@ -55,8 +56,8 @@ const char_type* g_sCmdCode[] = {
 	_T("BRCK. CLOSE      "),
 	_T("IDX OPEN         "),
 	_T("IDX CLOSE        "),
-	_T("CURLY BRCK. OPEN "),
-	_T("CURLY BRCK. CLOSE"),
+	_T("SQR BRCK. OPEN   "),
+	_T("SQR BRCK. CLOSE  "),
 	_T("ARG_SEP          "),
 	_T("IF               "),
 	_T("ELSE             "),
@@ -97,10 +98,10 @@ bool ParserXBase::s_bDumpRPN = false;
 const char_type* ParserXBase::c_DefaultOprt[] = {
 	_T("("),
 	_T(")"),
+	_T("("),  // index, the token reader decides by position
+	_T(")"),
 	_T("["),
 	_T("]"),
-	_T("{"),
-	_T("}"),
 	_T(","),
 	_T("?"),
 	_T(":"),
@@ -377,7 +378,8 @@ void ParserXBase::CheckName(const string_type& a_strName,
 {
 	if (!a_strName.length() ||
 		(a_strName.find_first_not_of(a_szCharSet) != string_type::npos) ||
-		(a_strName[0] >= (char_type)'0' && a_strName[0] <= (char_type)'9'))
+		(a_strName[0] >= (char_type)'0' && a_strName[0] <= (char_type)'9') ||
+		a_strName == TokenReader::c_ReservedName)
 	{
 		Error(ecINVALID_NAME);
 	}
@@ -450,8 +452,12 @@ void ParserXBase::DefineConst(const string_type& ident, const Value& val)
 		*/
 void ParserXBase::DefineFun(const ptr_cal_type& fun)
 {
-	if (IsFunDefined(fun->GetIdent()))
+	// "name(1)" is either a function call or an index, the name must be unique
+	if (IsFunDefined(fun->GetIdent()) || IsVarDefined(fun->GetIdent()) || IsConstDefined(fun->GetIdent()))
 		throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, fun->GetIdent()));
+
+	if (fun->GetIdent() == TokenReader::c_ReservedName)
+		Error(ecINVALID_NAME);
 
 	fun->SetParent(this);
 	m_FunDef[fun->GetIdent()] = ptr_tok_type(fun->Clone());
@@ -658,7 +664,7 @@ void ParserXBase::ApplyRemainingOprt(Stack<ptr_tok_type>& stOpt) const
 	while (stOpt.size() &&
 		stOpt.top()->GetCode() != cmBO &&
 		stOpt.top()->GetCode() != cmIO &&
-		stOpt.top()->GetCode() != cmCBO &&
+		stOpt.top()->GetCode() != cmSBO &&
 		stOpt.top()->GetCode() != cmIF)
 	{
 		ptr_tok_type& op = stOpt.top();
@@ -690,6 +696,16 @@ void ParserXBase::ApplyFunc(Stack<ptr_tok_type>& a_stOpt,
 
 	int iArgCount = (pFun->GetArgc() >= 0) ? pFun->GetArgc() : a_iArgCount;
 	pFun->SetNumArgsPresent(iArgCount);
+
+	if (auto *pAssign = dynamic_cast<OprtMultiAssign*>(pFun))
+	{
+		// The right hand side must be a function call, its token is the last one in the rpn.
+		ICallback *pRhs = (m_rpn.GetSize() > 0) ? m_rpn.GetData().back()->AsICallback() : nullptr;
+		if (pRhs == nullptr || pRhs->GetCode() != cmFUNC || pAssign->GetTargetCount() > pRhs->GetRetc())
+			Error(ecMULTI_ASSIGN, pAssign->GetExprPos(), pAssign);
+
+		pRhs->SetNumRetsPresent(pAssign->GetTargetCount());
+	}
 
 	m_nPos -= (iArgCount - 1);
 	m_rpn.Add(tok);
@@ -773,11 +789,11 @@ void ParserXBase::CreateRPN() const
 			m_rpn.Add(pTok);
 			break;
 
-		case  cmCBC:
+		case  cmSBC:
 		case  cmIC:
 		{
 			ECmdCode eStarter = (ECmdCode)(eCmd - 1);
-			MUP_VERIFY(eStarter == cmCBO || eStarter == cmIO);
+			MUP_VERIFY(eStarter == cmSBO || eStarter == cmIO);
 
 			// The argument count for parameterless functions is zero
 			// by default an opening bracket sets parameter count to 1
@@ -811,7 +827,7 @@ void ParserXBase::CreateRPN() const
 				// Reduce the index into the value registers accordingly
 				m_nPos -= iArgc;
 
-				if (eCmd == cmCBC)
+				if (eCmd == cmSBC)
 				{
 					++m_nPos;
 				}
@@ -903,7 +919,7 @@ void ParserXBase::CreateRPN() const
 			while (stOpt.size() &&
 				stOpt.top()->GetCode() != cmBO &&
 				stOpt.top()->GetCode() != cmIO &&
-				stOpt.top()->GetCode() != cmCBO &&
+				stOpt.top()->GetCode() != cmSBO &&
 				stOpt.top()->GetCode() != cmELSE &&
 				stOpt.top()->GetCode() != cmIF)
 			{
@@ -969,7 +985,7 @@ void ParserXBase::CreateRPN() const
 			m_rpn.Add(pTok);
 			break;
 
-		case  cmCBO:
+		case  cmSBO:
 		case  cmIO:
 		case  cmBO:
 			stOpt.push(pTok);
@@ -1104,7 +1120,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 		}
 		continue;
 
-		case cmCBC:
+		case cmSBC:
 		case cmOPRT_POSTFIX:
 		case cmFUNC:
 		case cmOPRT_BIN:
@@ -1126,7 +1142,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 
 			try
 			{
-				pFun->Eval(&pStack[sidx], nArgs, 1);
+				pFun->Eval(&pStack[sidx], nArgs, pFun->GetRetsPresent());
 			}
 			catch (ParserError& exc)
 			{
