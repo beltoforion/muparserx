@@ -8,64 +8,30 @@ on:
     paths-ignore:
       - '**/*.md'
 
-env:
-  CMAKE_BUILD_TYPE: Debug
-  CMAKE_BUILD_DIR: ${{ github.workspace }}/build
-
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, ubuntu-22.04, macos-latest]
+        build_type: [Debug, Release]
 
     runs-on: ${{ matrix.os }}
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
 
-    - name: Build (ascii)
-      shell: bash
+    - name: Build
       run: |
-        mkdir -p $CMAKE_BUILD_DIR
-        cd  $CMAKE_BUILD_DIR
-        cmake -DCMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE ..
-        cmake --build .
+        cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        cmake --build build --config ${{ matrix.build_type }} --parallel 4
 
-    - name: Test Examples
-      shell: bash
-      working-directory: ${{ env.CMAKE_BUILD_DIR }}
-      run: |
-        if [[ ${{ matrix.os }} == windows* ]]; then
-          EXAMPLE="$CMAKE_BUILD_TYPE/example.exe"
-        else
-          EXAMPLE="./example"
-        fi
-        $EXAMPLE &> example.log << EOF
-        quit
-        EOF
-        cat example.log
-        grep -e "Test passed.*expressions" example.log || (grep -e "Test failed.*expressions" example.log; exit 1)
+    - name: Test
+      run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure --timeout 300
 
-    - name: Build (wide string)
-      shell: bash
+    - name: Test the installed library
       run: |
-        mkdir -p $CMAKE_BUILD_DIR
-        cd  $CMAKE_BUILD_DIR
-        cmake -DUSE_WIDE_STRING=ON -DCMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE ..
-        cmake --build .
-
-    - name: Test Examples (wide string)
-      shell: bash
-      working-directory: ${{ env.CMAKE_BUILD_DIR }}
-      run: |
-        if [[ ${{ matrix.os }} == windows* ]]; then
-          EXAMPLE="$CMAKE_BUILD_TYPE/example.exe"
-        else
-          EXAMPLE="./example"
-        fi
-        $EXAMPLE &> example.log << EOF
-        quit
-        EOF
-        cat example.log
-        grep -e "Test passed.*expressions" example.log || (grep -e "Test failed.*expressions" example.log; exit 1)
+        cmake --install build --config ${{ matrix.build_type }} --prefix "${{ github.workspace }}/installed"
+        cmake -S tests/install -B build_install -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_PREFIX_PATH="${{ github.workspace }}/installed"
+        cmake --build build_install --config ${{ matrix.build_type }}
+        ctest --test-dir build_install -C ${{ matrix.build_type }} --output-on-failure

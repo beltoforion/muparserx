@@ -1,122 +1,102 @@
-########################################################################
-# Project setup
-########################################################################
 cmake_minimum_required(VERSION 3.17)
-project(muparserx CXX)
+
+# The version is defined in Defines.h
+file(READ include/muparserx/Defines.h defines_h)
+string(REGEX MATCH "MUP_PARSER_VERSION [^0-9]*([0-9]+\\.[0-9]+\\.[0-9]+)" _ "${defines_h}")
+if(NOT CMAKE_MATCH_1)
+    message(FATAL_ERROR "Failed to extract the version number from Defines.h")
+endif()
+project(muparserx VERSION ${CMAKE_MATCH_1} LANGUAGES CXX)
+
+# Examples, tests and the installation are off by default if muparserx is a part of another project
+set(top_level OFF)
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    set(top_level ON)
+    if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+        set(CMAKE_BUILD_TYPE Release CACHE STRING "Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
+    endif()
+endif()
+
+option(BUILD_SHARED_LIBS "Build a shared library" OFF)
+option(BUILD_EXAMPLES "Build the example application" ${top_level})
+option(BUILD_TESTS "Build the tests" ${top_level})
+option(MUPARSERX_INSTALL "Install muparserx" ${top_level})
+
+include(GNUInstallDirs)
 
 ########################################################################
-# Extract version
+# Library
 ########################################################################
-set(MUPARSERX_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/parser)
-file(READ "${MUPARSERX_SOURCE_DIR}/mpDefines.h" mpDefines_h)
-string(REGEX MATCH "\\#define MUP_PARSER_VERSION _T\\(\"([0-9]+\\.[0-9]+\\.[0-9]+) \\(" MUPARSERX_VERSION_MATCHES "${mpDefines_h}")
-if(NOT MUPARSERX_VERSION_MATCHES)
-    message(FATAL_ERROR "Failed to extract version number from mpDefines.h")
-endif(NOT MUPARSERX_VERSION_MATCHES)
-set(MUPARSERX_VERSION ${CMAKE_MATCH_1})
+file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB headers CONFIGURE_DEPENDS include/muparserx/*.h)
+add_library(muparserx ${sources} ${headers})
+add_library(muparserx::muparserx ALIAS muparserx)
 
-########################################################################
-# Compiler specific flags
-########################################################################
-if(CMAKE_COMPILER_IS_GNUCXX OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
-    set(CMAKE_CXX_FLAGS_DEBUG "-D_DEBUG -g3 -gdwarf-3")
-    set(CMAKE_CXX_FLAGS_COVERAGE "-D_DEBUG -g3 -gdwarf-3 --coverage")
+target_compile_features(muparserx PUBLIC cxx_std_20)
+target_include_directories(muparserx PUBLIC
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+set_target_properties(muparserx PROPERTIES
+    CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON
+    WINDOWS_EXPORT_ALL_SYMBOLS ON
+    VERSION ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION})
 
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pedantic")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wextra")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++20")
+if(UNIX)
+    target_link_libraries(muparserx PRIVATE m)
+endif()
 
-endif(CMAKE_COMPILER_IS_GNUCXX OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
-
+# Settings for the code of this project, not used by programs using the library
+add_library(muparserx_options INTERFACE)
 if(MSVC)
-    add_compile_options(/MP) #multi-core build
-    add_compile_options(/std:c++20)
-endif(MSVC)
+    target_compile_options(muparserx_options INTERFACE /MP /utf-8)
+else()
+    target_compile_options(muparserx_options INTERFACE -Wall -Wextra -pedantic)
+    target_compile_definitions(muparserx_options INTERFACE $<$<CONFIG:Debug>:_DEBUG>)
+endif()
+target_link_libraries(muparserx PRIVATE $<BUILD_INTERFACE:muparserx_options>)
 
 ########################################################################
-# Build library
-# Defaults to static, set BUILD_SHARED_LIBS=ON for shared
+# Examples and tests
 ########################################################################
-file(GLOB MUPARSERX_SOURCES "${MUPARSERX_SOURCE_DIR}/*.cpp")
-include_directories(${MUPARSERX_SOURCE_DIR})
-add_library(muparserx ${MUPARSERX_SOURCES})
-set_target_properties(muparserx PROPERTIES VERSION ${MUPARSERX_VERSION})
-set_property(TARGET muparserx PROPERTY POSITION_INDEPENDENT_CODE TRUE)
-set_target_properties(muparserx PROPERTIES SOVERSION ${MUPARSERX_VERSION})
-set_target_properties(muparserx PROPERTIES VERSION ${MUPARSERX_VERSION})
-
-#link with lib math when found
-find_library(
-    M_LIBRARY NAMES m
-    PATHS /usr/lib /usr/lib64
-)
-if(M_LIBRARY)
-    target_link_libraries(muparserx ${M_LIBRARY})
-endif(M_LIBRARY)
-
-install(TARGETS muparserx
-    LIBRARY DESTINATION lib${LIB_SUFFIX} # .so file
-    ARCHIVE DESTINATION lib${LIB_SUFFIX} # .lib file
-    RUNTIME DESTINATION bin              # .dll file
-)
-
-########################################################################
-# Build pkg config file
-########################################################################
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/muparserx.in.pc
-    ${CMAKE_CURRENT_BINARY_DIR}/muparserx.pc
-@ONLY)
-
-install(
-    FILES ${CMAKE_CURRENT_BINARY_DIR}/muparserx.pc
-    DESTINATION lib${LIB_SUFFIX}/pkgconfig
-)
-
-########################################################################
-# Install project config
-########################################################################
-configure_file(
-    ${PROJECT_SOURCE_DIR}/cmake/muparserxConfigVersion.in.cmake
-    ${PROJECT_BINARY_DIR}/muparserxConfigVersion.cmake
-@ONLY)
-set(cmake_files
-    ${PROJECT_SOURCE_DIR}/cmake/muparserxConfig.cmake
-    ${PROJECT_BINARY_DIR}/muparserxConfigVersion.cmake)
-if (UNIX)
-    install(FILES ${cmake_files} DESTINATION share/cmake/muparserx)
-elseif (WIN32)
-    install(FILES ${cmake_files} DESTINATION cmake)
-endif ()
-
-########################################################################
-# Install headers
-########################################################################
-file(GLOB MUPARSERX_HEADERS "${MUPARSERX_SOURCE_DIR}/*.h")
-install(
-    FILES ${MUPARSERX_HEADERS}
-    DESTINATION include/muparserx
-)
-
-########################################################################
-# Options
-########################################################################
-
-option(BUILD_EXAMPLES "enable building example applications" ON)
 if(BUILD_EXAMPLES)
     add_executable(example sample/example.cpp sample/timer.cpp)
-    target_link_libraries(example muparserx)
-endif(BUILD_EXAMPLES)
+    target_link_libraries(example PRIVATE muparserx::muparserx muparserx_options)
+endif()
 
-option(USE_WIDE_STRING "use UNICODE characters" OFF)
-if(USE_WIDE_STRING)
-    add_compile_definitions(MUP_USE_WIDE_STRING)
-endif(USE_WIDE_STRING)
+if(BUILD_TESTS)
+    enable_testing()
+    add_executable(muparserx_test tests/main.cpp tests/Test.cpp)
+    target_link_libraries(muparserx_test PRIVATE muparserx::muparserx muparserx_options)
+    add_test(NAME muparserx_test COMMAND muparserx_test)
+endif()
 
 ########################################################################
-# Print summary
+# Installation
 ########################################################################
+if(MUPARSERX_INSTALL)
+    include(CMakePackageConfigHelpers)
+    set(config_dir ${CMAKE_INSTALL_LIBDIR}/cmake/muparserx)
 
-message(STATUS "Building muparserx version: ${MUPARSERX_VERSION}")
-message(STATUS "Using install prefix: ${CMAKE_INSTALL_PREFIX}")
+    install(TARGETS muparserx EXPORT muparserxTargets
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx)
+    install(EXPORT muparserxTargets NAMESPACE muparserx:: DESTINATION ${config_dir})
+
+    configure_package_config_file(cmake/muparserxConfig.cmake.in muparserxConfig.cmake
+        INSTALL_DESTINATION ${config_dir}
+        PATH_VARS CMAKE_INSTALL_INCLUDEDIR)
+    write_basic_package_version_file(muparserxConfigVersion.cmake COMPATIBILITY SameMajorVersion)
+    install(FILES
+        ${PROJECT_BINARY_DIR}/muparserxConfig.cmake
+        ${PROJECT_BINARY_DIR}/muparserxConfigVersion.cmake
+        DESTINATION ${config_dir})
+
+    configure_file(cmake/muparserx.pc.in muparserx.pc @ONLY)
+    install(FILES ${PROJECT_BINARY_DIR}/muparserx.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+endif()
+
+message(STATUS "Building muparserx version: ${PROJECT_VERSION}")

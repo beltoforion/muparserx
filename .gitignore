@@ -21,3 +21,4 @@ example
 cmake_install.cmake
 muparserx.pc
 muparserxConfigVersion.cmake
+/build*/

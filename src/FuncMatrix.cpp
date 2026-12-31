@@ -1,0 +1,387 @@
+/** \file
+    \brief Definition of functions for complex valued operations.
+
+    <pre>
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+    |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+    |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+          \/                     \/           \/     \/           \_/
+
+    muParserX - A C++ math parser library with array and string support
+    Copyright (C) 2026, Ingo Berg
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+    INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+    NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+    WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+    </pre>
+    */
+#include "muparserx/FuncMatrix.h"
+
+//--- Standard includes ----------------------------------------------------
+#include <climits>
+#include <algorithm>
+#include <cmath>
+#include <cassert>
+#include <complex>
+#include <iostream>
+#include <utility>
+#include <vector>
+
+//--- Parser framework -----------------------------------------------------
+#include "muparserx/Value.h"
+#include "muparserx/Error.h"
+#include "muparserx/LinAlg.h"
+#include "muparserx/ParserBase.h"
+
+
+MUP_NAMESPACE_START
+
+namespace
+{
+    int ToMatrixDim(int_type v)
+    {
+        if (v < 1)
+            throw MatrixError("Invalid matrix dimensions");
+
+        return static_cast<int>(std::min<int_type>(v, INT_MAX));
+    }
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixOnes
+//
+//-----------------------------------------------------------------------
+
+FunMatrixOnes::FunMatrixOnes()
+:ICallback(cmFUNC, _T("ones"), -1)
+{}
+
+//-----------------------------------------------------------------------
+FunMatrixOnes::~FunMatrixOnes()
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixOnes::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc < 1 || argc>2)
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_NUMBER_OF_PARAMETERS;
+        err.Arg = argc;
+        err.Ident = GetIdent();
+        throw ParserError(err);
+    }
+
+    int_type m = stack[0]->GetInteger(),
+        n = (argc == 1) ? m : stack[1]->GetInteger();
+
+    if (m == n && n == 1)
+    {
+        Return(stack, 0, 1.0); // unboxing of 1x1 matrices
+    }
+    else
+    {
+        Return(stack, 0, matrix_type(ToMatrixDim(m), ToMatrixDim(n), 1.0));
+    }
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixOnes::GetDesc() const
+{
+    return _T("ones(x [, y]) - Returns a matrix whose elements are all 1.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixOnes::Clone() const
+{
+    return new FunMatrixOnes(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixZeros
+//
+//-----------------------------------------------------------------------
+
+FunMatrixZeros::FunMatrixZeros()
+    :ICallback(cmFUNC, _T("zeros"), -1)
+{}
+
+//-----------------------------------------------------------------------
+FunMatrixZeros::~FunMatrixZeros()
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixZeros::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc < 1 || argc>2)
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_NUMBER_OF_PARAMETERS;
+        err.Arg = argc;
+        err.Ident = GetIdent();
+        throw ParserError(err);
+    }
+
+    int_type m = stack[0]->GetInteger(),
+        n = (argc == 1) ? m : stack[1]->GetInteger();
+
+    if (m == n && n == 1)
+    {
+        Return(stack, 0, 0.0);  // unboxing of 1x1 matrices
+    }
+    else
+    {
+        Return(stack, 0, matrix_type(ToMatrixDim(m), ToMatrixDim(n), 0.0));
+    }
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixZeros::GetDesc() const
+{
+    return _T("zeros(x [, y]) - Returns a matrix whose elements are all 0.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixZeros::Clone() const
+{
+    return new FunMatrixZeros(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixEye
+//
+//-----------------------------------------------------------------------
+
+FunMatrixEye::FunMatrixEye()
+    :ICallback(cmFUNC, _T("eye"), -1)
+{}
+
+//-----------------------------------------------------------------------
+FunMatrixEye::~FunMatrixEye()
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixEye::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc < 1 || argc>2)
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_NUMBER_OF_PARAMETERS;
+        err.Arg = argc;
+        err.Ident = GetIdent();
+        throw ParserError(err);
+    }
+
+    int_type m = stack[0]->GetInteger();
+    int_type n = (argc == 1) ? m : stack[1]->GetInteger();
+
+    matrix_type eye(ToMatrixDim(m), ToMatrixDim(n), 0.0);
+
+    for (int i = 0; i < std::min(m, n); ++i)
+    {
+        eye.Set(i, i, Value(1.0));
+    }
+
+    Return(stack, 0, eye);
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixEye::GetDesc() const
+{
+    return _T("eye(x, y) - returns a matrix with ones on its diagonal and zeros elsewhere.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixEye::Clone() const
+{
+    return new FunMatrixEye(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixSize
+//
+//-----------------------------------------------------------------------
+
+FunMatrixSize::FunMatrixSize()
+    :ICallback(cmFUNC, _T("size"), -1, 2)
+{}
+
+//-----------------------------------------------------------------------
+FunMatrixSize::~FunMatrixSize()
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int nret)
+{
+    if (argc != 1)
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_NUMBER_OF_PARAMETERS;
+        err.Arg = argc;
+        err.Ident = GetIdent();
+        throw ParserError(err);
+    }
+
+    float_type rows = (float_type)stack[0]->GetRows();
+    float_type cols = (float_type)stack[0]->GetCols();
+    if (nret == 2)
+    {
+        // [r,c] = size(m)
+        Return(stack, 0, rows);
+        Return(stack, 1, cols);
+        return;
+    }
+
+    Return(stack, 0, matrix_type(1, 2, std::vector<float_type>{ rows, cols }));
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixSize::GetDesc() const
+{
+    return _T("size(x) - returns the matrix dimensions.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixSize::Clone() const
+{
+    return new FunMatrixSize(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixSort
+//
+//-----------------------------------------------------------------------
+
+FunMatrixSort::FunMatrixSort()
+:ICallback(cmFUNC, _T("sort"), 1, 2)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
+{
+    const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
+    if (rows != 1 && cols != 1)
+        throw MatrixError("Vector expected");
+
+    // Values and their original position
+    std::vector<std::pair<float_type, int>> elems;
+    for (int i = 0; i < rows * cols; ++i)
+    {
+        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetArray().At(i % rows, i / rows);
+        if (!elem.IsNonComplexScalar())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
+
+        elems.push_back({ elem.GetFloat(), i + GetParent()->GetIndexBase() });
+    }
+
+    // Nan goes to the end
+    std::stable_sort(elems.begin(), elems.end(), [](const auto &a, const auto &b) 
+    { 
+        return a.first < b.first || (std::isnan(b.first) && !std::isnan(a.first)); 
+    });
+
+    std::vector<float_type> sorted, pos;
+    for (const auto &elem : elems)
+    {
+        sorted.push_back(elem.first);
+        pos.push_back((float_type)elem.second);
+    }
+
+    Return(stack, 0, matrix_type(rows, cols, std::move(sorted)));
+    if (nret > 1)
+        Return(stack, 1, matrix_type(rows, cols, std::move(pos)));
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixSort::GetDesc() const
+{
+    return _T("[s,k]=sort(v) - Returns the sorted elements of a vector and their original positions.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixSort::Clone() const
+{
+    return new FunMatrixSort(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixInv
+//
+//-----------------------------------------------------------------------
+
+FunMatrixInv::FunMatrixInv()
+:ICallback(cmFUNC, _T("inv"), 1)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixInv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    Return(stack, 0, LinInverse(GetParent()->GetLinAlg(), *stack[0]));
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixInv::GetDesc() const
+{
+    return _T("inv(A) - Returns the inverse of a square matrix.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixInv::Clone() const
+{
+    return new FunMatrixInv(*this);
+}
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixDet
+//
+//-----------------------------------------------------------------------
+
+FunMatrixDet::FunMatrixDet()
+:ICallback(cmFUNC, _T("det"), 1)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixDet::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    Return(stack, 0, LinDet(GetParent()->GetLinAlg(), *stack[0]));
+}
+
+//-----------------------------------------------------------------------
+const char_type* FunMatrixDet::GetDesc() const
+{
+    return _T("det(A) - Returns the determinant of a square matrix.");
+}
+
+//-----------------------------------------------------------------------
+IToken* FunMatrixDet::Clone() const
+{
+    return new FunMatrixDet(*this);
+}
+
+MUP_NAMESPACE_END

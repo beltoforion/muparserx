@@ -55,9 +55,8 @@
 #include <typeinfo>
 
 //--- muparserx framework -------------------------------------------------------------------------
-#include "mpParser.h"
-#include "mpDefines.h"
-#include "mpTest.h"
+#include "muparserx/Parser.h"
+#include "muparserx/Defines.h"
 
 //--- other includes ------------------------------------------------------------------------------
 #include "timer.h"
@@ -448,32 +447,6 @@ public:
 
 
 //-------------------------------------------------------------------------------------------------
-class FunSelfTest : public ICallback
-{
-public:
-	FunSelfTest() : ICallback(cmFUNC, _T("test"), 0)
-	{}
-
-	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
-	{
-		ParserXBase::EnableDebugDump(0, 0);
-		ParserTester pt;
-		pt.Run();
-		Return(stack, 0, (float_type)0.0);
-	}
-
-	virtual const char_type* GetDesc() const
-	{
-		return _T("test() - Runs the unit test of muparserx.");
-	}
-
-	virtual IToken* Clone() const
-	{
-		return new FunSelfTest(*this);
-	}
-}; // class FunSelfTest
-
-//-------------------------------------------------------------------------------------------------
 class FunEnableDebugDump : public ICallback
 {
 public:
@@ -600,14 +573,8 @@ void Splash()
 }
 
 //---------------------------------------------------------------------------
-void SelfTest()
+void Help()
 {
-	console() << _T("-------------------------------------------------------------------------\n\n");
-	console() << _T("Running test suite:\n\n");
-
-	ParserTester pt;
-	pt.Run();
-
 	console() << _T("-------------------------------------------------------------------------\n\n");
 	console() << _T("Special parser functions:\n");
 	console() << _T("  list_var()   - list parser variables and return the number of variables.\n");
@@ -765,7 +732,6 @@ void Calc()
 	parser.DefineFun(new FunListConst);
 	parser.DefineFun(new FunBenchmark);
 	parser.DefineFun(new FunEnableOptimizer);
-	parser.DefineFun(new FunSelfTest);
 	parser.DefineFun(new FunEnableDebugDump);
 	parser.DefineFun(new FunTest0);
 	parser.DefineFun(new FunPrint);
@@ -854,7 +820,7 @@ void Calc()
 int main(int /*argc*/, char** /*argv*/)
 {
 	Splash();
-	SelfTest();
+	Help();
 
 #if defined(MUP_USE_WIDE_STRING)
 	// Internationalization requires UNICODE as translations do contain non ASCII 

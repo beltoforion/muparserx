@@ -1,0 +1,11 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: muparserx
+Description: A mathematical expression parser library.
+URL: https://beltoforion.de/en/muparserx/5.x
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir} -I${includedir}/muparserx
+Libs: -L${libdir} -lmuparserx
+Libs.private: -lm

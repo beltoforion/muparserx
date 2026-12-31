@@ -1,4 +1,4 @@
-#include "mpParser.h"
+#include "muparserx/Parser.h"
 #include <string>
 
 using namespace mup;

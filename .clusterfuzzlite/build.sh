@@ -1,14 +1,12 @@
 #!/bin/bash -eu
 
-mkdir build
-cd build
-cmake ../
-make
+cmake -B build -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF
+cmake --build build --parallel
 
 # Copy all fuzzer executables to $OUT/
-$CXX $CFLAGS $LIB_FUZZING_ENGINE \
-  $SRC/muparserx/.clusterfuzzlite/parser_fuzzer.cpp \
-  -stdlib=libc++ -std=c++20 \
+$CXX $CXXFLAGS $LIB_FUZZING_ENGINE \
+  .clusterfuzzlite/parser_fuzzer.cpp \
+  -std=c++20 \
   -o $OUT/parser_fuzzer \
-  -I$SRC/muparserx/parser \
-  $SRC/muparserx/build/libmuparserx.a
+  -Iinclude \
+  build/libmuparserx.a
