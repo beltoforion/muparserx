@@ -684,8 +684,8 @@ bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
 	try
 	{
 		// iteraterate over all infix operator strings
-		oprt_ifx_maptype::const_iterator item = m_pInfixOprtDef->begin();
-		for (item = m_pInfixOprtDef->begin(); item != m_pInfixOprtDef->end(); ++item)
+		// (in reverse order to find the longest match first, see IsPostOpTok)
+		for (auto item = m_pInfixOprtDef->crbegin(); item != m_pInfixOprtDef->crend(); ++item)
 		{
 			if (sTok.find(item->first) != 0)
 				continue;
