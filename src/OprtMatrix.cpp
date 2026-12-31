@@ -193,9 +193,10 @@ void OprtColon::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     const float_type first = stack[0]->GetFloat(), step = (argc == 3) ? stack[1]->GetFloat() : 1,
                      last = stack[argc - 1]->GetFloat();
 
-    // Tolerance for rounding errors: 0:0.1:0.3 must have 4 elements
+    // Tolerance for rounding errors: 0:0.1:0.3 must have 4 elements. It is limited to a part of
+    // the step, there would be additional elements at the end of a range of large numbers otherwise.
     const float_type tol = 4 * std::numeric_limits<float_type>::epsilon() * std::max(std::fabs(first), std::fabs(last));
-    const float_type num = std::floor((last - first) / step + tol / std::fabs(step)) + 1;
+    const float_type num = std::floor((last - first) / step + std::min(tol / std::fabs(step), (float_type)0.25)) + 1;
 
     if (step == 0 || num < 1)
         throw ParserError(ErrorContext(ecEMPTY_MATRIX, GetExprPos(), GetIdent()));

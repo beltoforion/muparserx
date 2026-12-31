@@ -13,6 +13,7 @@
   - Your own functions can be evaluated the fast way too. Call `SetRealForm(roFUNCTION, MUP_REAL_FUNC(myfun))` in the constructor of the callback.
   - New CMake option `MUPARSERX_LONG_DOUBLE`: calculates with `long double` instead of `double`. The library is named `muparserxl` then.
   - Functions like `ln` and `sqrt` return the exact result of the real function if there is one: `ln(-0.0)` was `-inf+3.14159i`
+  - Ranges of numbers above 1e15 had additional elements at the end: `4503599627370497:4503599627370497` has one element, not five
 
 ### Changes since beta 1
 
