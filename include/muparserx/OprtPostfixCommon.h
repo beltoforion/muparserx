@@ -25,9 +25,9 @@ class OprtFact : public IOprtPostfix
 public:
     OprtFact();
 
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -39,8 +39,8 @@ class OprtPercentage : public IOprtPostfix
 public:
     OprtPercentage();
 
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 } // namespace mup

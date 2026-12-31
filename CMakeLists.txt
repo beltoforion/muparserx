@@ -61,7 +61,7 @@ target_link_libraries(muparserx PRIVATE $<BUILD_INTERFACE:muparserx_options>)
 # Examples and tests
 ########################################################################
 if(BUILD_EXAMPLES)
-    add_executable(example sample/example.cpp sample/timer.cpp)
+    add_executable(example sample/example.cpp)
     target_link_libraries(example PRIVATE muparserx::muparserx muparserx_options)
 endif()
 
@@ -87,8 +87,7 @@ if(MUPARSERX_INSTALL)
     install(EXPORT muparserxTargets NAMESPACE muparserx:: DESTINATION ${config_dir})
 
     configure_package_config_file(cmake/muparserxConfig.cmake.in muparserxConfig.cmake
-        INSTALL_DESTINATION ${config_dir}
-        PATH_VARS CMAKE_INSTALL_INCLUDEDIR)
+        INSTALL_DESTINATION ${config_dir})
     write_basic_package_version_file(muparserxConfigVersion.cmake COMPATIBILITY SameMajorVersion)
     install(FILES
         ${PROJECT_BINARY_DIR}/muparserxConfig.cmake

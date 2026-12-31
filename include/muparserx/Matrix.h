@@ -132,8 +132,8 @@ private:
         stCMPLX,
         stMIXED
     };
-    typedef std::variant<std::vector<bool>, std::vector<float_type>, std::vector<cmplx_type>, std::vector<Value>>
-        data_type;
+    using data_type =
+        std::variant<std::vector<bool>, std::vector<float_type>, std::vector<cmplx_type>, std::vector<Value>>;
 
     static EStorage StorageFor(const IValue &val);
 

@@ -63,7 +63,7 @@ public:
         : IOprtBin("++", (int)prADD_SUB, oaLEFT)
     {}
 
-    void Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
+    void Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/) override
     {
         assert(argc == 2);
         float_type a = stack[0]->GetFloat();
@@ -71,9 +71,9 @@ public:
         Return(stack, 0, a + b);
     }
 
-    const char *GetDesc() const { return "internally used operator without special meaning for unit testing"; }
+    const char *GetDesc() const override { return "internally used operator without special meaning for unit testing"; }
 
-    IToken *Clone() const { return new DbgSillyAdd(*this); }
+    IToken *Clone() const override { return new DbgSillyAdd(*this); }
 };
 
 class FunTest0 : public ICallback
@@ -83,11 +83,11 @@ public:
         : ICallback(cmFUNC, "test0", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) { Return(stack, 0, 0.0); }
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override { Return(stack, 0, 0.0); }
 
-    virtual const char *GetDesc() const { return ""; }
+    const char *GetDesc() const override { return ""; }
 
-    virtual IToken *Clone() const { return new FunTest0(*this); }
+    IToken *Clone() const override { return new FunTest0(*this); }
 }; // class FunTest0
 
 class FunReturnFalse : public ICallback
@@ -97,11 +97,11 @@ public:
         : ICallback(cmFUNC, "returnFalse", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) { Return(stack, 0, false); }
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override { Return(stack, 0, false); }
 
-    virtual const char *GetDesc() const { return ""; }
+    const char *GetDesc() const override { return ""; }
 
-    virtual IToken *Clone() const { return new FunReturnFalse(*this); }
+    IToken *Clone() const override { return new FunReturnFalse(*this); }
 }; // class FunTest0
 
 /** \brief Returns more values than it has arguments. */
@@ -112,16 +112,16 @@ public:
         : ICallback(cmFUNC, "multiret", 1, 4)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override
     {
         float_type v = stack[0]->GetFloat();
         for (int i = 0; i < GetRetc(); ++i)
             Return(stack, i, v + i);
     }
 
-    virtual const char *GetDesc() const { return ""; }
+    const char *GetDesc() const override { return ""; }
 
-    virtual IToken *Clone() const { return new FunTestMultiRet(*this); }
+    IToken *Clone() const override { return new FunTestMultiRet(*this); }
 }; // class FunTestMultiRet
 
 /** \brief The return value refers to the content of the stack position it is written to. */
@@ -132,11 +132,11 @@ public:
         : ICallback(cmFUNC, "first", 1)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) { Return(stack, 0, stack[0]->At(0, 0)); }
+    void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override { Return(stack, 0, stack[0]->At(0, 0)); }
 
-    virtual const char *GetDesc() const { return ""; }
+    const char *GetDesc() const override { return ""; }
 
-    virtual IToken *Clone() const { return new FunTestFirst(*this); }
+    IToken *Clone() const override { return new FunTestFirst(*this); }
 }; // class FunTestFirst
 
 int ParserTester::c_iCount = 0;
@@ -306,11 +306,6 @@ int ParserTester::TestMatrix()
     va.At(0) = 1.0;
     va.At(1) = 2.0;
     va.At(2) = 3.0;
-
-    //Value m2(3, 3, 0);
-    //m2.At(0, 0) = 1;  m2.At(0, 1) = 2;  m2.At(0, 2) = 3;
-    //m2.At(1, 0) = 4;  m2.At(1, 1) = 5;  m2.At(1, 2) = 6;
-    //m2.At(2, 0) = 7;  m2.At(2, 1) = 8;  m2.At(2, 2) = 9;
 
     Value m1_plus_m2(3, 3, 0);
     m1_plus_m2.At(0, 0) = 2.0;
@@ -522,7 +517,7 @@ int ParserTester::TestComplex()
     iNumErr += EqnTest("(-3)^(4/3)", std::pow(cmplx_type(-3, 0), cmplx_type(4.0 / 3, 0)), true, 0);
 
     // Issue 41:  Complex pow of small numbers zeros out the imaginary part
-    //            https://code.google.com/p/muparserx/issues/detail?id=41
+    // (Issue 41)
     iNumErr += EqnTest("(1e-15 + 1e-15*i) ^ 2", std::pow(cmplx_type(1e-15, 1e-15), 2), true, 0);
 
     iNumErr += EqnTest("sqrt(i*i)", cmplx_type(0, 1), true, 0);
@@ -624,7 +619,7 @@ int ParserTester::TestParserValue()
         if (bVar.IsScalar() || bVar.IsMatrix() || bVar.GetType() != 'b')
             iNumErr++;
 
-        // Issue 33: https://code.google.com/p/muparserx/issues/detail?id=33
+        // Issue 33
         // Remark: Type information was not properly set when invoking +=, -= operators
         {
             Value x = 1.0;
@@ -751,7 +746,7 @@ int ParserTester::TestErrorCodes()
     iNumErr += ThrowTest("sin(1,2)", ecTOO_MANY_PARAMS);
 
     // Invalid expression
-    // Issue 20: http://code.google.com/p/muparserx/issues/detail?id=20
+    // Issue 20
     iNumErr += ThrowTest(" ", ecUNEXPECTED_EOF);
 
     iNumErr += ThrowTest("sin(nonexistent_var)", ecUNASSIGNABLE_TOKEN, 4, "nonexistent_var");
@@ -1047,9 +1042,9 @@ public:
         , m_factor(factor)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int, int) override { Return(stack, 0, stack[0]->GetFloat() * m_factor); }
-    virtual const char *GetDesc() const override { return ""; }
-    virtual IToken *Clone() const override { return new OprtScale(*this); }
+    void Eval(ptr_val_type *stack, int, int) override { Return(stack, 0, stack[0]->GetFloat() * m_factor); }
+    const char *GetDesc() const override { return ""; }
+    IToken *Clone() const override { return new OprtScale(*this); }
 
 private:
     float_type m_factor;
@@ -1176,8 +1171,6 @@ int ParserTester::TestInfix()
     iNumErr += EqnTest("-(8)", (float_type)-8.0, true);
     iNumErr += EqnTest("-8", (float_type)-8.0, true);
     iNumErr += EqnTest("-(2+1)", (float_type)-3.0, true);
-    //iNumErr += EqnTest("-(f1of1(1+2*3)+1*2)", -9.0, true);
-    //iNumErr += EqnTest("-(-f1of1(1+2*3)+1*2)", 5.0, true);
     iNumErr += EqnTest("-sin(8)", (float_type)-0.989358, true);
     iNumErr += EqnTest("-sin(8)", (float_type)0.989358, false);
     iNumErr += EqnTest("3-(-a)", (float_type)4.0, true);
@@ -1186,7 +1179,7 @@ int ParserTester::TestInfix()
     iNumErr += EqnTest("--1", (float_type)1.0, true);
 
     // sign precedence
-    // Issue 14: https://code.google.com/p/muparserx/issues/detail?id=14
+    // Issue 14
     iNumErr += EqnTest("-3^2", -9.0, true);
     iNumErr += EqnTest("-b^2^3-b^8", -std::pow(b, std::pow(2.0, 3.0)) - std::pow(b, 8), true);
 
@@ -1228,7 +1221,7 @@ int ParserTester::TestMultiArg()
     iNumErr += EqnTest("first(va[2])+va[2]", (float_type)6.0, true);
 
     // added as response to this bugreport:
-    // http://code.google.com/p/muparserx/issues/detail?id=1
+    // (Issue 1)
     // cause of the error: Function tokens were not cloned in the tokenreader when beeing found.
     //                     a pointer to the one and only function onject was returned instead
     //                     consequently the argument counter was overwritten by the second function call
@@ -1328,7 +1321,7 @@ int ParserTester::TestVector()
     iNumErr += EqnTest("abs(-3)>abs(2)", true, true);
 
     // Issue 42:
-    // https://code.google.com/p/muparserx/issues/detail?id=42
+    // (Issue 42)
     v.At(0) = (float_type)1.0;
     v.At(1) = (float_type)0.0;
     v.At(2) = (float_type)0.0;
@@ -2082,8 +2075,8 @@ int ParserTester::TestLinAlg()
         {
             throw SingularMatrixError();
         }
-        virtual float_type Det(const DenseMatrix<float_type> &) const override { return 42; }
-        virtual cmplx_type Det(const DenseMatrix<cmplx_type> &) const override { return 43; }
+        float_type Det(const DenseMatrix<float_type> &) const override { return 42; }
+        cmplx_type Det(const DenseMatrix<cmplx_type> &) const override { return 43; }
     };
 
     auto Check = [&](ParserX &p, const char *szExpr, const Value &expected) {
@@ -2635,9 +2628,9 @@ int ParserTester::TestBinOp()
     iNumErr += EqnTest("-1<<45", (float_type)-35184372088832.0, true);
     iNumErr += EqnTest("8<<-2", 2.0, true);
     iNumErr += EqnTest("8<<-4", 0.0, true);
-    // Issue 25: http://code.google.com/p/muparserx/issues/detail?id=25
+    // Issue 25
     iNumErr += ThrowTest("55<<2222222", ecOVERFLOW);
-    // Issue 16: http://code.google.com/p/muparserx/issues/detail?id=16
+    // Issue 16
     iNumErr += EqnTest("true  == true && false", true == true && false, true);
     iNumErr += EqnTest("false == true && false", false == true && false, true);
     iNumErr += EqnTest("a==1.0 && a==1.0", a == 1.0 && a == 1.0, true);
@@ -2825,7 +2818,7 @@ int ParserTester::TestIfElse()
     iNumErr += EqnTest("a=false?5:b=true?3:4", 3., true);
 
     // Issue 42:  	?: operator must be last in expression
-    // https://code.google.com/p/muparserx/issues/detail?id=42
+    // (Issue 42)
     iNumErr += EqnTest("abs(0.1) < 0.25 ? (-1) : (1) + 1", fabs(0.1) < 0.25 ? (-1.) : (1.) + 1, true);
     iNumErr += EqnTest("abs(a) < 0.25 ? (-1) : (1) + 1", fabs(a) < 0.25 ? (-1.) : (1.) + 1, true);
     iNumErr += EqnTest("(abs(a) < 0.25 ? -1 : 1)", (abs(a) < 0.25 ? -1. : 1.), true);
@@ -2851,8 +2844,6 @@ int ParserTester::TestEqn()
                          "+, +, +, +, +, +, +, +, +, +, +, +, +, +, +, +, +",
                          ecUNEXPECTED_COMMA);
 
-    //	iNumErr += ThrowTest("1e1234", ecUNASSIGNABLE_TOKEN);
-    //	iNumErr += ThrowTest("-1e1234", ecUNASSIGNABLE_TOKEN);
     ;
     iNumErr += EqnTest("1e1234", std::numeric_limits<float_type>::infinity(), true);
     iNumErr += EqnTest("-1e1234", -std::numeric_limits<float_type>::infinity(), true);

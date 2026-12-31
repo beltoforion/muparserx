@@ -52,11 +52,11 @@ template <typename TVal, typename TCont = std::vector<TVal>> class Stack
 {
 private:
     /** \brief Type of the underlying container. */
-    typedef TCont cont_type;
+    using cont_type = TCont;
     cont_type m_Cont;
 
 public:
-    typedef TVal value_type;
+    using value_type = TVal;
 
     //---------------------------------------------------------------------------
     Stack()

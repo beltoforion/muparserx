@@ -47,9 +47,9 @@ class FunParserID : public ICallback
 {
 public:
     FunParserID();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunParserID
 
 //------------------------------------------------------------------------------
@@ -60,9 +60,9 @@ class FunMax : public ICallback
 {
 public:
     FunMax();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunMax
 
 //------------------------------------------------------------------------------
@@ -73,9 +73,9 @@ class FunMin : public ICallback
 {
 public:
     FunMin();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunMin
 
 //------------------------------------------------------------------------------
@@ -86,9 +86,9 @@ class FunSum : public ICallback
 {
 public:
     FunSum();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunSum
 
 //------------------------------------------------------------------------------
@@ -100,9 +100,9 @@ class FunSizeOf : public ICallback
 public:
     FunSizeOf();
     virtual ~FunSizeOf();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunSizeOf
 
 //------------------------------------------------------------------------------
@@ -113,9 +113,9 @@ class FunGcd : public ICallback
 {
 public:
     FunGcd();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunGcd
 
 //------------------------------------------------------------------------------
@@ -126,9 +126,9 @@ class FunCart2Pol : public ICallback
 {
 public:
     FunCart2Pol();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunCart2Pol
 
 //------------------------------------------------------------------------------
@@ -139,9 +139,9 @@ class FunPol2Cart : public ICallback
 {
 public:
     FunPol2Cart();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunPol2Cart
 
 //------------------------------------------------------------------------------
@@ -152,9 +152,9 @@ class FunAny : public ICallback
 {
 public:
     FunAny();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunAny
 
 //------------------------------------------------------------------------------
@@ -165,9 +165,9 @@ class FunAll : public ICallback
 {
 public:
     FunAll();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunAll
 
 } // namespace mup

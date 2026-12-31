@@ -36,7 +36,7 @@ namespace mup
 
 //---------------------------------------------------------------------------
 TokenNewline::TokenNewline()
-    : IToken(cmSCRIPT_NEWLINE)
+    : IToken(cmNEWLINE)
     , m_nOffset(0)
 {}
 
@@ -45,9 +45,6 @@ IToken *TokenNewline::Clone() const { return new TokenNewline(*this); }
 
 //---------------------------------------------------------------------------
 void TokenNewline::SetStackOffset(int nOffset) { m_nOffset = nOffset; }
-
-//---------------------------------------------------------------------------
-int TokenNewline::GetStackOffset() const { return m_nOffset; }
 
 //---------------------------------------------------------------------------
 std::string TokenNewline::AsciiDump() const

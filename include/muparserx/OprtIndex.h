@@ -55,9 +55,9 @@ class OprtIndex : public ICallback
 public:
     /** \param whole For each index: true if it is a colon selecting the whole dimension */
     explicit OprtIndex(const std::vector<bool> &whole);
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 
     /** \brief Must be called if something is assigned to the selected elements */
     void SetAssignTarget() { m_bAssignTarget = true; }
@@ -83,8 +83,8 @@ public:
         \param val Current value of the elements
     */
     IndexedValue(Value *source, const std::vector<int> &pos, bool linear, const Value &val);
-    virtual bool IsVariable() const override;
-    virtual IToken *Clone() const override;
+    bool IsVariable() const override;
+    IToken *Clone() const override;
 
     void Store(const IValue &val);
 
@@ -104,7 +104,7 @@ class TokenIndexLast : public IToken
 public:
     /** \param idx Position of the index containing this token, zero based */
     explicit TokenIndexLast(int idx);
-    virtual IToken *Clone() const override;
+    IToken *Clone() const override;
 
     void SetIndexCount(int count);
     int GetLast(const IValue &indexed, int base) const;

@@ -41,7 +41,6 @@
 
 /** \brief Pi (what else?). */
 #define MUP_CONST_PI 3.141592653589793238462643
-//#define MUP_CONST_PI    3.14159265358979323846264338327950288419716939937510L
 
 /** \brief The eulerian number. */
 #define MUP_CONST_E 2.718281828459045235360287
@@ -93,10 +92,6 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
 
     // misc
     pParser->DefineFun(new FunParserID);
-
-    // integer package
-    //  pParser->DefineOprt(new OprtLogicAnd);
-    //  pParser->DefineOprt(new OprtLogicOr);
 
     pParser->DefineOprt(new OprtAnd);
     pParser->DefineOprt(new OprtOr);

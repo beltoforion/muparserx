@@ -56,15 +56,15 @@ class IOprtBin : public ICallback, public IPrecedence
 public:
     IOprtBin(const char *a_szIdent, int nPrec, EOprtAsct eAsc);
     virtual ~IOprtBin();
-    virtual std::string AsciiDump() const;
+    std::string AsciiDump() const override;
 
     //------------------------------------------
     // IPrecedence implementation
     //------------------------------------------
 
-    virtual IPrecedence *AsIPrecedence();
-    virtual EOprtAsct GetAssociativity() const;
-    virtual int GetPri() const;
+    IPrecedence *AsIPrecedence() override;
+    EOprtAsct GetAssociativity() const override;
+    int GetPri() const override;
 
 private:
     int m_nPrec;
@@ -80,15 +80,15 @@ template <class TOprt> class OprtElementwise : public TOprt
 public:
     explicit OprtElementwise(const char *a_szIdent) { this->SetIdent(a_szIdent); }
 
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override
+    void Eval(ptr_val_type *stack, int argc, int nret) override
     {
         if (!this->EvalElementwise(stack, argc))
             TOprt::Eval(stack, argc, nret);
     }
 
-    virtual const char *GetDesc() const override { return "element-wise matrix operator"; }
+    const char *GetDesc() const override { return "element-wise matrix operator"; }
 
-    virtual IToken *Clone() const override { return new OprtElementwise(*this); }
+    IToken *Clone() const override { return new OprtElementwise(*this); }
 };
 
 //------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ class IOprtPostfix : public ICallback
 public:
     IOprtPostfix(const char *a_szIdent);
     virtual ~IOprtPostfix();
-    virtual std::string AsciiDump() const;
+    std::string AsciiDump() const override;
 }; // class IOperator
 
 //------------------------------------------------------------------------------
@@ -112,15 +112,15 @@ class IOprtInfix : public ICallback, public IPrecedence
 public:
     IOprtInfix(const char *a_szIdent, int nPrec);
     virtual ~IOprtInfix();
-    virtual std::string AsciiDump() const;
+    std::string AsciiDump() const override;
 
     //------------------------------------------
     // IPrecedence implementation
     //------------------------------------------
 
-    virtual IPrecedence *AsIPrecedence();
-    virtual int GetPri() const;
-    virtual EOprtAsct GetAssociativity() const;
+    IPrecedence *AsIPrecedence() override;
+    int GetPri() const override;
+    EOprtAsct GetAssociativity() const override;
 
 private:
     int m_nPrec;

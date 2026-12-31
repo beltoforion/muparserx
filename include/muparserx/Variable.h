@@ -55,46 +55,42 @@ public:
     Variable(const Variable &a_Var);
     Variable &operator=(const Variable &a_Var);
 
-    virtual IValue &At(int nRow, int nCol);
-    virtual IValue &At(const IValue &nRows, const IValue &nCols);
+    IValue &At(int nRow, int nCol) override;
+    IValue &At(const IValue &nRows, const IValue &nCols) override;
 
     virtual IValue &operator=(const Value &val);
-    virtual IValue &operator=(const matrix_type &val);
-    virtual IValue &operator=(const cmplx_type &val);
-    virtual IValue &operator=(int_type val);
-    virtual IValue &operator=(float_type val);
-    virtual IValue &operator=(std::string val);
-    virtual IValue &operator=(bool_type val);
-    virtual IValue &operator+=(const IValue &ref);
-    virtual IValue &operator-=(const IValue &ref);
-    virtual IValue &operator*=(const IValue &val);
+    IValue &operator=(const matrix_type &val) override;
+    IValue &operator=(const cmplx_type &val) override;
+    IValue &operator=(int_type val) override;
+    IValue &operator=(float_type val) override;
+    IValue &operator=(std::string val) override;
+    IValue &operator=(bool val) override;
+    IValue &operator+=(const IValue &ref) override;
+    IValue &operator-=(const IValue &ref) override;
+    IValue &operator*=(const IValue &val) override;
 
     virtual ~Variable();
 
-    virtual char GetType() const;
+    char GetType() const override;
 
-    virtual int_type GetInteger() const;
-    virtual float_type GetFloat() const;
-    virtual float_type GetImag() const;
-    virtual bool GetBool() const;
-    virtual const cmplx_type &GetComplex() const;
-    virtual const std::string &GetString() const;
-    virtual const matrix_type &GetArray() const;
-    virtual int GetRows() const;
-    virtual int GetCols() const;
+    int_type GetInteger() const override;
+    float_type GetFloat() const override;
+    float_type GetImag() const override;
+    bool GetBool() const override;
+    const cmplx_type &GetComplex() const override;
+    const std::string &GetString() const override;
+    const matrix_type &GetArray() const override;
+    int GetRows() const override;
+    int GetCols() const override;
 
-    virtual bool IsVariable() const;
-    virtual IToken *Clone() const;
-    virtual Value *AsValue();
-
-    void SetFloat(float_type a_fVal);
-    void SetString(const std::string &a_sVal);
-    void SetBool(bool a_bVal);
+    bool IsVariable() const override;
+    IToken *Clone() const override;
+    Value *AsValue() override;
 
     void Bind(IValue *pValue);
 
     IValue *GetPtr() const;
-    std::string AsciiDump() const;
+    std::string AsciiDump() const override;
 
 private:
     IValue *m_pVal; ///< Pointer to the value object bound to this variable

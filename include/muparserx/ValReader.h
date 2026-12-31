@@ -53,8 +53,8 @@ class DblValReader : public IValueReader
 public:
     DblValReader();
     virtual ~DblValReader();
-    virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
-    virtual IValueReader *Clone(TokenReader *pTokenReader) const override;
+    bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
+    IValueReader *Clone(TokenReader *pTokenReader) const override;
 };
 
 //------------------------------------------------------------------------------
@@ -71,8 +71,8 @@ class BoolValReader : public IValueReader
 public:
     BoolValReader();
     virtual ~BoolValReader();
-    virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
-    virtual IValueReader *Clone(TokenReader *pTokenReader) const override;
+    bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
+    IValueReader *Clone(TokenReader *pTokenReader) const override;
 };
 
 //------------------------------------------------------------------------------
@@ -88,8 +88,8 @@ class HexValReader : public IValueReader
 {
 public:
     HexValReader();
-    virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
-    virtual IValueReader *Clone(TokenReader *pTokenReader) const override;
+    bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
+    IValueReader *Clone(TokenReader *pTokenReader) const override;
 };
 
 //------------------------------------------------------------------------------
@@ -106,8 +106,8 @@ class BinValReader : public IValueReader
 public:
     BinValReader();
     virtual ~BinValReader();
-    virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
-    virtual IValueReader *Clone(TokenReader *pTokenReader) const override;
+    bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
+    IValueReader *Clone(TokenReader *pTokenReader) const override;
 };
 
 //------------------------------------------------------------------------------
@@ -124,8 +124,8 @@ class StrValReader : public IValueReader
 public:
     StrValReader();
     virtual ~StrValReader();
-    virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
-    virtual IValueReader *Clone(TokenReader *pTokenReader) const override;
+    bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_fVal) override;
+    IValueReader *Clone(TokenReader *pTokenReader) const override;
 
 private:
     std::string Unescape(const char *szExpr, int &len);

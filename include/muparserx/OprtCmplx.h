@@ -55,9 +55,9 @@ class OprtSignCmplx : public IOprtInfix
 {
 public:
     OprtSignCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class OprtSignCmplx
 
 //------------------------------------------------------------------------------
@@ -65,9 +65,9 @@ class OprtSignPosCmplx : public IOprtInfix
 {
 public:
     OprtSignPosCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class OprtSignPosCmplx
 
 //------------------------------------------------------------------------------
@@ -78,9 +78,9 @@ class OprtAddCmplx : public IOprtBin
 {
 public:
     OprtAddCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -91,9 +91,9 @@ class OprtSubCmplx : public IOprtBin
 {
 public:
     OprtSubCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -104,9 +104,9 @@ class OprtMulCmplx : public IOprtBin
 {
 public:
     OprtMulCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -117,9 +117,9 @@ class OprtDivCmplx : public IOprtBin
 {
 public:
     OprtDivCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -130,8 +130,8 @@ class OprtPowCmplx : public IOprtBin
 {
 public:
     OprtPowCmplx();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 } // namespace mup

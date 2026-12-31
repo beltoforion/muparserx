@@ -361,7 +361,6 @@ ptr_tok_type TokenReader::ReadNextToken()
 
     if ((m_nSynFlags & noPFX) && IsPostOpTok(pTok))
         return Store(pTok, token_pos); // Check for unary operators
-    // </ibg>
 
     // Now we are in trouble because there is something completely unknown....
 
@@ -764,11 +763,8 @@ bool TokenReader::IsPostOpTok(ptr_tok_type &a_Tok)
 {
     if (m_nSynFlags & noPFX)
     {
-        // <ibg 2014-05-30/> Only look for postfix operators if they are allowed at the given position.
-        //                   This will prevent conflicts with variable names such as:
-        //                   "sin(n)" where n is the postfix for "nano"
+        // "n" is a variable in "sin(n)", even if there is a postfix operator "n"
         return false;
-        // </ibg>
     }
 
     // Tricky problem with equations like "3m+5":
@@ -1185,7 +1181,7 @@ bool TokenReader::IsElementSeparator(ptr_tok_type &a_Tok)
 bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
 {
     // Only allowed at the beginning of a statement
-    if (m_sExpr[m_nPos] != '[' || (m_eLastTokCode != cmUNKNOWN && m_eLastTokCode != cmSCRIPT_NEWLINE))
+    if (m_sExpr[m_nPos] != '[' || (m_eLastTokCode != cmUNKNOWN && m_eLastTokCode != cmNEWLINE))
         return false;
 
     // Find the end of the bracket. There must be an assignment operator next to it, otherwise
@@ -1237,9 +1233,6 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
     a_Tok = ptr_tok_type(new OprtMultiAssign(vTargets));
     return true;
 }
-
-//---------------------------------------------------------------------------
-bool TokenReader::IsComment() { return false; }
 
 //---------------------------------------------------------------------------
 /** \brief Check wheter a token at a given position is an undefined variable.

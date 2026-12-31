@@ -59,7 +59,7 @@ class TokenReader
     friend class ParserXBase;
 
 public:
-    typedef std::vector<ptr_tok_type> token_buf_type;
+    using token_buf_type = std::vector<ptr_tok_type>;
 
     static const char *c_ReservedName; ///< The last valid index: v(end)
 
@@ -97,7 +97,6 @@ private:
     bool IsUndefVarTok(ptr_tok_type &t);
     bool IsMultiAssign(ptr_tok_type &t);
     bool IsElementSeparator(ptr_tok_type &t);
-    bool IsComment();
     bool IsIndexLast(ptr_tok_type &t);
     ptr_tok_type CreateSeparator(const char *szIdent);
     void OpenBracket(ECmdCode code);

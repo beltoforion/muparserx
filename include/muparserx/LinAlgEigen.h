@@ -74,8 +74,8 @@ public:
         SolveAny(A, B, X);
     }
 
-    virtual float_type Det(const DenseMatrix<float_type> &A) const override { return ToEigen(A).determinant(); }
-    virtual cmplx_type Det(const DenseMatrix<cmplx_type> &A) const override { return ToEigen(A).determinant(); }
+    float_type Det(const DenseMatrix<float_type> &A) const override { return ToEigen(A).determinant(); }
+    cmplx_type Det(const DenseMatrix<cmplx_type> &A) const override { return ToEigen(A).determinant(); }
 
 private:
     template <typename T> using matrix = Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>;

@@ -55,13 +55,13 @@ namespace mup
 class ICallback : public IToken
 {
 public:
-    typedef ParserXBase parent_type;
+    using parent_type = ParserXBase;
 
     ICallback(ECmdCode a_iCode, const char *a_szName, int a_nArgNum = 1, int a_nRetNum = 1);
-    virtual ~ICallback() override;
+    ~ICallback() override;
 
-    virtual ICallback *AsICallback() override;
-    virtual IValue *AsIValue() override;
+    ICallback *AsICallback() override;
+    IValue *AsIValue() override;
 
     /** \brief Evaluate the callback.
           \param stack Pointer into the value stack. Holds the arguments on entry and must hold
@@ -75,7 +75,7 @@ public:
       */
     virtual void Eval(ptr_val_type *stack, int argc, int nret) = 0;
     virtual const char *GetDesc() const = 0;
-    virtual std::string AsciiDump() const override;
+    std::string AsciiDump() const override;
 
     int GetArgc() const;
     int GetArgsPresent() const { return (m_nArgc != -1) ? m_nArgc : m_nArgsPresent; }
@@ -121,7 +121,7 @@ protected:
     template <typename T> void Return(ptr_val_type *stack, int idx, const T &val)
     {
         ptr_val_type &slot = stack[idx];
-        if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool_type> && !std::is_same_v<T, float_type>)
+        if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool> && !std::is_same_v<T, float_type>)
             Return(stack, idx, static_cast<float_type>(val));
         else if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, cmplx_type>)
         {

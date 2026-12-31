@@ -541,7 +541,7 @@ Matrix &Matrix::operator*=(const Matrix &rhs)
     std::visit(
         [&](auto &a) {
             typedef std::decay_t<decltype(a)> vec_type;
-            typedef typename vec_type::value_type T;
+            using T = typename vec_type::value_type;
             if constexpr (!std::is_same_v<T, bool>)
             {
                 const vec_type &b = std::get<vec_type>(buf.m_data);

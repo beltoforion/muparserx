@@ -57,9 +57,9 @@ class OprtAssign : public IOprtBin
 public:
     OprtAssign();
 
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -71,9 +71,9 @@ class OprtMultiAssign : public IOprtInfix
 {
 public:
     explicit OprtMultiAssign(const std::vector<ptr_tok_type> &targets);
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
     int GetTargetCount() const;
 
 private:
@@ -89,9 +89,9 @@ class OprtAssignAdd : public IOprtBin
 {
 public:
     OprtAssignAdd();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -103,9 +103,9 @@ class OprtAssignSub : public IOprtBin
 {
 public:
     OprtAssignSub();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -117,9 +117,9 @@ class OprtAssignMul : public IOprtBin
 {
 public:
     OprtAssignMul();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -131,9 +131,9 @@ class OprtAssignDiv : public IOprtBin
 {
 public:
     OprtAssignDiv();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 } // namespace mup

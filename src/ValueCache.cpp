@@ -63,7 +63,6 @@ void ValueCache::ReleaseAll()
 //------------------------------------------------------------------------------
 void ValueCache::ReleaseToCache(Value *pValue)
 {
-    //    std::cout << "dbg: " << ct << " ptr: " << this << " void ValueCache::ReleaseToCache(Value *pValue) \n";
     if (pValue == nullptr)
         return;
 

@@ -46,9 +46,9 @@ class PackageMatrix : public IPackage
 
 public:
     static IPackage *Instance();
-    virtual void AddToParser(ParserXBase *pParser);
-    virtual std::string GetDesc() const;
-    virtual std::string GetPrefix() const;
+    void AddToParser(ParserXBase *pParser) override;
+    std::string GetDesc() const override;
+    std::string GetPrefix() const override;
 
 private:
     static std::unique_ptr<PackageMatrix> s_pInstance;

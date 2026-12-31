@@ -84,8 +84,6 @@ public:
     virtual void SetParent(TokenReader *pTokenReader);
 
 protected:
-    const IToken *TokenHistory(std::size_t pos) const;
-
 private:
     TokenReader *m_pTokenReader; ///< Pointer to the TokenReader class used for token recognition
 }; // class IValueReader

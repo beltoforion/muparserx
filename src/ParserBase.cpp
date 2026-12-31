@@ -55,17 +55,17 @@ namespace mup
 {
 
 //------------------------------------------------------------------------------
-const char *g_sCmdCode[] = {"BRCK. OPEN       ", "BRCK. CLOSE      ", "IDX OPEN         ",
-                            "IDX CLOSE        ", "SQR BRCK. OPEN   ", "SQR BRCK. CLOSE  ",
-                            "ARG_SEP          ", "IF               ", "ELSE             ",
-                            "ENDIF            ", "JMP              ", "VAL              ",
-                            "FUNC             ", "OPRT_BIN         ", "OPRT_IFX         ",
-                            "OPRT_PFX         ", "SC_BEGIN         ", "SC_END           ",
-                            "END              ", "SCR_ENDL         ", "SCR_CMT          ",
-                            "SCR_WHILE        ", "SCR_GOTO         ", "SCR_LABEL        ",
-                            "SCR_FOR          ", "SCR_IF           ", "SCR_ELSE         ",
-                            "SCR_ELIF         ", "SCR_ENDIF        ", "SCR_FUNC         ",
-                            "IDX_LAST         ", "UNKNOWN          ", nullptr};
+const char *g_sCmdCode[] = {"BRCK. OPEN       ", "BRCK. CLOSE      ",
+                            "IDX OPEN         ", "IDX CLOSE        ",
+                            "SQR BRCK. OPEN   ", "SQR BRCK. CLOSE  ",
+                            "ARG_SEP          ", "IF               ",
+                            "ELSE             ", "ENDIF            ",
+                            "VAL              ", "FUNC             ",
+                            "OPRT_BIN         ", "OPRT_IFX         ",
+                            "OPRT_PFX         ", "SC_BEGIN         ",
+                            "SC_END           ", "END              ",
+                            "NEWLINE          ", "IDX_LAST         ",
+                            "UNKNOWN          ", nullptr};
 
 //------------------------------------------------------------------------------
 bool ParserXBase::s_bDumpStack = false;
@@ -484,7 +484,6 @@ void ParserXBase::DefineOprt(const TokenPtr<IOprtBinShortcut> &oprt)
     if (IsOprtDefined(oprt->GetIdent()))
         throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
 
-    //oprt->SetParent(this);
     m_OprtShortcutDef[oprt->GetIdent()] = ptr_tok_type(oprt->Clone());
 }
 
@@ -615,7 +614,7 @@ const val_maptype &ParserXBase::GetConst() const { return m_valDef; }
       \sa FunProt, functions
       \throw nothrow
 
-      The return type is a map of the public type #funmap_type containing the prototype
+      The return type is a map of the public type #fun_maptype containing the prototype
       definitions for all numerical parser functions. String functions are not part of
       this map. The Prototype definition is encapsulated in objects of the class FunProt
       one per parser function each associated with function names via a map construct.
@@ -744,10 +743,6 @@ void ParserXBase::CreateRPN() const
         pTokPrev = pTok;
         pTok = m_pTokenReader->ReadNextToken();
 
-#if defined(MUP_DUMP_TOKENS)
-        console() << pTok->AsciiDump() << endl;
-#endif
-
         ECmdCode eCmd = pTok->GetCode();
         switch (eCmd)
         {
@@ -859,7 +854,7 @@ void ParserXBase::CreateRPN() const
             stOpt.push(pTok);
             break;
 
-        case cmSCRIPT_NEWLINE:
+        case cmNEWLINE:
             ApplyRemainingOprt(stOpt);
             m_rpn.AddNewline(pTok, m_nPos);
             stOpt.clear();
@@ -1073,7 +1068,7 @@ const IValue &ParserXBase::ParseFromRPN() const
 
         switch (eCode)
         {
-        case cmSCRIPT_NEWLINE: sidx = -1; continue;
+        case cmNEWLINE: sidx = -1; continue;
 
         case cmVAL:
         {
@@ -1152,12 +1147,7 @@ const IValue &ParserXBase::ParseFromRPN() const
             }
             catch (ParserError &exc)
             {
-                // <ibg 20130131> Not too happy about that:
-                // Multiarg functions may throw specific error codes when evaluating.
-                // These codes would be converted to ecEVAL here. I omit the conversion
-                // for certain handpicked errors. (The reason this catch block exists is
-                // that not all exceptions contain proper metadata when thrown out of
-                // a function.)
+                // These error codes are more specific than ecEVAL but lack the position
                 if (exc.GetCode() == ecTOO_FEW_PARAMS || exc.GetCode() == ecDOMAIN_ERROR ||
                     exc.GetCode() == ecEMPTY_MATRIX || exc.GetCode() == ecSINGULAR_MATRIX ||
                     exc.GetCode() == ecOVERFLOW || exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS ||
@@ -1166,7 +1156,6 @@ const IValue &ParserXBase::ParseFromRPN() const
                     exc.GetContext().Pos = pFun->GetExprPos();
                     throw;
                 }
-                // </ibg>
                 else
                 {
                     ErrorContext err;
@@ -1196,8 +1185,7 @@ const IValue &ParserXBase::ParseFromRPN() const
                 i += static_cast<TokenIfThenElse *>(pTok)->GetOffset();
             continue;
 
-        case cmELSE:
-        case cmJMP: i += static_cast<TokenIfThenElse *>(pTok)->GetOffset(); continue;
+        case cmELSE: i += static_cast<TokenIfThenElse *>(pTok)->GetOffset(); continue;
 
         case cmENDIF: continue;
 

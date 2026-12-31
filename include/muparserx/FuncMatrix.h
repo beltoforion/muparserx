@@ -49,9 +49,9 @@ class FunMatrixOnes : public ICallback
 public:
     FunMatrixOnes();
     virtual ~FunMatrixOnes();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
@@ -64,9 +64,9 @@ class FunMatrixZeros : public ICallback
 public:
     FunMatrixZeros();
     virtual ~FunMatrixZeros();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
@@ -78,9 +78,9 @@ class FunMatrixEye : public ICallback
 public:
     FunMatrixEye();
     virtual ~FunMatrixEye();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------
@@ -92,9 +92,9 @@ class FunMatrixSize : public ICallback
 public:
     FunMatrixSize();
     virtual ~FunMatrixSize();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -105,9 +105,9 @@ class FunMatrixSort : public ICallback
 {
 public:
     FunMatrixSort();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunMatrixSort
 
 //------------------------------------------------------------------------------
@@ -118,9 +118,9 @@ class FunMatrixInv : public ICallback
 {
 public:
     FunMatrixInv();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunMatrixInv
 
 //------------------------------------------------------------------------------
@@ -131,9 +131,9 @@ class FunMatrixDet : public ICallback
 {
 public:
     FunMatrixDet();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunMatrixDet
 
 } // namespace mup

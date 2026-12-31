@@ -43,9 +43,9 @@ class FunStrLen : public ICallback
 {
 public:
     FunStrLen();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -56,9 +56,9 @@ class FunStrToUpper : public ICallback
 {
 public:
     FunStrToUpper();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -69,9 +69,9 @@ class FunStrToLower : public ICallback
 {
 public:
     FunStrToLower();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -82,9 +82,9 @@ class FunStrToDbl : public ICallback
 {
 public:
     FunStrToDbl();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class FunStrToDbl
 
 //------------------------------------------------------------------------------
@@ -95,8 +95,8 @@ class FunFormat : public ICallback
 {
 public:
     FunFormat();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 } // namespace mup

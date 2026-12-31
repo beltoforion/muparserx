@@ -32,21 +32,6 @@ void OprtFact::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
     for (float_type i = 1.0; i <= input && !std::isinf(result); i += 1.0)
     {
         result *= i;
-
-        // <ibg 20130225/> Only throw exceptions if IEEE 754 is not supported. The
-        //                 Prefered way of dealing with overflows is relying on:
-        //
-        //                      http://en.wikipedia.org/wiki/IEEE_754-1985
-        //
-        //                 If the compiler does not support IEEE 754, chances are
-        //                 you are running on a pretty fucked up system.
-        //
-        if (!std::numeric_limits<float_type>::is_iec559 &&
-            (result > std::numeric_limits<float_type>::max() || result < 1.0))
-        {
-            throw ParserError(ErrorContext(ecOVERFLOW, GetExprPos(), GetIdent()));
-        }
-        // </ibg>
     }
 
     Return(stack, 0, result);

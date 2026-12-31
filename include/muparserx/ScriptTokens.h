@@ -51,10 +51,9 @@ public:
     // IToken interface
     //---------------------------------------------
 
-    virtual IToken *Clone() const;
-    virtual std::string AsciiDump() const;
+    IToken *Clone() const override;
+    std::string AsciiDump() const override;
 
-    int GetStackOffset() const;
     void SetStackOffset(int nOffset);
 
 private:

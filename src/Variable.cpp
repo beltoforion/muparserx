@@ -103,7 +103,7 @@ IValue &Variable::operator=(std::string val)
 }
 
 //-----------------------------------------------------------------------------------------------
-IValue &Variable::operator=(bool_type val)
+IValue &Variable::operator=(bool val)
 {
     assert(m_pVal);
     return m_pVal->operator=(val);
@@ -237,27 +237,6 @@ int Variable::GetRows() const
 int Variable::GetCols() const
 {
     return Get([](const IValue &val) -> decltype(auto) { return val.GetCols(); });
-}
-
-//-----------------------------------------------------------------------------------------------
-void Variable::SetFloat(float_type a_fVal)
-{
-    assert(m_pVal);
-    *m_pVal = a_fVal;
-}
-
-//-----------------------------------------------------------------------------------------------
-void Variable::SetString(const std::string &a_sVal)
-{
-    assert(m_pVal);
-    *m_pVal = a_sVal;
-}
-
-//-----------------------------------------------------------------------------------------------
-void Variable::SetBool(bool a_bVal)
-{
-    assert(m_pVal);
-    *m_pVal = a_bVal;
 }
 
 //-----------------------------------------------------------------------------------------------

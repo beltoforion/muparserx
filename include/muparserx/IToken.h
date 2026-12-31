@@ -106,8 +106,6 @@ protected:
     IToken(ECmdCode a_iCode, std::string a_sIdent);
     IToken(const IToken &ref);
 
-    void ResetRef();
-
 private:
     /** \brief Release the token.
 
@@ -142,16 +140,16 @@ public:
     GenericToken(ECmdCode a_iCode, std::string a_sIdent);
     explicit GenericToken(ECmdCode a_iCode);
     GenericToken(const GenericToken &a_Tok);
-    virtual ~GenericToken() override;
-    virtual IToken *Clone() const override;
-    virtual std::string AsciiDump() const override;
+    ~GenericToken() override;
+    IToken *Clone() const override;
+    std::string AsciiDump() const override;
 };
 
 //------------------------------------------------------------------------------
 template <typename T> class TokenPtr
 {
 public:
-    typedef T *token_type;
+    using token_type = T *;
 
     //---------------------------------------------------------------------------
     TokenPtr(token_type p = 0)
@@ -196,7 +194,6 @@ public:
         if (m_pTok && m_pTok->DecRef() == 0)
         {
             m_pTok->Release();
-            //delete m_pTok;
         }
 
         tok->IncRef();
@@ -212,7 +209,6 @@ public:
         if (m_pTok && m_pTok->DecRef() == 0)
         {
             m_pTok->Release();
-            //delete m_pTok;
         }
 
         m_pTok = p.m_pTok;

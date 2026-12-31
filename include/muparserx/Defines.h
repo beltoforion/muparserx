@@ -39,19 +39,6 @@
 /** \brief A macro containing the version of muParserX. */
 #define MUP_PARSER_VERSION "5.0.0 (beta 2)"
 
-/** \brief A macro for setting the parser namespace. */
-#define MUP_NAMESPACE_START \
-    namespace mup           \
-    {
-
-/** \brief Closing bracket for the parser namespace macro. */
-#define MUP_NAMESPACE_END }
-
-/** \brief Floating point type used by the parser. */
-#define MUP_FLOAT_TYPE double
-
-#define MUP_INT_TYPE int64_t
-
 /** \brief Verifies whether a given condition is met.
 
   If the condition is not met an exception is thrown otherwise nothing happens.
@@ -67,16 +54,5 @@
     }
 
 #if defined(_DEBUG)
-#define MUP_TOK_CAST(TYPE, POINTER) dynamic_cast<TYPE>(POINTER);
-
-/** \brief Debug macro to force an abortion of the programm with a certain message.
-  */
-#define MUP_FAIL(MSG) \
-    bool MSG = false; \
-    assert(MSG);
-
 #define MUP_LEAKAGE_REPORT
-#else
-#define MUP_FAIL(MSG)
-#define MUP_TOK_CAST(TYPE, POINTER) static_cast<TYPE>(POINTER);
 #endif

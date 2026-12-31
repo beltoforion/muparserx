@@ -55,8 +55,8 @@ public:
                        DenseMatrix<float_type> &X) const override;
     virtual void Solve(const DenseMatrix<cmplx_type> &A, const DenseMatrix<cmplx_type> &B,
                        DenseMatrix<cmplx_type> &X) const override;
-    virtual float_type Det(const DenseMatrix<float_type> &A) const override;
-    virtual cmplx_type Det(const DenseMatrix<cmplx_type> &A) const override;
+    float_type Det(const DenseMatrix<float_type> &A) const override;
+    cmplx_type Det(const DenseMatrix<cmplx_type> &A) const override;
 };
 
 //------------------------------------------------------------------------------

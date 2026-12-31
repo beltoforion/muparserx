@@ -44,6 +44,7 @@
 #include <algorithm>
 #include <cassert>
 #include <climits>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 
@@ -75,30 +76,30 @@ class IOprtBinShortcut;
 template <typename T> class TokenPtr;
 
 /** \brief Type of a managed pointer storing parser tokens. */
-typedef TokenPtr<IToken> ptr_tok_type;
+using ptr_tok_type = TokenPtr<IToken>;
 
 /** \brief Type of a managed pointer storing callback tokens. */
-typedef TokenPtr<ICallback> ptr_cal_type;
+using ptr_cal_type = TokenPtr<ICallback>;
 
 /** \brief Type of a managed pointer storing value tokens. */
-typedef TokenPtr<IValue> ptr_val_type;
+using ptr_val_type = TokenPtr<IValue>;
 
 /** \brief Type of a managed pointer storing binary operator tokens. */
-typedef TokenPtr<IOprtBin> ptr_binop_type;
+using ptr_binop_type = TokenPtr<IOprtBin>;
 
 /** \brief Type for a vector of tokens. */
-typedef std::vector<ptr_tok_type> token_vec_type;
+using token_vec_type = std::vector<ptr_tok_type>;
 
 /** \brief Type for a vector of value items. */
-typedef std::vector<ptr_val_type> val_vec_type;
+using val_vec_type = std::vector<ptr_val_type>;
 
 // parser type definitions
 
 /** \brief Parser datatype for floating point value. */
-typedef MUP_FLOAT_TYPE float_type;
+using float_type = double;
 
-/** \brief Parser datatype for integer valuse. */
-typedef MUP_INT_TYPE int_type;
+/** \brief Parser datatype for integer values. */
+using int_type = std::int64_t;
 
 /** \brief Convert a floating point value to an integer.
 
@@ -111,52 +112,37 @@ inline int_type ToInteger(float_type v)
 }
 
 /** \brief The basic type used for representing complex numbers. */
-typedef std::complex<float_type> cmplx_type;
-
-/** \brief Parser boolean datatype.
-
-      This must be bool! The only reason for this typedef is that I need the name bool_type
-      for a preprocessor macro definition to avoid inconsistent naming of the macro parameters.
-*/
-typedef bool bool_type;
+using cmplx_type = std::complex<float_type>;
 
 /** \brief The parsers underlying matrix type. */
-typedef Matrix matrix_type;
-
-/** \brief Parser datatype for strings. The encoding is UTF-8. */
-typedef std::string string_type;
-
-/** \brief Character type of the parser. */
-typedef char char_type;
-
-typedef std::stringstream stringstream_type;
+using matrix_type = Matrix;
 
 /** \brief Type of a vector holding pointers to value reader objects. */
-typedef std::vector<IValueReader *> readervec_type;
+using readervec_type = std::vector<IValueReader *>;
 
 /** \brief type for the parser variable storage. */
-typedef std::map<std::string, ptr_tok_type> var_maptype;
+using var_maptype = std::map<std::string, ptr_tok_type>;
 
 /** \brief type of a container used to store parser values.  */
-typedef std::map<std::string, ptr_tok_type> val_maptype;
+using val_maptype = std::map<std::string, ptr_tok_type>;
 
 /** \brief Type of a container that binds Callback object pointer
          to operator identifiers. */
-typedef std::map<std::string, ptr_tok_type> fun_maptype;
+using fun_maptype = std::map<std::string, ptr_tok_type>;
 
 /** \brief Type of a container that short circuit operator object pointer*/
-typedef std::map<std::string, ptr_tok_type> oprt_bin_shortcut_maptype;
+using oprt_bin_shortcut_maptype = std::map<std::string, ptr_tok_type>;
 
 /** \brief Type of a container that binds Callback object pointer
          to operator identifiers.
 */
-typedef std::map<std::string, ptr_tok_type, su::pred::SortByLength<std::string>> oprt_bin_maptype;
+using oprt_bin_maptype = std::map<std::string, ptr_tok_type, su::pred::SortByLength<std::string>>;
 
 /** \brief Type of a map for storing postfix operators by their name. */
-typedef std::map<std::string, ptr_tok_type> oprt_pfx_maptype;
+using oprt_pfx_maptype = std::map<std::string, ptr_tok_type>;
 
 /** \brief Type of a map for storing infix operators by their name. */
-typedef std::map<std::string, ptr_tok_type> oprt_ifx_maptype;
+using oprt_ifx_maptype = std::map<std::string, ptr_tok_type>;
 
 //------------------------------------------------------------------------------
 /** \brief Bytecode values.
@@ -168,44 +154,31 @@ enum class ECmdCode
     // The following are codes for built in binary operators
     // apart from built in operators the user has the opportunity to
     // add user defined operators.
-    cmBO = 0,              ///< Operator item:  opening bracket
-    cmBC = 1,              ///< Operator item:  closing bracket
-    cmIO = 2,              ///< Operator item:  index operator opening
-    cmIC = 3,              ///< Operator item:  index operator closing
-    cmSBO = 4,             ///< Operator item:  square bracket (opening a matrix literal)
-    cmSBC = 5,             ///< Operator item:  square bracket (closing a matrix literal)
-    cmARG_SEP = 6,         ///< Operator item:  comma
-    cmIF = 7,              ///< Ternary if then else operator
-    cmELSE = 8,            ///< Ternary if then else operator
-    cmENDIF = 9,           ///< Ternary if then else operator
-    cmJMP = 10,            ///< Reserved for future use
-    cmVAL = 11,            ///< value item
-    cmFUNC = 12,           ///< Code for a function item
-    cmOPRT_BIN = 13,       ///< Binary operator
-    cmOPRT_INFIX = 14,     ///< Infix operator
-    cmOPRT_POSTFIX = 15,   ///< Postfix operator
-    cmSHORTCUT_BEGIN = 16, ///< Short circuit operator && / ||
-    cmSHORTCUT_END = 17,   ///< Short circuit operator && / ||
-    cmEOE = 18,            ///< End of expression
+    cmBO,             ///< Operator item:  opening bracket
+    cmBC,             ///< Operator item:  closing bracket
+    cmIO,             ///< Operator item:  index operator opening
+    cmIC,             ///< Operator item:  index operator closing
+    cmSBO,            ///< Operator item:  square bracket (opening a matrix literal)
+    cmSBC,            ///< Operator item:  square bracket (closing a matrix literal)
+    cmARG_SEP,        ///< Operator item:  comma
+    cmIF,             ///< Ternary if then else operator
+    cmELSE,           ///< Ternary if then else operator
+    cmENDIF,          ///< Ternary if then else operator
+    cmVAL,            ///< value item
+    cmFUNC,           ///< Code for a function item
+    cmOPRT_BIN,       ///< Binary operator
+    cmOPRT_INFIX,     ///< Infix operator
+    cmOPRT_POSTFIX,   ///< Postfix operator
+    cmSHORTCUT_BEGIN, ///< Short circuit operator && / ||
+    cmSHORTCUT_END,   ///< Short circuit operator && / ||
+    cmEOE,            ///< End of expression
 
-    // The following codes are reserved in case i will ever turn this
-    // into a scripting language
-    cmSCRIPT_NEWLINE = 19, ///< Newline
-    cmSCRIPT_COMMENT = 20,
-    cmSCRIPT_WHILE = 21,    ///< Reserved for future use
-    cmSCRIPT_GOTO = 22,     ///< Reserved for future use
-    cmSCRIPT_LABEL = 23,    ///< Reserved for future use
-    cmSCRIPT_FOR = 24,      ///< Reserved for future use
-    cmSCRIPT_IF = 25,       ///< Reserved for future use
-    cmSCRIPT_ELSE = 26,     ///< Reserved for future use
-    cmSCRIPT_ELSEIF = 27,   ///< Reserved for future use
-    cmSCRIPT_ENDIF = 28,    ///< Reserved for future use
-    cmSCRIPT_FUNCTION = 29, ///< Reserved for future use
+    cmNEWLINE, ///< Newline
 
     // misc codes
-    cmIDX_LAST = 30, ///< The last valid index, "end" in "v(end)"
-    cmUNKNOWN = 31,  ///< uninitialized item
-    cmCOUNT          ///< Dummy entry for counting the enum values
+    cmIDX_LAST, ///< The last valid index, "end" in "v(end)"
+    cmUNKNOWN,  ///< uninitialized item
+    cmCOUNT     ///< Dummy entry for counting the enum values
 }; // ECmdCode
 using enum ECmdCode;
 

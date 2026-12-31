@@ -213,10 +213,8 @@ bool BinValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
     if (szExpr[0] != '0' || (szExpr[1] != 'b' && szExpr[1] != 'B'))
         return false;
 
-    // <ibg 2014-05-26/> Number of bits hardcoded to 32, i can't
-    //                   store 64 bit integers in double values without
-    //                   loss. There is no point in accepting them.
-    unsigned iVal = 0, iBits = 32 /*sizeof(iVal)*8*/, i;
+    // Only 32 bit, a double can not store all 64 bit integers
+    unsigned iVal = 0, iBits = 32, i;
     for (i = 0; (szExpr[i + 2] == '0' || szExpr[i + 2] == '1') && i < iBits; ++i)
     {
         iVal |= (unsigned)(szExpr[i + 2] == '1') << ((iBits - 1) - i);

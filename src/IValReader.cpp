@@ -58,11 +58,4 @@ void IValueReader::SetParent(TokenReader *pTokenReader)
     m_pTokenReader = pTokenReader;
 }
 
-//--------------------------------------------------------------------------------------------
-const IToken *IValueReader::TokenHistory(std::size_t pos) const
-{
-    const TokenReader::token_buf_type &buf = m_pTokenReader->GetTokens();
-    std::size_t size = buf.size();
-    return (pos >= size) ? nullptr : buf[size - 1 - pos].Get();
-}
 } // namespace mup

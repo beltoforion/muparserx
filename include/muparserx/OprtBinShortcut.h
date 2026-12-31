@@ -55,7 +55,7 @@ class OprtShortcutLogicOrBegin : public IOprtBinShortcut
 {
 public:
     OprtShortcutLogicOrBegin(const char *szIdent = "||");
-    virtual IToken *Clone() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ class OprtShortcutLogicOrEnd : public IOprtBinShortcut
 {
 public:
     OprtShortcutLogicOrEnd(const char *szIdent = "||");
-    virtual IToken *Clone() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -77,7 +77,7 @@ class OprtShortcutLogicAndBegin : public IOprtBinShortcut
 {
 public:
     OprtShortcutLogicAndBegin(const char *szIdent = "&&");
-    virtual IToken *Clone() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ class OprtShortcutLogicAndEnd : public IOprtBinShortcut
 {
 public:
     OprtShortcutLogicAndEnd(const char *szIdent = "&&");
-    virtual IToken *Clone() const override;
+    IToken *Clone() const override;
 };
 
 } // namespace mup

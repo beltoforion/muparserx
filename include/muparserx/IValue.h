@@ -61,14 +61,14 @@ public:
     bool operator<=(const IValue &a_Val) const;
     bool operator>=(const IValue &a_Val) const;
 
-    virtual ICallback *AsICallback() override;
-    virtual IValue *AsIValue() override;
+    ICallback *AsICallback() override;
+    IValue *AsIValue() override;
     virtual Value *AsValue() = 0;
 
     virtual IValue &operator=(int_type val) = 0;
     virtual IValue &operator=(float_type val) = 0;
     virtual IValue &operator=(std::string val) = 0;
-    virtual IValue &operator=(bool_type val) = 0;
+    virtual IValue &operator=(bool val) = 0;
     virtual IValue &operator=(const cmplx_type &val) = 0;
     virtual IValue &operator=(const matrix_type &val) = 0;
     IValue &operator=(const IValue &ref);
@@ -97,7 +97,7 @@ public:
     virtual int GetRows() const = 0;
     virtual int GetCols() const = 0;
 
-    virtual std::string ToString() const override;
+    std::string ToString() const override;
 
     /** \brief Returns the dimension of the value represented by a value object.
 
@@ -166,7 +166,7 @@ public:
     inline bool IsString() const { return GetType() == 's'; }
 
 protected:
-    virtual ~IValue() override;
+    ~IValue() override;
 }; // class IValue
 
 Value operator*(const IValue &lhs, const IValue &rhs);

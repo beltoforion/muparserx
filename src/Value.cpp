@@ -71,7 +71,7 @@ Value::Value(int_type a_iVal)
 {}
 
 //---------------------------------------------------------------------------
-Value::Value(bool_type a_bVal)
+Value::Value(bool a_bVal)
     : IValue(cmVAL)
     , m_val((float_type)a_bVal, 0)
     , m_psVal(nullptr)
@@ -137,7 +137,6 @@ Value::Value(const cmplx_type &v)
     , m_iFlags(flNONE)
     , m_pCache(nullptr)
 {
-    // modified as suggested here: https://github.com/beltoforion/muparserx/issues/98
     m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
 }
 
@@ -205,7 +204,7 @@ Value::Value(const IValue &a_Val)
         break;
 
     case 'v': break;
-    default: MUP_FAIL(INVALID_TYPE_CODE);
+    default: assert(false);
     }
 
     m_cType = a_Val.GetType();
@@ -326,13 +325,7 @@ void Value::Assign(const Value &ref)
         m_pvVal = nullptr;
     }
 
-    // Do NOT access ref beyound this point! If you do, "unboxing" of
-    // a 1 x 1 matrix using:
-    //
-    // this->Assign(m_pvVal->At(0,0));
-    //
-    // will blow up in your face since ref will become invalid at them very
-    // moment you delete m_pvVal!
+    // Do not access ref beyond this point, it may be an element of the deleted matrix.
 }
 
 //---------------------------------------------------------------------------
@@ -464,7 +457,6 @@ IValue &Value::operator=(const cmplx_type &val)
     delete m_pvVal;
     m_pvVal = nullptr;
 
-    // modified as suggested here: https://github.com/beltoforion/muparserx/issues/98
     m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
 
     m_iFlags = flNONE;
@@ -489,7 +481,6 @@ IValue &Value::operator+=(const IValue &val)
         // Scalar/Scalar addition
         m_val += val.GetComplex();
 
-        // modified as suggested here: https://github.com/beltoforion/muparserx/issues/98
         m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
     }
     else if (IsMatrix() && val.IsMatrix())
@@ -521,7 +512,6 @@ IValue &Value::operator-=(const IValue &val)
         // Scalar/Scalar addition
         m_val -= val.GetComplex();
 
-        // modified as suggested here: https://github.com/beltoforion/muparserx/issues/98
         m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
     }
     else if (IsMatrix() && val.IsMatrix())
@@ -555,7 +545,6 @@ IValue &Value::operator*=(const IValue &val)
         // Scalar/Scalar multiplication
         m_val *= val.GetComplex();
 
-        // modified as suggested here: https://github.com/beltoforion/muparserx/issues/98
         m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
     }
     else if (IsMatrix() && val.IsMatrix())

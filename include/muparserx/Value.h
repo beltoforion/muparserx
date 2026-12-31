@@ -57,7 +57,7 @@ public:
     explicit Value(char cType = 'v');
 
     Value(int_type val);
-    Value(bool_type val);
+    Value(bool val);
     Value(float_type val);
     Value(std::string val);
     Value(const char *val);
@@ -74,38 +74,38 @@ public:
 
     virtual ~Value();
 
-    virtual IValue &At(int nRow, int nCol = 0) override;
-    virtual IValue &At(const IValue &row, const IValue &col) override;
+    IValue &At(int nRow, int nCol = 0) override;
+    IValue &At(const IValue &row, const IValue &col) override;
     void SetElements(const std::vector<int> &pos, const IValue &val);
 
-    virtual IValue &operator=(int_type a_iVal) override;
-    virtual IValue &operator=(float_type a_fVal) override;
-    virtual IValue &operator=(std::string a_sVal) override;
-    virtual IValue &operator=(bool val) override;
-    virtual IValue &operator=(const matrix_type &a_vVal) override;
-    virtual IValue &operator=(const cmplx_type &val) override;
+    IValue &operator=(int_type a_iVal) override;
+    IValue &operator=(float_type a_fVal) override;
+    IValue &operator=(std::string a_sVal) override;
+    IValue &operator=(bool val) override;
+    IValue &operator=(const matrix_type &a_vVal) override;
+    IValue &operator=(const cmplx_type &val) override;
     virtual IValue &operator=(const char *a_szVal);
-    virtual IValue &operator+=(const IValue &val) override;
-    virtual IValue &operator-=(const IValue &val) override;
-    virtual IValue &operator*=(const IValue &val) override;
+    IValue &operator+=(const IValue &val) override;
+    IValue &operator-=(const IValue &val) override;
+    IValue &operator*=(const IValue &val) override;
 
-    virtual char GetType() const override;
-    virtual int_type GetInteger() const override;
-    virtual float_type GetFloat() const override;
-    virtual float_type GetImag() const override;
-    virtual bool GetBool() const override;
-    virtual const cmplx_type &GetComplex() const override;
-    virtual const std::string &GetString() const override;
-    virtual const matrix_type &GetArray() const override;
-    virtual int GetRows() const override;
-    virtual int GetCols() const override;
+    char GetType() const override;
+    int_type GetInteger() const override;
+    float_type GetFloat() const override;
+    float_type GetImag() const override;
+    bool GetBool() const override;
+    const cmplx_type &GetComplex() const override;
+    const std::string &GetString() const override;
+    const matrix_type &GetArray() const override;
+    int GetRows() const override;
+    int GetCols() const override;
 
-    virtual bool IsVariable() const override;
+    bool IsVariable() const override;
 
-    virtual IToken *Clone() const override;
-    virtual Value *AsValue() override;
+    IToken *Clone() const override;
+    Value *AsValue() override;
 
-    virtual std::string AsciiDump() const override;
+    std::string AsciiDump() const override;
     void BindToCache(ValueCache *pCache);
 
     // Conversion operators
@@ -127,7 +127,7 @@ private:
     void Assign(const Value &a_Val);
     void Reset();
 
-    virtual void Release() override;
+    void Release() override;
 }; // class Value
 
 } // namespace mup

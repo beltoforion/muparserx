@@ -55,16 +55,16 @@ public:
     // IToken interface
     //---------------------------------------------
 
-    virtual IToken *Clone() const override;
-    virtual std::string AsciiDump() const override;
-    virtual IPrecedence *AsIPrecedence() override;
+    IToken *Clone() const override;
+    std::string AsciiDump() const override;
+    IPrecedence *AsIPrecedence() override;
 
     //---------------------------------------------
     // IPrecedence interface
     //---------------------------------------------
 
-    virtual int GetPri() const override;
-    virtual EOprtAsct GetAssociativity() const override;
+    int GetPri() const override;
+    EOprtAsct GetAssociativity() const override;
 
 private:
     int m_nPrec;

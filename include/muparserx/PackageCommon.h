@@ -48,9 +48,9 @@ class PackageCommon : public IPackage
 
 public:
     static IPackage *Instance();
-    virtual void AddToParser(ParserXBase *pParser) override;
-    virtual std::string GetDesc() const override;
-    virtual std::string GetPrefix() const override;
+    void AddToParser(ParserXBase *pParser) override;
+    std::string GetDesc() const override;
+    std::string GetPrefix() const override;
 
 private:
     static std::unique_ptr<PackageCommon> s_pInstance;

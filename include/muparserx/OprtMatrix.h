@@ -48,9 +48,9 @@ class OprtTranspose : public IOprtPostfix
 public:
     /** \param a_bConjugate If true complex values are replaced with their conjugate */
     OprtTranspose(const char *a_szIdent = "'", bool a_bConjugate = true);
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 
 private:
     bool m_bConjugate;
@@ -66,9 +66,9 @@ class OprtCreateArray : public ICallback
 public:
     /** \param rows The number of elements in each row of the literal */
     explicit OprtCreateArray(const std::vector<int> &rows);
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 
 private:
     std::vector<int> m_rows;
@@ -82,9 +82,9 @@ class OprtColon : public IOprtBin
 public:
     OprtColon();
     bool AddStep();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -94,8 +94,8 @@ class OprtLeftDiv : public IOprtBin
 {
 public:
     OprtLeftDiv();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 } // namespace mup

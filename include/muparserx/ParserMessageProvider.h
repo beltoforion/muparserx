@@ -41,7 +41,7 @@ public:
     ParserMessageProviderEnglish();
 
 protected:
-    virtual void InitErrorMessages();
+    void InitErrorMessages() override;
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -52,7 +52,7 @@ public:
     ParserMessageProviderGerman();
 
 protected:
-    virtual void InitErrorMessages();
+    void InitErrorMessages() override;
 };
 
 } // namespace mup

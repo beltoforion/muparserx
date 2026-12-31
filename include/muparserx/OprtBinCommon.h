@@ -51,9 +51,9 @@ class OprtStrAdd : public IOprtBin
 {
 public:
     OprtStrAdd();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback object for testing if two values are equal.
@@ -63,9 +63,9 @@ class OprtEQ : public IOprtBin
 {
 public:
     OprtEQ();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback object for testing if two values are not equal.
@@ -75,9 +75,9 @@ class OprtNEQ : public IOprtBin
 {
 public:
     OprtNEQ(const char *a_szIdent = "!=");
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback object class for the "Less than" operator.
@@ -87,9 +87,9 @@ class OprtLT : public IOprtBin
 {
 public:
     OprtLT();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback object class for the "Greater than" operator.
@@ -99,9 +99,9 @@ class OprtGT : public IOprtBin
 {
 public:
     OprtGT();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback object class for the "Less or equal" operator.
@@ -111,9 +111,9 @@ class OprtLE : public IOprtBin
 {
 public:
     OprtLE();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback object class for the "Greater or or equal" operator.
@@ -123,9 +123,9 @@ class OprtGE : public IOprtBin
 {
 public:
     OprtGE();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback class for a logic and operator.
@@ -135,9 +135,9 @@ class OprtAnd : public IOprtBin
 {
 public:
     OprtAnd();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback class for a logic or operator.
@@ -147,9 +147,9 @@ class OprtOr : public IOprtBin
 {
 public:
     OprtOr();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback class for a logical or operator.
@@ -159,9 +159,9 @@ class OprtLogicOr : public IOprtBin
 {
 public:
     OprtLogicOr(const char *szIdent = "||");
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback class for a logical and operator.
@@ -171,9 +171,9 @@ class OprtLogicAnd : public IOprtBin
 {
 public:
     OprtLogicAnd(const char *szIdent = "&&");
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback class for the shift left operator.
@@ -183,9 +183,9 @@ class OprtShl : public IOprtBin
 {
 public:
     OprtShl();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 /** \brief Callback class for the shift right operator.
@@ -195,9 +195,9 @@ class OprtShr : public IOprtBin
 {
 public:
     OprtShr();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 };
 
 //------------------------------------------------------------------------------
@@ -208,9 +208,9 @@ class OprtNot : public IOprtInfix
 {
 public:
     OprtNot();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class OprtNot
 
 /** \brief Callback for an operator allowing to cast values to floating
@@ -221,9 +221,9 @@ class OprtCastToFloat : public IOprtInfix
 {
 public:
     OprtCastToFloat();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class OprtCastToFloat
 
 /** \brief Callback for an operator allowing to cast values to integer values.
@@ -233,9 +233,9 @@ class OprtCastToInt : public IOprtInfix
 {
 public:
     OprtCastToInt();
-    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
-    virtual const char *GetDesc() const override;
-    virtual IToken *Clone() const override;
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
 }; // class OprtCastToInt
 
 } // namespace mup

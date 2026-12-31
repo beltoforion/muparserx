@@ -47,8 +47,8 @@ namespace mup
 class UnitValReader : public IValueReader
 {
 public:
-    virtual bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val) override;
-    virtual IValueReader *Clone(TokenReader *pTokenReader) const override;
+    bool IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val) override;
+    IValueReader *Clone(TokenReader *pTokenReader) const override;
 };
 
 //------------------------------------------------------------------------------
@@ -62,9 +62,9 @@ class PackageUnit : public IPackage
 
 public:
     static IPackage *Instance();
-    virtual void AddToParser(ParserXBase *pParser);
-    virtual std::string GetDesc() const;
-    virtual std::string GetPrefix() const;
+    void AddToParser(ParserXBase *pParser) override;
+    std::string GetDesc() const override;
+    std::string GetPrefix() const override;
 
 private:
     static std::unique_ptr<PackageUnit> s_pInstance;

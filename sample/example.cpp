@@ -42,24 +42,15 @@
 //---------------------------------------------------------------------------
 
 /** \brief This macro will enable mathematical constants like M_PI. */
-#define _USE_MATH_DEFINES
-
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <cstdio>
-#include <cmath>
+#include <chrono>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <string>
 #include <typeinfo>
 
 //--- muparserx framework -------------------------------------------------------------------------
-#include "muparserx/Parser.h"
-#include "muparserx/Defines.h"
-
-//--- other includes ------------------------------------------------------------------------------
-#include "timer.h"
+#include <muparserx/Parser.h>
 
 using namespace std;
 using namespace mup;
@@ -79,15 +70,15 @@ public:
         : ICallback(cmFUNC, "print", 1)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         console() << stack[0].Get()->ToString() << "\n";
         Return(stack, 0, (float_type)0.0);
     }
 
-    virtual const char *GetDesc() const { return ""; }
+    const char *GetDesc() const override { return ""; }
 
-    virtual IToken *Clone() const { return new FunPrint(*this); }
+    IToken *Clone() const override { return new FunPrint(*this); }
 }; // class FunPrint
 
 //-------------------------------------------------------------------------------------------------
@@ -98,11 +89,11 @@ public:
         : ICallback(cmFUNC, "test0", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) { Return(stack, 0, (float_type)0.0); }
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override { Return(stack, 0, (float_type)0.0); }
 
-    virtual const char *GetDesc() const { return ""; }
+    const char *GetDesc() const override { return ""; }
 
-    virtual IToken *Clone() const { return new FunTest0(*this); }
+    IToken *Clone() const override { return new FunTest0(*this); }
 }; // class FunTest0
 
 //-------------------------------------------------------------------------------------------------
@@ -113,7 +104,7 @@ public:
         : ICallback(cmFUNC, "list_var", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         ParserXBase &parser = *GetParent();
 
@@ -143,13 +134,13 @@ public:
         Return(stack, 0, (float_type)vmap.size());
     }
 
-    virtual const char *GetDesc() const
+    const char *GetDesc() const override
     {
         return "list_var() - List all variables of the parser bound to this function and returns the number of defined "
                "variables.";
     }
 
-    virtual IToken *Clone() const { return new FunListVar(*this); }
+    IToken *Clone() const override { return new FunListVar(*this); }
 }; // class FunListVar
 
 //-------------------------------------------------------------------------------------------------
@@ -160,7 +151,7 @@ public:
         : ICallback(cmFUNC, "list_const", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         ParserXBase &parser = *GetParent();
 
@@ -182,13 +173,13 @@ public:
         Return(stack, 0, (float_type)cmap.size());
     }
 
-    virtual const char *GetDesc() const
+    const char *GetDesc() const override
     {
         return "list_const() - List all constants of the parser bound to this function and returns the number of "
                "defined constants.";
     }
 
-    virtual IToken *Clone() const { return new FunListConst(*this); }
+    IToken *Clone() const override { return new FunListConst(*this); }
 }; // class FunListConst
 
 //-------------------------------------------------------------------------------------------------
@@ -199,28 +190,8 @@ public:
         : ICallback(cmFUNC, "bench", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
-        char outstr[200];
-        time_t t = time(nullptr);
-        struct tm newtime;
-
-#ifdef _MSC_VER
-        errno_t err = localtime_s(&newtime, &t);
-        if (err != 0)
-            return;
-#else
-        auto *r = localtime_r(&t, &newtime);
-        if (!r)
-            return;
-#endif
-
-#ifdef _DEBUG
-        strftime(outstr, sizeof(outstr), "Result_%Y%m%d_%H%M%S_dbg.txt", &newtime);
-#else
-        strftime(outstr, sizeof(outstr), "Result_%Y%m%d_%H%M%S_release.txt", &newtime);
-#endif
-
         const char *sExpr[] = {
             "sin(a)",
             "cos(a)",
@@ -266,7 +237,7 @@ public:
             "(sqrt((8+(e-((-6))+(9*(-9))))*(((3+2-8))*(7+6+(-5))+((0/(-e)*(-pi))+7)))+(((((-e)/e/e)+((-6)*5)*e+(3+(-5)/"
             "pi))))+pi))/sqrt((((9))+((((pi))-8+2))+pi))/e*4)*((-5)/(((-pi))*(sqrt(e)))))-(((((((-e)*(e)-pi))/"
             "4+(pi)*(-9)))))))+(-pi)",
-            0};
+        };
 
         ParserX parser;
         Value a((float_type)1.0);
@@ -276,72 +247,30 @@ public:
         parser.DefineVar("a", Variable(&a));
         parser.DefineVar("b", Variable(&b));
         parser.DefineVar("c", Variable(&c));
-        parser.DefineConst("pi", (float_type)M_PI);
-        parser.DefineConst("e", (float_type)M_E);
 
-        FILE *pFile;
-#ifdef _MSC_VER
-        err = fopen_s(&pFile, outstr, "w");
-        if (err != 0)
-            return;
-#else
-        pFile = fopen(outstr, "w");
-        if (!pFile)
-            return;
-#endif
-
-        int iCount = 400000;
-
-#ifdef _DEBUG
-        std::string sMode = "# debug mode\n";
-#else
-        std::string sMode = "# release mode\n";
-#endif
-
-        fprintf(pFile, "%s; muParserX V%s\n", sMode.c_str(), ParserXBase::GetVersion().c_str());
-        fprintf(pFile, "\"Eqn no.\", \"number\", \"result\", \"time in ms\", \"eval per second\", \"expr\"\n");
-
-        printf("%s", sMode.c_str());
-        printf("\"Eqn no.\", \"number\", \"result\", \"time in ms\", \"eval per second\", \"expr\"\n");
-
-        double avg_eval_per_sec = 0;
-        int ct = 0;
-        for (int i = 0; sExpr[i]; ++i)
+        const int count = 400000;
+        double sum = 0;
+        for (const char *expr : sExpr)
         {
-            ct++;
-            StartTimer();
-            Value val;
-            parser.SetExpr(sExpr[i]);
+            parser.SetExpr(expr);
+            parser.Eval(); // creates the bytecode
 
-            // implicitely create reverse polish notation
-            parser.Eval();
+            auto start = std::chrono::steady_clock::now();
+            for (int n = 0; n < count; ++n)
+                parser.Eval();
 
-            for (int n = 0; n < iCount; ++n)
-            {
-                val = parser.Eval();
-            }
-
-            double diff = StopTimer();
-
-            double eval_per_sec = (double)iCount * 1000.0 / diff;
-            avg_eval_per_sec += eval_per_sec;
-
-            fprintf(pFile, "Eqn_%d, %d, %lf, %lf, %lf, %s\n", i, iCount, (double)val.GetFloat(), diff, eval_per_sec,
-                    sExpr[i]);
-            printf("Eqn_%d, %d, %lf, %lf, %lf, %s\n", i, iCount, (double)val.GetFloat(), diff, eval_per_sec, sExpr[i]);
+            std::chrono::duration<double> time = std::chrono::steady_clock::now() - start;
+            sum += count / time.count();
+            console() << (long)(count / time.count()) << " evaluations per second: " << expr << "\n";
         }
 
-        avg_eval_per_sec /= (double)ct;
-
-        fprintf(pFile, "# Eval per s: %ld", (long)avg_eval_per_sec);
-
-        fflush(pFile);
+        const double avg_eval_per_sec = sum / std::size(sExpr);
         Return(stack, 0, (float_type)avg_eval_per_sec);
     }
 
-    virtual const char *GetDesc() const { return "bench() - Perform a benchmark with a set of standard functions."; }
+    const char *GetDesc() const override { return "bench() - Perform a benchmark with a set of standard functions."; }
 
-    virtual IToken *Clone() const { return new FunBenchmark(*this); }
+    IToken *Clone() const override { return new FunBenchmark(*this); }
 }; // class FunBenchmark
 
 //-------------------------------------------------------------------------------------------------
@@ -352,7 +281,7 @@ public:
         : ICallback(cmFUNC, "list_fun", 0)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         ParserXBase &parser = *GetParent();
 
@@ -377,12 +306,12 @@ public:
         Return(stack, 0, (float_type)fmap.size());
     }
 
-    virtual const char *GetDesc() const
+    const char *GetDesc() const override
     {
         return "list_fun() - List all parser functions and returns the total number of defined functions.";
     }
 
-    virtual IToken *Clone() const { return new FunListFunctions(*this); }
+    IToken *Clone() const override { return new FunListFunctions(*this); }
 }; // class FunListFunctions
 
 //-------------------------------------------------------------------------------------------------
@@ -393,18 +322,18 @@ public:
         : ICallback(cmFUNC, "enable_optimizer", 1)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         ParserXBase &parser = *GetParent();
         parser.EnableOptimizer(stack[0]->GetBool());
         Return(stack, 0, stack[0]->GetBool());
     }
-    virtual const char *GetDesc() const
+    const char *GetDesc() const override
     {
         return "enable_optimizer(bool) - Enables the parsers built in expression optimizer.";
     }
 
-    virtual IToken *Clone() const { return new FunEnableOptimizer(*this); }
+    IToken *Clone() const override { return new FunEnableOptimizer(*this); }
 }; // class FunListFunctions
 
 //-------------------------------------------------------------------------------------------------
@@ -415,7 +344,7 @@ public:
         : ICallback(cmFUNC, "debug", 2)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         ParserXBase::EnableDebugDump(stack[0]->GetBool(), stack[1]->GetBool());
         if (stack[0]->GetBool())
@@ -439,12 +368,12 @@ public:
         Return(stack, 0, (float_type)0.0);
     }
 
-    virtual const char *GetDesc() const
+    const char *GetDesc() const override
     {
         return "debug(bDumpRPN, bDumpStack) - Enable dumping of RPN and stack content.";
     }
 
-    virtual IToken *Clone() const { return new FunEnableDebugDump(*this); }
+    IToken *Clone() const override { return new FunEnableDebugDump(*this); }
 }; // class FunEnableDebugDump
 
 //-------------------------------------------------------------------------------------------------
@@ -455,7 +384,7 @@ public:
         : ICallback(cmFUNC, "lang", 1)
     {}
 
-    virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
         std::string sID = stack[0]->GetString();
         if (sID == "de")
@@ -474,12 +403,12 @@ public:
         Return(stack, 0, (float_type)0.0);
     }
 
-    virtual const char *GetDesc() const
+    const char *GetDesc() const override
     {
         return "lang(sLang) - Set the language of error messages (i.e. \"de\" or \"en\").";
     }
 
-    virtual IToken *Clone() const { return new FunLang(*this); }
+    IToken *Clone() const override { return new FunLang(*this); }
 }; // class FunLang
 
 //---------------------------------------------------------------------------
@@ -589,7 +518,6 @@ int CheckKeywords(const char *a_szLine, ParserXBase &a_Parser)
 void Calc()
 {
     ParserX parser(pckALL_NON_COMPLEX);
-    //  ParserX  parser(pckALL_COMPLEX);
 
     // Create an array variable
     Value arr1(3, 0);
@@ -690,10 +618,6 @@ void Calc()
 
     parser.EnableAutoCreateVar(true);
 
-#ifdef _DEBUG
-    //  ParserXBase::EnableDebugDump(1, 0);
-#endif
-
     Value x = 1.0;
     Value y = std::complex<double>(0, 1);
     parser.DefineVar("x", Variable(&x));
@@ -708,12 +632,6 @@ void Calc()
             std::string sLine;
             std::getline(mup::console_in(), sLine);
 
-            if (sLine == "dbg")
-            {
-                sLine = "[?[[[[:44";
-                mup::console() << sLine << endl;
-            }
-
             switch (CheckKeywords(sLine.c_str(), parser))
             {
             case 0: break;
@@ -726,22 +644,8 @@ void Calc()
             // The returned result is of type Value, value is a Variant like
             // type that can be either a boolean an integer or a floating point value
             ans = parser.Eval();
-            {
-                // Value supports C++ streaming like this:
-                console() << "Result (type: '" << ans.GetType() << "'):\n";
-                console() << "ans = " << ans << "\n";
-                /*
-                        // Or if you need the specific type use this:
-                        switch (ans.GetType())
-                        {
-                        case 's': { std::string s = ans.GetString();               console() << s << " (string)"  << "\n"; } break;
-                        case 'i': { int_type i = ans.GetInteger();                      console() << i << " (int)"     << "\n"; } break;
-                        case 'f': { float_type f = ans.GetFloat();                 console() << f << " (float)"   << "\n"; } break;
-                        case 'c': { std::complex<float_type> c = ans.GetComplex(); console() << c << " (complex)" << "\n"; } break;
-                        case 'b': break;
-                        }
-                */
-            }
+            console() << "Result (type: '" << ans.GetType() << "'):\n";
+            console() << "ans = " << ans << "\n";
         }
         catch (ParserError &e)
         {
@@ -754,12 +658,6 @@ void Calc()
             }
 
             console() << e.GetMsg() << " (Errc: " << std::dec << (int)e.GetCode() << ")" << "\n\n";
-
-            //if (e.GetContext().Ident.length())
-            //  console() << "Ident.: " << e.GetContext().Ident << "\n";
-
-            //if (e.GetToken().length())
-            //  console() << "Token: \"" << e.GetToken() << "\"\n";
         } // try / catch
     } // for (;;)
 }

@@ -44,14 +44,14 @@
 namespace mup
 {
 
-#define MUP_UNARY_FUNC_DEF(CLASS)                                            \
-    class CLASS : public ICallback                                           \
-    {                                                                        \
-    public:                                                                  \
-        CLASS();                                                             \
-        virtual void Eval(ptr_val_type *stack, int argc, int nret) override; \
-        virtual const char *GetDesc() const override;                        \
-        virtual IToken *Clone() const override;                              \
+#define MUP_UNARY_FUNC_DEF(CLASS)                                    \
+    class CLASS : public ICallback                                   \
+    {                                                                \
+    public:                                                          \
+        CLASS();                                                     \
+        void Eval(ptr_val_type *stack, int argc, int nret) override; \
+        const char *GetDesc() const override;                        \
+        IToken *Clone() const override;                              \
     };
 
 MUP_UNARY_FUNC_DEF(FunSin)
@@ -81,14 +81,14 @@ MUP_UNARY_FUNC_DEF(FunExp)
 MUP_UNARY_FUNC_DEF(FunAbs)
 #undef MUP_UNARY_FUNC_DEF
 
-#define MUP_BINARY_FUNC_DEF(CLASS)                                           \
-    class CLASS : public ICallback                                           \
-    {                                                                        \
-    public:                                                                  \
-        CLASS();                                                             \
-        virtual void Eval(ptr_val_type *stack, int argc, int nret) override; \
-        virtual const char *GetDesc() const override;                        \
-        virtual IToken *Clone() const override;                              \
+#define MUP_BINARY_FUNC_DEF(CLASS)                                   \
+    class CLASS : public ICallback                                   \
+    {                                                                \
+    public:                                                          \
+        CLASS();                                                     \
+        void Eval(ptr_val_type *stack, int argc, int nret) override; \
+        const char *GetDesc() const override;                        \
+        IToken *Clone() const override;                              \
     };
 
 MUP_BINARY_FUNC_DEF(FunPow)
