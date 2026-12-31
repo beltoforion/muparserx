@@ -17,19 +17,18 @@ MUP_NAMESPACE_START
   //-----------------------------------------------------------
   void OprtFact::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    if (!stack[0]->IsInteger())
+    // Not limited to the range of int_type
+    if (!stack[0]->IsNonComplexScalar() || std::floor(stack[0]->GetFloat()) != stack[0]->GetFloat())
       throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
 
-    int_type input = stack[0]->GetInteger();
-    float_type input_long = float_type(input);
-
+    const float_type input = stack[0]->GetFloat();
     if (input < 0) {
     throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(),
 				    GetIdent()));
     }
 
     float_type result = 1;
-    for (float_type i = 1.0; i <= input_long && !std::isinf(result); i += 1.0) 
+    for (float_type i = 1.0; i <= input && !std::isinf(result); i += 1.0) 
     {
       result *= i;
 

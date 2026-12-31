@@ -872,7 +872,12 @@ int ParserTester::TestErrorCodes()
 	}
 
 	iNumErr += EqnTest(_T("1:1/0:5"), (float_type)1.0, true);
-	iNumErr += EqnTest(_T("1e18! == 1/0"), true, true);
+	for (const char_type *szExpr : { _T("171! == 1/0"), _T("1e10! == 1/0"), _T("1e18! == 1/0"), _T("1e19! == 1/0"), _T("1e300! == 1/0"), _T("(1/0)! == 1/0") })
+		iNumErr += EqnTest(szExpr, true, true);
+
+	iNumErr += ThrowTest(_T("2.5!"), ecEVAL);
+	iNumErr += ThrowTest(_T("(0/0)!"), ecEVAL);
+	iNumErr += ThrowTest(_T("(-1e19)!"), ecDOMAIN_ERROR);
 	iNumErr += EqnTest(_T("170! < 1/0"), true, true);
 	iNumErr += EqnTest(_T("0b11k+0x10k"), (float_type)19000.0, true);
 	iNumErr += EqnTest(_T("str2dbl(\"2.5\")"), (float_type)2.5, true);
