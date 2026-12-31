@@ -44,6 +44,7 @@
 #include <algorithm>
 #include <cassert>
 #include <climits>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
@@ -127,6 +128,31 @@ inline int_type ToInteger(float_type v)
 {
     const int_type nMin = (std::numeric_limits<int_type>::min)();
     return (v >= (float_type)nMin && v < -(float_type)nMin) ? (int_type)v : nMin;
+}
+
+/** \brief Calculate the power of two numbers.
+
+      Small integer powers are products. This is faster than std::pow, the last digits may differ.
+*/
+inline float_type Power(float_type a, float_type b)
+{
+    if (!(b >= 1 && b <= 16) || b != (int)b)
+        return std::pow(a, b);
+
+    // The same order as in the products created by the class RealProgram
+    if (b == 4)
+        return a * a * a * a;
+
+    float_type res = 1;
+    for (int n = (int)b;; a *= a)
+    {
+        if (n & 1)
+            res *= a;
+
+        n >>= 1;
+        if (n == 0)
+            return res;
+    }
 }
 
 /** \brief The basic type used for representing complex numbers. */

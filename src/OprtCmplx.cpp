@@ -298,7 +298,7 @@ OprtPowCmplx::OprtPowCmplx()
     SetRealForm(roPOWER, [](const float_type *const *pArg) {
         // The result is a complex number if there is no real one
         const float_type a = *pArg[0], b = *pArg[1];
-        return (a < 0 && b != ToInteger(b)) ? std::numeric_limits<float_type>::quiet_NaN() : std::pow(a, b);
+        return (a < 0 && b != ToInteger(b)) ? std::numeric_limits<float_type>::quiet_NaN() : Power(a, b);
     });
 }
 
@@ -324,7 +324,7 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nr
     }
     else
     {
-        Return(stack, 0, std::pow(stack[0]->GetFloat(), stack[1]->GetFloat()));
+        Return(stack, 0, Power(stack[0]->GetFloat(), stack[1]->GetFloat()));
     }
 }
 

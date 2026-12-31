@@ -2720,6 +2720,49 @@ int ParserTester::TestRealProgram()
     if (p.EvalFloat() != 900 || p.EvalFloat() != 900)
         iNumErr++;
 
+    // Powers: both engines must return the same result, small rounding errors compared to std::pow are allowed
+    for (unsigned ePackages : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
+    {
+        const float_type inf = std::numeric_limits<float_type>::infinity(),
+                         nan = std::numeric_limits<float_type>::quiet_NaN();
+        const float_type values[] = {0, -0.0, 1, -1, 1.1, -0.7, 3, 10, -123.456, 1e30, 1e-30, inf, -inf, nan};
+        float_type a = 0, b = 0;
+        ParserX p(ePackages);
+        p.SetJit(m_pJit);
+        p.DefineVar("a", &a);
+        p.DefineVar("b", &b);
+        ParserX pGeneral(p);
+        pGeneral.EnableOptimizer(false);
+        for (int n = -3; n <= 20; ++n)
+        {
+            b = (float_type)n;
+            for (const std::string &sExpr : {"a^(" + std::to_string(n) + ")", std::string("a^b")})
+            {
+                p.SetExpr(sExpr);
+                pGeneral.SetExpr(sExpr);
+                for (float_type val : values)
+                {
+                    a = val;
+                    const float_type res = p.EvalFloat(), general = pGeneral.EvalFloat(), expected = std::pow(a, b);
+                    const bool bSame = std::isnan(expected)
+                                           ? std::isnan(res) && std::isnan(general)
+                                           : res == general && std::signbit(res) == std::signbit(expected);
+                    const bool bClose =
+                        !std::isfinite(expected) || expected == 0
+                            ? std::isnan(expected) || res == expected
+                            : std::fabs(res / expected - 1) <= 20 * std::numeric_limits<float_type>::epsilon();
+                    ++ParserTester::c_iCount;
+                    if (!bSame || !bClose)
+                    {
+                        ++iNumErr;
+                        *m_stream << "\n  " << sExpr << " with a=" << a << ", b=" << b << ": " << res
+                                  << ", general engine " << general << ", expected " << expected;
+                    }
+                }
+            }
+        }
+    }
+
     Assessment(iNumErr);
     return iNumErr;
 }

@@ -13,6 +13,7 @@
   - Your own functions can be evaluated the fast way too. Call `SetRealForm(roFUNCTION, MUP_REAL_FUNC(myfun))` in the constructor of the callback.
   - Expressions with real numbers can be translated into machine code by an optional just-in-time compiler, see [Using a just-in-time compiler](#using-a-just-in-time-compiler).
   - New CMake option `MUPARSERX_LONG_DOUBLE`: calculates with `long double` instead of `double`. The library is named `muparserxl` then.
+  - Powers of real numbers with an exponent from 1 to 16 are calculated by multiplications. This is faster than `std::pow` but may change the last digits of a result.
   - Functions like `ln` and `sqrt` return the exact result of the real function if there is one: `ln(-0.0)` was `-inf+3.14159i`
 
 ### Changes since beta 1
