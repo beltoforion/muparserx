@@ -80,10 +80,10 @@ public:
 	FunPrint() : ICallback(cmFUNC, _T("print"), 1)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
-		console() << a_pArg[0].Get()->ToString() << _T("\n");
-		*ret = (float_type)0.0;
+		console() << stack[0].Get()->ToString() << _T("\n");
+		Return(stack, 0, (float_type)0.0);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -104,9 +104,9 @@ public:
 	FunTest0() : ICallback(cmFUNC, _T("test0"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
-		*ret = (float_type)0.0;
+		Return(stack, 0, (float_type)0.0);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -128,7 +128,7 @@ public:
 	FunListVar() : ICallback(cmFUNC, _T("list_var"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
 		ParserXBase& parser = *GetParent();
 
@@ -155,7 +155,7 @@ public:
 			}
 		}
 
-		*ret = (float_type)vmap.size();
+		Return(stack, 0, (float_type)vmap.size());
 	}
 
 	virtual const char_type* GetDesc() const
@@ -178,7 +178,7 @@ public:
 	FunListConst() : ICallback(cmFUNC, _T("list_const"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
 		ParserXBase& parser = *GetParent();
 
@@ -197,7 +197,7 @@ public:
 				console() << _T("  ") << item->first << _T(" =  ") << (Value&)(*(item->second)) << _T("\n");
 		}
 
-		*ret = (float_type)cmap.size();
+		Return(stack, 0, (float_type)cmap.size());
 	}
 
 	virtual const char_type* GetDesc() const
@@ -219,7 +219,7 @@ public:
 	FunBenchmark() : ICallback(cmFUNC, _T("bench"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
 		char outstr[200];
 		time_t t = time(nullptr);
@@ -363,7 +363,7 @@ public:
 		fprintf(pFile, "# Eval per s: %ld", (long)avg_eval_per_sec);
 
 		fflush(pFile);
-		*ret = (float_type)avg_eval_per_sec;
+		Return(stack, 0, (float_type)avg_eval_per_sec);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -385,7 +385,7 @@ public:
 	FunListFunctions() : ICallback(cmFUNC, _T("list_fun"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
 		ParserXBase& parser = *GetParent();
 
@@ -407,7 +407,7 @@ public:
 			}
 		}
 
-		*ret = (float_type)fmap.size();
+		Return(stack, 0, (float_type)fmap.size());
 	}
 
 	virtual const char_type* GetDesc() const
@@ -429,11 +429,11 @@ public:
 	FunEnableOptimizer() : ICallback(cmFUNC, _T("enable_optimizer"), 1)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
 		ParserXBase& parser = *GetParent();
-		parser.EnableOptimizer(a_pArg[0]->GetBool());
-		*ret = a_pArg[0]->GetBool();
+		parser.EnableOptimizer(stack[0]->GetBool());
+		Return(stack, 0, stack[0]->GetBool());
 	}
 	virtual const char_type* GetDesc() const
 	{
@@ -454,12 +454,12 @@ public:
 	FunSelfTest() : ICallback(cmFUNC, _T("test"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
 		ParserXBase::EnableDebugDump(0, 0);
 		ParserTester pt;
 		pt.Run();
-		*ret = (float_type)0.0;
+		Return(stack, 0, (float_type)0.0);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -480,10 +480,10 @@ public:
 	FunEnableDebugDump() : ICallback(cmFUNC, _T("debug"), 2)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
-		ParserXBase::EnableDebugDump(a_pArg[0]->GetBool(), a_pArg[1]->GetBool());
-		if (a_pArg[0]->GetBool())
+		ParserXBase::EnableDebugDump(stack[0]->GetBool(), stack[1]->GetBool());
+		if (stack[0]->GetBool())
 		{
 			console() << _T("Bytecode output activated.\n");
 		}
@@ -492,7 +492,7 @@ public:
 			console() << _T("Bytecode output deactivated.\n");
 		}
 
-		if (a_pArg[1]->GetBool())
+		if (stack[1]->GetBool())
 		{
 			console() << _T("Stack output activated.\n");
 		}
@@ -501,7 +501,7 @@ public:
 			console() << _T("Stack output deactivated.\n");
 		}
 
-		*ret = (float_type)0.0;
+		Return(stack, 0, (float_type)0.0);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -523,9 +523,9 @@ public:
 	FunLang() : ICallback(cmFUNC, _T("lang"), 1)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
-		string_type sID = a_pArg[0]->GetString();
+		string_type sID = stack[0]->GetString();
 		if (sID == _T("de"))
 		{
 			ParserX::ResetErrorMessageProvider(new mup::ParserMessageProviderGerman);
@@ -539,7 +539,7 @@ public:
 			console() << _T("Invalid language ID\n");
 		}
 
-		*ret = (float_type)0.0;
+		Return(stack, 0, (float_type)0.0);
 	}
 
 	virtual const char_type* GetDesc() const

@@ -65,12 +65,12 @@ public:
 	{}
 
 
-	void Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc)
+	void Eval(ptr_val_type *stack, int argc, int /*nret*/)
 	{
 		assert(argc == 2);
-		float_type a = arg[0]->GetFloat();
-		float_type b = arg[1]->GetFloat();
-		*ret = a + b;
+		float_type a = stack[0]->GetFloat();
+		float_type b = stack[1]->GetFloat();
+		Return(stack, 0, a + b);
 	}
 
 
@@ -93,9 +93,9 @@ public:
 	FunTest0() : ICallback(cmFUNC, _T("test0"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type &ret, const ptr_val_type * /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
-		*ret = 0.0;
+		Return(stack, 0, 0.0);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -116,9 +116,9 @@ public:
 	FunReturnFalse() : ICallback(cmFUNC, _T("returnFalse"), 0)
 	{}
 
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* /*a_pArg*/, int /*a_iArgc*/)
+	virtual void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 	{
-		*ret = false;
+		Return(stack, 0, false);
 	}
 
 	virtual const char_type* GetDesc() const
@@ -132,6 +132,56 @@ public:
 	}
 }; // class FunTest0
 
+
+
+/** \brief Returns more values than it has arguments. */
+class FunTestMultiRet : public ICallback
+{
+public:
+	FunTestMultiRet() : ICallback(cmFUNC, _T("multiret"), 1, 4)
+	{}
+
+	virtual void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+	{
+		float_type v = stack[0]->GetFloat();
+		for (int i = 0; i < GetRetc(); ++i)
+			Return(stack, i, v + i);
+	}
+
+	virtual const char_type* GetDesc() const
+	{
+		return _T("");
+	}
+
+	virtual IToken* Clone() const
+	{
+		return new FunTestMultiRet(*this);
+	}
+}; // class FunTestMultiRet
+
+
+/** \brief The return value refers to the content of the stack position it is written to. */
+class FunTestFirst : public ICallback
+{
+public:
+	FunTestFirst() : ICallback(cmFUNC, _T("first"), 1)
+	{}
+
+	virtual void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+	{
+		Return(stack, 0, stack[0]->At(0, 0));
+	}
+
+	virtual const char_type* GetDesc() const
+	{
+		return _T("");
+	}
+
+	virtual IToken* Clone() const
+	{
+		return new FunTestFirst(*this);
+	}
+}; // class FunTestFirst
 
 
 int ParserTester::c_iCount = 0;
@@ -967,6 +1017,19 @@ int ParserTester::TestMultiArg()
 	iNumErr += EqnTest(_T("a=test0()"), (float_type)0, true);
 	iNumErr += EqnTest(_T("b=a+test0()"), (float_type)1, true);
 
+	// Functions with more return values than arguments: only the first value is used, 
+	// a variable used as argument must not be modified
+	iNumErr += EqnTest(_T("multiret(a)"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("multiret(b)*10+b"), (float_type)22.0, true);
+	iNumErr += EqnTest(_T("a+b*multiret(c)"), (float_type)7.0, true);
+	iNumErr += EqnTest(_T("sum(a,b,multiret(multiret(c)),a)"), (float_type)7.0, true);
+	iNumErr += EqnTest(_T("va[multiret(a)]"), (float_type)2.0, true);
+
+	// Return value refers to the stack position it is written to
+	iNumErr += EqnTest(_T("first(m2)"), (float_type)1.0, true);
+	iNumErr += EqnTest(_T("first(m2*2)"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("first(va[2])+va[2]"), (float_type)6.0, true);
+
 	// added as response to this bugreport:
 	// http://code.google.com/p/muparserx/issues/detail?id=1
 	// cause of the error: Function tokens were not cloned in the tokenreader when beeing found.
@@ -1675,6 +1738,8 @@ int ParserTester::EqnTest(const string_type &a_str, Value a_val, bool a_fPass, i
 		p1->DefineOprt(new DbgSillyAdd);
 		p1->DefineFun(new FunTest0);
 		p1->DefineFun(new FunReturnFalse);
+		p1->DefineFun(new FunTestMultiRet);
+		p1->DefineFun(new FunTestFirst);
 
 		p1->DefineVar(_T("a"), Variable(&vVarVal[0]));
 		p1->DefineVar(_T("b"), Variable(&vVarVal[1]));

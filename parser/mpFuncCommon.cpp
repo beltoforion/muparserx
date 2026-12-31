@@ -55,10 +55,10 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunParserID::Eval(ptr_val_type &ret, const ptr_val_type * /*a_pArg*/, int /*a_iArgc*/)
+  void FunParserID::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
   {
     string_type sVer = _T("muParserX V") + GetParent()->GetVersion();
-    *ret = sVer;
+    Return(stack, 0, sVer);
   }
 
   //------------------------------------------------------------------------------
@@ -83,7 +83,7 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunMax::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void FunMax::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   {
     if (a_iArgc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
@@ -91,10 +91,10 @@ MUP_NAMESPACE_START
     float_type max(-1e30), val(0);
     for (int i=0; i<a_iArgc; ++i)
     {
-      switch(a_pArg[i]->GetType())
+      switch(stack[i]->GetType())
       {
       case 'f':
-      case 'i': val = a_pArg[i]->GetFloat(); break;
+      case 'i': val = stack[i]->GetFloat(); break;
       case 'n': break; // ignore not in list entries (missing parameter)
       case 'c':
       default:
@@ -102,7 +102,7 @@ MUP_NAMESPACE_START
           ErrorContext err;
           err.Errc = ecTYPE_CONFLICT_FUN;
           err.Arg = i+1;
-          err.Type1 = a_pArg[i]->GetType();
+          err.Type1 = stack[i]->GetType();
           err.Type2 = 'f';
           throw ParserError(err);
         }
@@ -110,7 +110,7 @@ MUP_NAMESPACE_START
       max = std::max(max, val);    
     }
     
-    *ret = max;
+    Return(stack, 0, max);
   }
 
   //------------------------------------------------------------------------------
@@ -136,10 +136,10 @@ MUP_NAMESPACE_START
 
   //------------------------------------------------------------------------------
   /** \brief Returns the minimum value of all values. 
-      \param a_pArg Pointer to an array of Values
-      \param a_iArgc Number of values stored in a_pArg
+      \param stack Stack position of the first argument and of the return value
+      \param argc Number of arguments
   */
-  void FunMin::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void FunMin::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   {
     if (a_iArgc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
@@ -148,16 +148,16 @@ MUP_NAMESPACE_START
 
     for (int i=0; i<a_iArgc; ++i)
     {
-      switch(a_pArg[i]->GetType())
+      switch(stack[i]->GetType())
       {
       case 'f': 
-      case 'i': val = a_pArg[i]->GetFloat();   break;
+      case 'i': val = stack[i]->GetFloat();   break;
       default:
         {
           ErrorContext err;
           err.Errc = ecTYPE_CONFLICT_FUN;
           err.Arg = i+1;
-          err.Type1 = a_pArg[i]->GetType();
+          err.Type1 = stack[i]->GetType();
           err.Type2 = 'f';
           throw ParserError(err);
         }
@@ -165,7 +165,7 @@ MUP_NAMESPACE_START
       min = std::min(min, val);    
     }
     
-    *ret = min;
+    Return(stack, 0, min);
   }
 
   //------------------------------------------------------------------------------
@@ -192,10 +192,10 @@ MUP_NAMESPACE_START
 
   //------------------------------------------------------------------------------
   /** \brief Returns the minimum value of all values. 
-      \param a_pArg Pointer to an array of Values
-      \param a_iArgc Number of values stored in a_pArg
+      \param stack Stack position of the first argument and of the return value
+      \param argc Number of arguments
   */
-  void FunSum::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void FunSum::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   {
     if (a_iArgc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
@@ -204,23 +204,23 @@ MUP_NAMESPACE_START
 
     for (int i=0; i<a_iArgc; ++i)
     {
-      switch(a_pArg[i]->GetType())
+      switch(stack[i]->GetType())
       {
       case 'f': 
-      case 'i': sum += a_pArg[i]->GetFloat();   break;
+      case 'i': sum += stack[i]->GetFloat();   break;
       default:
         {
           ErrorContext err;
           err.Errc = ecTYPE_CONFLICT_FUN;
           err.Arg = i+1;
-          err.Type1 = a_pArg[i]->GetType();
+          err.Type1 = stack[i]->GetType();
           err.Type2 = 'f';
           throw ParserError(err);
         }
       }
     }
     
-    *ret = sum;
+    Return(stack, 0, sum);
   }
 
   //------------------------------------------------------------------------------
@@ -251,10 +251,10 @@ MUP_NAMESPACE_START
 
   //------------------------------------------------------------------------------
   /** \brief Returns the number of elements stored in the first parameter. */
-  void FunSizeOf::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void FunSizeOf::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   {
     assert(a_iArgc==1);
-    *ret = (float_type)a_pArg[0]->GetArray().GetRows();
+    Return(stack, 0, (float_type)stack[0]->GetArray().GetRows());
   }
 
   //------------------------------------------------------------------------------

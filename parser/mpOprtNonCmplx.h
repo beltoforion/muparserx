@@ -56,7 +56,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtSign();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class OprtSign
@@ -69,7 +69,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtSignPos();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; // class OprtSignPos
@@ -82,7 +82,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtAdd();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
@@ -95,7 +95,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtSub();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
@@ -108,7 +108,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtMul();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
@@ -121,7 +121,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtDiv();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   };
@@ -136,7 +136,7 @@ MUP_NAMESPACE_START
     
     OprtPow();
                                                                         
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   };

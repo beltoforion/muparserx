@@ -40,6 +40,7 @@
 #include <cassert>
 
 #include "mpParserBase.h"
+#include "mpValueCache.h"
 
 
 MUP_NAMESPACE_START
@@ -47,11 +48,14 @@ MUP_NAMESPACE_START
   //------------------------------------------------------------------------------
   ICallback::ICallback(ECmdCode a_iCode, 
                        const char_type *a_szName, 
-                       int a_nArgc)
+                       int a_nArgc,
+                       int a_nRetc)
     :IToken(a_iCode, a_szName)
     ,m_pParent(nullptr)
     ,m_nArgc(a_nArgc)
     ,m_nArgsPresent(-1)
+    ,m_nRetc(a_nRetc)
+    ,m_pCache(nullptr)
   {}
 
   //------------------------------------------------------------------------------
@@ -137,5 +141,24 @@ MUP_NAMESPACE_START
       return m_nArgc;
     else
       return m_nArgsPresent;
+  }
+
+  //------------------------------------------------------------------------------
+  /** \brief Returns the maximum number of values returned by this callback. */
+  int ICallback::GetRetc() const
+  {
+    return m_nRetc;
+  }
+
+  //------------------------------------------------------------------------------
+  void ICallback::BindToCache(ValueCache *pCache)
+  {
+    m_pCache = pCache;
+  }
+
+  //------------------------------------------------------------------------------
+  IValue* ICallback::CreateValue() const
+  {
+    return (m_pCache != nullptr) ? m_pCache->CreateFromCache() : new Value();
   }
 } // namespace mu

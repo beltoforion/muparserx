@@ -66,10 +66,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxReal::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxReal::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    float_type v = a_pArg[0]->GetFloat();
-    *ret = v;
+    float_type v = stack[0]->GetFloat();
+    Return(stack, 0, v);
   }
 
   //-----------------------------------------------------------------------
@@ -95,10 +95,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxImag::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxImag::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    float_type v = a_pArg[0]->GetImag();
-    *ret = v;
+    float_type v = stack[0]->GetImag();
+    Return(stack, 0, v);
   }
 
   //-----------------------------------------------------------------------
@@ -124,9 +124,9 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxConj::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxConj::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    *ret = cmplx_type(a_pArg[0]->GetFloat(), -a_pArg[0]->GetImag());
+    Return(stack, 0, cmplx_type(stack[0]->GetFloat(), -stack[0]->GetImag()));
   }
 
   //-----------------------------------------------------------------------
@@ -152,10 +152,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxArg::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxArg::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = std::arg(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, std::arg(v));
   }
 
   //-----------------------------------------------------------------------
@@ -181,10 +181,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxNorm::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxNorm::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = std::norm(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, std::norm(v));
   }
 
   //-----------------------------------------------------------------------
@@ -214,16 +214,16 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxCos::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxCos::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    if (a_pArg[0]->IsNonComplexScalar())
+    if (stack[0]->IsNonComplexScalar())
     {
-      *ret = std::cos(a_pArg[0]->GetFloat());
+      Return(stack, 0, std::cos(stack[0]->GetFloat()));
     }
     else
     {
-      cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-      *ret = std::cos(v);
+      cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+      Return(stack, 0, std::cos(v));
     }
   }
 
@@ -250,16 +250,16 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxSin::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxSin::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    if (a_pArg[0]->IsNonComplexScalar())
+    if (stack[0]->IsNonComplexScalar())
     {
-      *ret = std::sin(a_pArg[0]->GetFloat());
+      Return(stack, 0, std::sin(stack[0]->GetFloat()));
     }
     else
     {
-      cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-      *ret = std::sin(v);
+      cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+      Return(stack, 0, std::sin(v));
     }
   }
 
@@ -286,10 +286,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxCosH::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxCosH::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = cosh(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, cosh(v));
   }
 
   //-----------------------------------------------------------------------
@@ -315,10 +315,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxSinH::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxSinH::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = sinh(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, sinh(v));
   }
 
   //-----------------------------------------------------------------------
@@ -344,16 +344,16 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxTan::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxTan::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    if (a_pArg[0]->IsNonComplexScalar())
+    if (stack[0]->IsNonComplexScalar())
     {
-      *ret = std::tan(a_pArg[0]->GetFloat());
+      Return(stack, 0, std::tan(stack[0]->GetFloat()));
     }
     else
     {
-      cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-      *ret = std::tan(v);
+      cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+      Return(stack, 0, std::tan(v));
     }
   }
 
@@ -380,10 +380,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxTanH::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxTanH::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = tanh(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, tanh(v));
   }
 
   //-----------------------------------------------------------------------
@@ -409,9 +409,9 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxSqrt::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxSqrt::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    *ret = sqrt((*a_pArg[0]).GetComplex());
+    Return(stack, 0, sqrt((*stack[0]).GetComplex()));
   }
 
   //-----------------------------------------------------------------------
@@ -438,10 +438,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxExp::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxExp::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = exp(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, exp(v));
   }
 
   //-----------------------------------------------------------------------
@@ -467,10 +467,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxLn::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxLn::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = log(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, log(v));
   }
 
   //-----------------------------------------------------------------------
@@ -496,10 +496,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxLog::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxLog::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = log(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, log(v));
   }
 
 
@@ -526,10 +526,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxLog10::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxLog10::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    cmplx_type v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = log10(v);
+    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, log10(v));
   }
 
   //-----------------------------------------------------------------------
@@ -555,10 +555,10 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxLog2::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxLog2::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    std::complex<float_type> v(a_pArg[0]->GetFloat(), a_pArg[0]->GetImag());
-    *ret = std::log(v) * (float_type)1.0/std::log((float_type)2.0);
+    std::complex<float_type> v(stack[0]->GetFloat(), stack[0]->GetImag());
+    Return(stack, 0, std::log(v) * (float_type)1.0/std::log((float_type)2.0));
   }
 
   //-----------------------------------------------------------------------
@@ -584,11 +584,11 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxAbs::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxAbs::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    float_type v = sqrt(a_pArg[0]->GetFloat()*a_pArg[0]->GetFloat() + 
-                        a_pArg[0]->GetImag()*a_pArg[0]->GetImag());
-    *ret = v;
+    float_type v = sqrt(stack[0]->GetFloat()*stack[0]->GetFloat() + 
+                        stack[0]->GetImag()*stack[0]->GetImag());
+    Return(stack, 0, v);
   }
 
   //-----------------------------------------------------------------------
@@ -614,9 +614,9 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------------------
-  void FunCmplxPow::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunCmplxPow::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    *ret = std::pow(a_pArg[0]->GetComplex(), a_pArg[1]->GetComplex());
+    Return(stack, 0, std::pow(stack[0]->GetComplex(), stack[1]->GetComplex()));
   }
 
   //-----------------------------------------------------------------------

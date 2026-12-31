@@ -8,7 +8,7 @@ make
 # Copy all fuzzer executables to $OUT/
 $CXX $CFLAGS $LIB_FUZZING_ENGINE \
   $SRC/muparserx/.clusterfuzzlite/parser_fuzzer.cpp \
-  -stdlib=libc++ -std=c++17 \
+  -stdlib=libc++ -std=c++20 \
   -o $OUT/parser_fuzzer \
   -I$SRC/muparserx/parser \
   $SRC/muparserx/build/libmuparserx.a

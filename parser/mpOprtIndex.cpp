@@ -45,38 +45,37 @@ MUP_NAMESPACE_START
 
     //-----------------------------------------------------------------------------------------------
     /** \brief Index operator implementation
-    \param ret A reference to the return value
-    \param a_pArg Pointer to an array with the indices as ptr_val_type
-    \param a_iArgc Number of indices (=dimension) actully used in the expression found. This must 
-            be 1 or 2 since three dimensional data structures are not supported by muParserX.
+    \param stack The indexed value followed by the indices
+    \param argc One more than the number of indices (=dimension) used in the expression. There must 
+            be 1 or 2 indices since three dimensional data structures are not supported by muParserX.
     */
-    void OprtIndex::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+    void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     {
         try
         {
-            int rows = a_pArg[-1]->GetRows();
-            int cols = a_pArg[-1]->GetCols();
-            bool bArgIsVariable = a_pArg[-1]->IsVariable();
+            int rows = stack[0]->GetRows();
+            int cols = stack[0]->GetCols();
+            bool bArgIsVariable = stack[0]->IsVariable();
 
             // If the index operator is applied to a variable the return value is also a variable
             // pointing to a specific cell in the matrix. If the operator is applied to a value
             // the return value is also a value.
-            switch (a_iArgc)
+            switch (argc - 1)
             {
             case 1:
                 if (cols == 1)
                 {
                     if (bArgIsVariable) 
-                        ret.Reset(new Variable(&(ret->At(*a_pArg[0], Value(0.0)))));
+                        stack[0].Reset(new Variable(&(stack[0]->At(*stack[1], Value(0.0)))));
                     else
-                        *ret = ret->At(*a_pArg[0], Value(0.0));
+                        *stack[0] = stack[0]->At(*stack[1], Value(0.0));
                 }
                 else if (rows == 1)
                 {
                     if (bArgIsVariable) 
-                        ret.Reset(new Variable(&(ret->At(Value(0.0), *a_pArg[0]))));
+                        stack[0].Reset(new Variable(&(stack[0]->At(Value(0.0), *stack[1]))));
                     else
-                        *ret = ret->At(Value(0.0), *a_pArg[0]);
+                        *stack[0] = stack[0]->At(Value(0.0), *stack[1]);
                 }
                 else
                 {
@@ -86,9 +85,9 @@ MUP_NAMESPACE_START
 
             case 2:
                 if (bArgIsVariable)
-                    ret.Reset(new Variable(&(ret->At(*a_pArg[0], *a_pArg[1]))));
+                    stack[0].Reset(new Variable(&(stack[0]->At(*stack[1], *stack[2]))));
                 else
-	                *ret = ret->At(*a_pArg[0], *a_pArg[1]);
+	                *stack[0] = stack[0]->At(*stack[1], *stack[2]);
                 break;
 
             default:

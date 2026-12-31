@@ -46,12 +46,12 @@ OprtStrAdd::OprtStrAdd()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtStrAdd::Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc)
+void OprtStrAdd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     MUP_VERIFY(argc == 2);
-    string_type a = arg[0]->GetString();
-    string_type b = arg[1]->GetString();
-    *ret = a + b;
+    string_type a = stack[0]->GetString();
+    string_type b = stack[1]->GetString();
+    Return(stack, 0, a + b);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -78,9 +78,9 @@ OprtEQ::OprtEQ()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtEQ::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+void OprtEQ::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    *ret = *a_pArg[0] == *a_pArg[1];
+    Return(stack, 0, *stack[0] == *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -106,9 +106,9 @@ OprtNEQ::OprtNEQ()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtNEQ::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+void OprtNEQ::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    *ret = *a_pArg[0] != *a_pArg[1];
+    Return(stack, 0, *stack[0] != *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -134,9 +134,9 @@ OprtLT::OprtLT()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtLT::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+void OprtLT::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    *ret = *a_pArg[0] < *a_pArg[1];
+    Return(stack, 0, *stack[0] < *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -161,9 +161,9 @@ OprtGT::OprtGT()
     :IOprtBin(_T(">"), (int)prRELATIONAL2, oaLEFT) {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtGT::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+void OprtGT::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    *ret = *a_pArg[0] > *a_pArg[1];
+    Return(stack, 0, *stack[0] > *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -189,9 +189,9 @@ OprtLE::OprtLE()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtLE::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+void OprtLE::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    *ret = *a_pArg[0] <= *a_pArg[1];
+    Return(stack, 0, *stack[0] <= *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -217,9 +217,9 @@ OprtGE::OprtGE()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtGE::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+void OprtGE::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    *ret = *a_pArg[0] >= *a_pArg[1];
+    Return(stack, 0, *stack[0] >= *stack[1]);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -245,26 +245,26 @@ OprtAnd::OprtAnd()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtAnd::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
 
-    if (!a_pArg[0]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
 
-    if (!a_pArg[1]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = a_pArg[0]->GetFloat(),
-        b = a_pArg[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(),
+        b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, a_pArg[0]->GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != (int_type)b)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, a_pArg[1]->GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    *ret = (float_type)((int_type)a & (int_type)(b));
+    Return(stack, 0, (float_type)((int_type)a & (int_type)(b)));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -290,26 +290,26 @@ OprtOr::OprtOr()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtOr::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
 
-    if (!a_pArg[0]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
 
-    if (!a_pArg[1]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = a_pArg[0]->GetFloat(),
-        b = a_pArg[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(),
+        b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, a_pArg[0]->GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != (int_type)b)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, a_pArg[1]->GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    *ret = (float_type)((int_type)a | (int_type)(b));
+    Return(stack, 0, (float_type)((int_type)a | (int_type)(b)));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -335,10 +335,10 @@ OprtLogicOr::OprtLogicOr(const char_type *szIdent)
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtLogicOr::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtLogicOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
-    *ret = a_pArg[0]->GetBool() || a_pArg[1]->GetBool();
+    Return(stack, 0, stack[0]->GetBool() || stack[1]->GetBool());
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -364,10 +364,10 @@ OprtLogicAnd::OprtLogicAnd(const char_type *szIdent)
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtLogicAnd::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtLogicAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
-    *ret = a_pArg[0]->GetBool() && a_pArg[1]->GetBool();
+    Return(stack, 0, stack[0]->GetBool() && stack[1]->GetBool());
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -394,24 +394,24 @@ OprtShl::OprtShl()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtShl::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
 
-    if (!a_pArg[0]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
 
-    if (!a_pArg[1]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = a_pArg[0]->GetFloat(),
-        b = a_pArg[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(),
+        b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), a_pArg[0]->GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != (int_type)b)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), a_pArg[1]->GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
 
     float_type result = a*std::pow(2, b);
     int numDigits = std::numeric_limits<float_type>::digits10;
@@ -421,11 +421,11 @@ void OprtShl::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
 
     if (result > 0)
     {
-        *ret = std::floor(result);
+        Return(stack, 0, std::floor(result));
     }
     else
     {
-        *ret = std::ceil(result);
+        Return(stack, 0, std::ceil(result));
     }
 }
 
@@ -452,24 +452,24 @@ OprtShr::OprtShr()
 {}
 
 //-----------------------------------------------------------
-void OprtShr::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     MUP_VERIFY(num == 2);
 
-    if (!a_pArg[0]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
 
-    if (!a_pArg[1]->IsScalar())
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
-    float_type a = a_pArg[0]->GetFloat(),
-        b = a_pArg[1]->GetFloat();
+    float_type a = stack[0]->GetFloat(),
+        b = stack[1]->GetFloat();
 
     if (a != (int_type)a)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), a_pArg[0]->GetIdent(), a_pArg[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != (int_type)b)
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), a_pArg[1]->GetIdent(), a_pArg[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
 
     float_type result = a*std::pow(2, -b);
     int numDigits = std::numeric_limits<float_type>::digits10;
@@ -478,9 +478,9 @@ void OprtShr::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
         throw ParserError(ErrorContext(ecOVERFLOW, GetExprPos(), GetIdent()));
 
     if (result > 0)
-        *ret = std::floor(result);
+        Return(stack, 0, std::floor(result));
     else
-        *ret = std::ceil(result);
+        Return(stack, 0, std::ceil(result));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -506,21 +506,21 @@ OprtCastToFloat::OprtCastToFloat()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtCastToFloat::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int /*a_iArgc*/)
+void OprtCastToFloat::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 {
-    switch (a_pArg[0]->GetType())
+    switch (stack[0]->GetType())
     {
     case 'i':
     case 'f':
     case 'b':
-        *ret = a_pArg[0]->GetFloat();
+        Return(stack, 0, stack[0]->GetFloat());
         break;
 
     default:
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPECAST;
-        err.Type1 = a_pArg[0]->GetType();
+        err.Type1 = stack[0]->GetType();
         err.Type2 = 'f';
         throw ParserError(err);
     }
@@ -550,21 +550,21 @@ OprtCastToInt::OprtCastToInt()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtCastToInt::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int /*a_iArgc*/)
+void OprtCastToInt::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 {
-    switch (a_pArg[0]->GetType())
+    switch (stack[0]->GetType())
     {
     case 'f':
     case 'i':
     case 'b':
-        *ret = (float_type)((int_type)a_pArg[0]->GetFloat());
+        Return(stack, 0, (float_type)((int_type)stack[0]->GetFloat()));
         break;
 
     default:
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPECAST;
-        err.Type1 = a_pArg[0]->GetType();
+        err.Type1 = stack[0]->GetType();
         err.Type2 = 'i';
         throw ParserError(err);
     }

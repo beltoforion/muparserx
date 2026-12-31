@@ -801,7 +801,8 @@ void ParserXBase::CreateRPN() const
 				ICallback* pOprtIndex = pTok->AsICallback();
 				MUP_VERIFY(pOprtIndex != nullptr);
 
-				pOprtIndex->SetNumArgsPresent(iArgc);
+				// The indexed value is the first argument of the index operator
+				pOprtIndex->SetNumArgsPresent((eCmd == cmIC) ? iArgc + 1 : iArgc);
 				m_rpn.Add(pOprtIndex);
 
 				// If this is an index operator there must be something else in the register (the variable to index)
@@ -1032,6 +1033,12 @@ const IValue& ParserXBase::ParseFromString() const
 		m_vStackBuffer[i].Reset(pValue);
 	}
 
+	for (const ptr_tok_type& tok : m_rpn.GetData())
+	{
+		if (ICallback* pFun = tok->AsICallback())
+			pFun->BindToCache(&m_cache);
+	}
+
 	m_pParserEngine = &ParserXBase::ParseFromRPN;
 
 	return (this->*m_pParserEngine)();
@@ -1093,10 +1100,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 			int nArgs = pIdxOprt->GetArgsPresent();
 			sidx -= nArgs - 1;
 			MUP_VERIFY(sidx >= 0);
-
-			ptr_val_type& idx = pStack[sidx];   // Pointer to the first index
-			ptr_val_type& val = pStack[--sidx];   // Pointer to the variable or value beeing indexed
-			pIdxOprt->Eval(val, &idx, nArgs);
+			pIdxOprt->Eval(&pStack[sidx], nArgs, 1);
 		}
 		continue;
 
@@ -1120,19 +1124,9 @@ const IValue& ParserXBase::ParseFromRPN() const
 				throw ParserError(err);
 			}
 
-			ptr_val_type& val = pStack[sidx];
 			try
 			{
-				if (val->IsVariable())
-				{
-					ptr_val_type buf(m_cache.CreateFromCache());
-					pFun->Eval(buf, &val, nArgs);
-					val = buf;
-				}
-				else
-				{
-					pFun->Eval(val, &val, nArgs);
-				}
+				pFun->Eval(&pStack[sidx], nArgs, 1);
 			}
 			catch (ParserError& exc)
 			{

@@ -53,9 +53,9 @@ MUP_NAMESPACE_START
     :ICallback(cmFUNC, _T(IDENT), 1)                                 \
     {}                                                               \
                                                                      \
-    void CLASS::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)        \
+    void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)        \
     {                                                                \
-      *ret = FUNC(a_pArg[0]->GetFloat());                            \
+      Return(stack, 0, FUNC(stack[0]->GetFloat()));                            \
     }                                                                \
                                                                      \
     const char_type* CLASS::GetDesc() const                          \
@@ -101,9 +101,9 @@ MUP_NAMESPACE_START
     :ICallback(cmFUNC, _T(IDENT), 2)                                 \
     {}                                                               \
                                                                      \
-    void CLASS::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)        \
+    void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)        \
     {                                                                \
-      *ret = FUNC(a_pArg[0]->GetFloat(), a_pArg[1]->GetFloat());     \
+      Return(stack, 0, FUNC(stack[0]->GetFloat(), stack[1]->GetFloat()));     \
     }                                                                \
                                                                      \
     const char_type* CLASS::GetDesc() const                          \

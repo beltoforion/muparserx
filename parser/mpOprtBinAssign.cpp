@@ -61,9 +61,9 @@ MUP_NAMESPACE_START
   }
   
   //---------------------------------------------------------------------
-  void OprtAssign::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void OprtAssign::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    Variable *pVar = dynamic_cast<Variable*>(a_pArg[0].Get());
+    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
 
     // assigment to non variable type
     if (!pVar)
@@ -75,8 +75,8 @@ MUP_NAMESPACE_START
       throw ParserError(err);
     }
 
-    *pVar = *a_pArg[1]; //pVar->SetFloat(a_pArg[1]->GetFloat());
-    *ret = *pVar; 
+    *pVar = *stack[1]; //pVar->SetFloat(stack[1]->GetFloat());
+    Return(stack, 0, *pVar); 
   }
 
   //---------------------------------------------------------------------
@@ -90,9 +90,9 @@ MUP_NAMESPACE_START
   {}
 
   //---------------------------------------------------------------------
-  void OprtAssignAdd::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)   
+  void OprtAssignAdd::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)   
   {
-    Variable *pVar = dynamic_cast<Variable*>(a_pArg[0].Get());
+    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
 
     // assigment to non variable type
     if (!pVar)
@@ -104,9 +104,9 @@ MUP_NAMESPACE_START
       throw ParserError(err);
     }
 
-    *pVar = cmplx_type(a_pArg[0]->GetFloat() + a_pArg[1]->GetFloat(),
-                       a_pArg[0]->GetImag() + a_pArg[1]->GetImag());
-    *ret = *pVar;
+    *pVar = cmplx_type(stack[0]->GetFloat() + stack[1]->GetFloat(),
+                       stack[0]->GetImag() + stack[1]->GetImag());
+    Return(stack, 0, *pVar);
   }
 
   //---------------------------------------------------------------------
@@ -132,9 +132,9 @@ MUP_NAMESPACE_START
   {}
 
   //---------------------------------------------------------------------
-  void OprtAssignSub::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)   
+  void OprtAssignSub::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)   
   {
-    Variable *pVar = dynamic_cast<Variable*>(a_pArg[0].Get());
+    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
     if (!pVar)
     {
       ErrorContext err;
@@ -144,9 +144,9 @@ MUP_NAMESPACE_START
       throw ParserError(err);
     }
 
-    *pVar = cmplx_type(a_pArg[0]->GetFloat() - a_pArg[1]->GetFloat(),
-                       a_pArg[0]->GetImag() - a_pArg[1]->GetImag());
-    *ret = *pVar; 
+    *pVar = cmplx_type(stack[0]->GetFloat() - stack[1]->GetFloat(),
+                       stack[0]->GetImag() - stack[1]->GetImag());
+    Return(stack, 0, *pVar); 
   }
 
   //---------------------------------------------------------------------
@@ -172,9 +172,9 @@ MUP_NAMESPACE_START
   {}
 
   //---------------------------------------------------------------------
-  void OprtAssignMul::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int)
+  void OprtAssignMul::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    Variable *pVar = dynamic_cast<Variable*>(a_pArg[0].Get());
+    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
     if (!pVar)
     {
       ErrorContext err;
@@ -184,16 +184,16 @@ MUP_NAMESPACE_START
       throw ParserError(err);
     }
 
-    float_type a = a_pArg[0]->GetFloat(),
-               b = a_pArg[0]->GetImag(),
-               c = a_pArg[1]->GetFloat(),
-               d = a_pArg[1]->GetImag();
+    float_type a = stack[0]->GetFloat(),
+               b = stack[0]->GetImag(),
+               c = stack[1]->GetFloat(),
+               d = stack[1]->GetImag();
 
     // fix for #107:
     *pVar = cmplx_type(a * c - b * d, a * d + b * c);
     // *pVar = cmplx_type(a*c-b*d, a*d-b*c); 
 
-    *ret = *pVar;
+    Return(stack, 0, *pVar);
   }
 
   //---------------------------------------------------------------------
@@ -218,9 +218,9 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void OprtAssignDiv::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void OprtAssignDiv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    Variable *pVar = dynamic_cast<Variable*>(a_pArg[0].Get());
+    Variable *pVar = dynamic_cast<Variable*>(stack[0].Get());
     if (!pVar)
     {
       ErrorContext err;
@@ -230,13 +230,13 @@ MUP_NAMESPACE_START
       throw ParserError(err);
     }
 
-    float_type a = a_pArg[0]->GetFloat(),
-               b = a_pArg[0]->GetImag(),
-               c = a_pArg[1]->GetFloat(),
-               d = a_pArg[1]->GetImag(),
+    float_type a = stack[0]->GetFloat(),
+               b = stack[0]->GetImag(),
+               c = stack[1]->GetFloat(),
+               d = stack[1]->GetImag(),
                n = c*c + d*d;
     *pVar = cmplx_type((a*c+b*d)/n, (b*c-a*d)/n); 
-    *ret = *pVar; 
+    Return(stack, 0, *pVar); 
   }
 
   //------------------------------------------------------------------------------

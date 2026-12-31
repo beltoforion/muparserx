@@ -40,8 +40,11 @@
 #define MU_IPARSER_CALLBACK_H
 
 //--- muParserX framework --------------------------------------------
+#include <type_traits>
+
 #include "mpIToken.h"
 #include "mpIPackage.h"
+#include "mpIValue.h"
 
 
 MUP_NAMESPACE_START
@@ -57,29 +60,75 @@ MUP_NAMESPACE_START
 
       ICallback(ECmdCode a_iCode, 
                 const char_type *a_szName, 
-                int a_nArgNum = 1);
+                int a_nArgNum = 1,
+                int a_nRetNum = 1);
       virtual ~ICallback() override;
 
       virtual ICallback* AsICallback() override;
       virtual IValue* AsIValue() override;
 
-      virtual void Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc) = 0;
+      /** \brief Evaluate the callback.
+          \param stack Pointer into the value stack. Holds the arguments on entry and must hold 
+                       the return values on exit. 
+          \param argc The number of arguments
+          \param nret The number of return values requested by the expression. At least that many 
+                      values must be returned, returning up to GetRetc() values is allowed.
+
+        Arguments and return values share the same stack positions. Read all arguments before 
+        calling Return for the first time!
+      */
+      virtual void Eval(ptr_val_type *stack, int argc, int nret) = 0;
       virtual const char_type* GetDesc() const = 0;
       virtual string_type AsciiDump() const override;
         
       int GetArgc() const;
       int GetArgsPresent() const;
+      int GetRetc() const;
       void  SetParent(parent_type *a_pParent);
       void  SetNumArgsPresent(int argc);
+      void  BindToCache(ValueCache *pCache);
 
   protected:
       parent_type* GetParent();
       void  SetArgc(int argc);
 
+      /** \brief Write a return value to the stack. 
+
+        A variable located at this stack position is replaced, it is never written to.
+      */
+      template<typename T>
+      void Return(ptr_val_type *stack, int idx, const T &val)
+      {
+        ptr_val_type &slot = stack[idx];
+        if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, cmplx_type>)
+        {
+          if (slot->IsVariable())
+          {
+            IValue *pValue = CreateValue();
+            *pValue = val;
+            slot.Reset(pValue);
+          }
+          else
+            *slot = val;
+        }
+        else
+        {
+          // val may refer to the current content of the slot. The new value must be 
+          // complete before the old one is released.
+          ptr_val_type buf(CreateValue());
+          *buf = val;
+          slot = buf;
+        }
+      }
+
   private:
+      IValue* CreateValue() const;
+
       parent_type *m_pParent;      ///< Pointer to the parser object using this callback
       int  m_nArgc;                ///< Number of this function can take Arguments.
       int  m_nArgsPresent;         ///< Number of arguments actually submitted
+      int  m_nRetc;                ///< Maximum number of return values
+      ValueCache *m_pCache;        ///< Cache of the parser evaluating this callback (may be null)
   }; // class ICallback
 
 MUP_NAMESPACE_END

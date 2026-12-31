@@ -49,14 +49,14 @@ OprtSignCmplx::OprtSignCmplx()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtSignCmplx::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
 {
     MUP_VERIFY(a_iArgc == 1);
 
-    if (a_pArg[0]->IsScalar())
+    if (stack[0]->IsScalar())
     {
-        float_type re = a_pArg[0]->GetFloat();
-        float_type im = a_pArg[0]->GetImag();
+        float_type re = stack[0]->GetFloat();
+        float_type im = stack[0]->GetImag();
 
         // Do not omit the test for zero! Multiplying 0 with -1 
         // will yield -0 on IEEE754 compliant implementations!
@@ -65,22 +65,22 @@ void OprtSignCmplx::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iA
         // i.e. sqrt(-1 + (-0)i) !=  sqrt(-1 + 0i)
         //                   -i  !=  i  
         cmplx_type v((re == 0) ? 0 : -re, (im == 0) ? 0 : -im);
-        *ret = v;
+        Return(stack, 0, v);
     }
-    else if (a_pArg[0]->GetType() == 'm')
+    else if (stack[0]->GetType() == 'm')
     {
-        Value v(a_pArg[0]->GetRows(), 0);
-        for (int i = 0; i < a_pArg[0]->GetRows(); ++i)
+        Value v(stack[0]->GetRows(), 0);
+        for (int i = 0; i < stack[0]->GetRows(); ++i)
         {
-            v.At(i) = a_pArg[0]->At(i).GetComplex() * (float_type)-1.0;
+            v.At(i) = stack[0]->At(i).GetComplex() * (float_type)-1.0;
         }
-        *ret = v;
+        Return(stack, 0, v);
     }
     else
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPE;
-        err.Type1 = a_pArg[0]->GetType();
+        err.Type1 = stack[0]->GetType();
         err.Type2 = 's';
         throw ParserError(err);
     }
@@ -109,21 +109,21 @@ OprtAddCmplx::OprtAddCmplx()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtAddCmplx::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int num)
+void OprtAddCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     assert(num == 2);
 
-    const IValue *arg1 = a_pArg[0].Get();
-    const IValue *arg2 = a_pArg[1].Get();
+    const IValue *arg1 = stack[0].Get();
+    const IValue *arg2 = stack[1].Get();
 
     if (arg1->IsNonComplexScalar() && arg2->IsNonComplexScalar())
     {
-        *ret = arg1->GetFloat() + arg2->GetFloat();
+        Return(stack, 0, arg1->GetFloat() + arg2->GetFloat());
     }
     else if (arg1->GetType() == 'm' && arg2->GetType() == 'm')
     {
         // Matrix + Matrix
-        *ret = arg1->GetArray() + arg2->GetArray();
+        Return(stack, 0, arg1->GetArray() + arg2->GetArray());
     }
     else
     {
@@ -133,8 +133,8 @@ void OprtAddCmplx::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int num)
         if (!arg2->IsScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), arg2->GetType(), 'c', 2));
 
-        *ret = cmplx_type(arg1->GetFloat() + arg2->GetFloat(),
-            arg1->GetImag() + arg2->GetImag());
+        Return(stack, 0, cmplx_type(arg1->GetFloat() + arg2->GetFloat(),
+            arg1->GetImag() + arg2->GetImag()));
     }
 }
 
@@ -161,31 +161,31 @@ OprtSubCmplx::OprtSubCmplx()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtSubCmplx::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtSubCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     assert(num == 2);
 
-    const IValue *arg1 = a_pArg[0].Get();
-    const IValue *arg2 = a_pArg[1].Get();
-    if (a_pArg[0]->IsNonComplexScalar() && a_pArg[1]->IsNonComplexScalar())
+    const IValue *arg1 = stack[0].Get();
+    const IValue *arg2 = stack[1].Get();
+    if (stack[0]->IsNonComplexScalar() && stack[1]->IsNonComplexScalar())
     {
-        *ret = arg1->GetFloat() - arg2->GetFloat();
+        Return(stack, 0, arg1->GetFloat() - arg2->GetFloat());
     }
-    else if (a_pArg[0]->GetType() == 'm' && a_pArg[1]->GetType() == 'm')
+    else if (stack[0]->GetType() == 'm' && stack[1]->GetType() == 'm')
     {
         // Matrix + Matrix
-        *ret = arg1->GetArray() - arg2->GetArray();
+        Return(stack, 0, arg1->GetArray() - arg2->GetArray());
     }
     else
     {
-        if (!a_pArg[0]->IsScalar())
-            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), a_pArg[0]->GetType(), 'c', 1));
+        if (!stack[0]->IsScalar())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'c', 1));
 
-        if (!a_pArg[1]->IsScalar())
-            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), a_pArg[1]->GetType(), 'c', 2));
+        if (!stack[1]->IsScalar())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'c', 2));
 
-        *ret = cmplx_type(a_pArg[0]->GetFloat() - a_pArg[1]->GetFloat(),
-            a_pArg[0]->GetImag() - a_pArg[1]->GetImag());
+        Return(stack, 0, cmplx_type(stack[0]->GetFloat() - stack[1]->GetFloat(),
+            stack[0]->GetImag() - stack[1]->GetImag()));
     }
 }
 
@@ -212,12 +212,12 @@ OprtMulCmplx::OprtMulCmplx()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtMulCmplx::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtMulCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     assert(num == 2);
-    IValue *arg1 = a_pArg[0].Get();
-    IValue *arg2 = a_pArg[1].Get();
-    *ret = (*arg1) * (*arg2);
+    IValue *arg1 = stack[0].Get();
+    IValue *arg2 = stack[1].Get();
+    Return(stack, 0, (*arg1) * (*arg2));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -249,23 +249,23 @@ OprtDivCmplx::OprtDivCmplx()
     nonnumeric or an array.
 
     */
-void OprtDivCmplx::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+void OprtDivCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
 {
     assert(num == 2);
 
-    if (a_pArg[0]->IsNonComplexScalar() && a_pArg[1]->IsNonComplexScalar())
+    if (stack[0]->IsNonComplexScalar() && stack[1]->IsNonComplexScalar())
     {
-        *ret = a_pArg[0]->GetFloat() / a_pArg[1]->GetFloat();
+        Return(stack, 0, stack[0]->GetFloat() / stack[1]->GetFloat());
     }
     else
     {
         // multiplication of two imaginary numbers      
-        float_type a = a_pArg[0]->GetFloat(),
-            b = a_pArg[0]->GetImag(),
-            c = a_pArg[1]->GetFloat(),
-            d = a_pArg[1]->GetImag(),
+        float_type a = stack[0]->GetFloat(),
+            b = stack[0]->GetImag(),
+            c = stack[1]->GetFloat(),
+            d = stack[1]->GetImag(),
             n = c*c + d*d;
-        *ret = cmplx_type((a*c + b*d) / n, (b*c - a*d) / n);
+        Return(stack, 0, cmplx_type((a*c + b*d) / n, (b*c - a*d) / n));
     }
 }
 
@@ -292,17 +292,17 @@ OprtPowCmplx::OprtPowCmplx()
 {}
 
 //-----------------------------------------------------------------------------------------------
-void OprtPowCmplx::Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc)
+void OprtPowCmplx::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     assert(argc == 2);
 
-    if (arg[0]->IsComplex() || arg[1]->IsComplex() || (arg[0]->GetFloat() < 0 && !arg[1]->IsInteger()))
+    if (stack[0]->IsComplex() || stack[1]->IsComplex() || (stack[0]->GetFloat() < 0 && !stack[1]->IsInteger()))
     {
-        *ret = std::pow(arg[0]->GetComplex(), arg[1]->GetComplex());;
+        Return(stack, 0, std::pow(stack[0]->GetComplex(), stack[1]->GetComplex()));
     }
     else
     {
-        *ret = std::pow(arg[0]->GetFloat(), arg[1]->GetFloat());
+        Return(stack, 0, std::pow(stack[0]->GetFloat(), stack[1]->GetFloat()));
     }
 }
 

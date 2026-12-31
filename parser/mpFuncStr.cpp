@@ -60,10 +60,10 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunStrLen::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunStrLen::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    string_type str = a_pArg[0]->GetString();
-    *ret = (float_type)str.length();
+    string_type str = stack[0]->GetString();
+    Return(stack, 0, (float_type)str.length());
   }
 
   //------------------------------------------------------------------------------
@@ -89,14 +89,14 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunStrToUpper::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunStrToUpper::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
     using namespace std;
 
-    string_type str = a_pArg[0]->GetString();
+    string_type str = stack[0]->GetString();
     std::transform(str.begin(), str.end(), str.begin(), ::toupper);
 
-    *ret = str;
+    Return(stack, 0, str);
   }
 
   //------------------------------------------------------------------------------
@@ -122,14 +122,14 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunStrToLower::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int)
+  void FunStrToLower::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
     using namespace std;
 
-    string_type str = a_pArg[0]->GetString();
+    string_type str = stack[0]->GetString();
     std::transform(str.begin(), str.end(), str.begin(), ::tolower);
 
-    *ret = str;
+    Return(stack, 0, str);
   }
 
   //------------------------------------------------------------------------------
@@ -155,14 +155,14 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunStrToDbl::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void FunStrToDbl::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   {
     assert(a_iArgc==1);
     string_type in;
     double out;   // <- Ich will hier wirklich double, auch wenn der Type long double
                   // ist. sscanf und long double geht nicht mit GCC!
 
-    in = a_pArg[0]->GetString();
+    in = stack[0]->GetString();
     
 #ifndef MUP_USE_WIDE_STRING    
     SSCANF(in.c_str(), "%lf", &out);
@@ -170,7 +170,7 @@ MUP_NAMESPACE_START
     SWSCANF(in.c_str(), _T("%lf"), &out);
 #endif
 
-    *ret = (float_type)out;
+    Return(stack, 0, (float_type)out);
   }
 
   //------------------------------------------------------------------------------

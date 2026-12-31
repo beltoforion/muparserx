@@ -14,12 +14,12 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtFact::Eval(ptr_val_type& ret, const ptr_val_type *arg, int)
+  void OprtFact::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
   {
-    if (!arg[0]->IsInteger())
-      throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), arg[0]->GetType(), 'i', 1));
+    if (!stack[0]->IsInteger())
+      throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
 
-    int_type input = arg[0]->GetInteger();
+    int_type input = stack[0]->GetInteger();
     float_type input_long = float_type(input);
 
     if (input < 0) {
@@ -48,7 +48,7 @@ MUP_NAMESPACE_START
       // </ibg>
     }
 
-    *ret = result;
+    Return(stack, 0, result);
   }
 
   //-----------------------------------------------------------
@@ -74,18 +74,18 @@ MUP_NAMESPACE_START
     {}
 
     //-----------------------------------------------------------
-    void OprtPercentage::Eval(ptr_val_type& ret, const ptr_val_type *arg, int)
+    void OprtPercentage::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
     {
 
-      switch (arg[0]->GetType()) {
+      switch (stack[0]->GetType()) {
         case 'i':
         case 'f': {
-          float_type input = arg[0]->GetFloat();
-          *ret = input / 100.0;
+          float_type input = stack[0]->GetFloat();
+          Return(stack, 0, input / 100.0);
           break;
         }
         default:
-          throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), arg[0]->GetType(), 'f', 1));
+          throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'f', 1));
           break;
       }
     }

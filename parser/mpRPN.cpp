@@ -68,7 +68,9 @@ void RPN::Add(ptr_tok_type tok)
 	{
 		ICallback *pFun = tok->AsICallback();
 		MUP_VERIFY(pFun != nullptr);
-		m_nStackPos -= pFun->GetArgsPresent() - 1;
+		m_nStackPos -= pFun->GetArgsPresent();
+		m_nMaxStackPos = std::max(m_nStackPos + pFun->GetRetc(), m_nMaxStackPos);
+		m_nStackPos++;
 	}
 
 	MUP_VERIFY(m_nStackPos >= 0);

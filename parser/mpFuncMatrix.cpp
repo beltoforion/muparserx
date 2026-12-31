@@ -76,7 +76,7 @@ FunMatrixOnes::~FunMatrixOnes()
 {}
 
 //-----------------------------------------------------------------------
-void FunMatrixOnes::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
+void FunMatrixOnes::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc < 1 || argc>2)
     {
@@ -87,16 +87,16 @@ void FunMatrixOnes::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc
         throw ParserError(err);
     }
 
-    int_type m = a_pArg[0]->GetInteger(),
-        n = (argc == 1) ? m : a_pArg[1]->GetInteger();
+    int_type m = stack[0]->GetInteger(),
+        n = (argc == 1) ? m : stack[1]->GetInteger();
 
     if (m == n && n == 1)
     {
-        *ret = 1.0; // unboxing of 1x1 matrices
+        Return(stack, 0, 1.0); // unboxing of 1x1 matrices
     }
     else
     {
-        *ret = matrix_type(ToMatrixDim(m), ToMatrixDim(n), 1.0);
+        Return(stack, 0, matrix_type(ToMatrixDim(m), ToMatrixDim(n), 1.0));
     }
 }
 
@@ -127,7 +127,7 @@ FunMatrixZeros::~FunMatrixZeros()
 {}
 
 //-----------------------------------------------------------------------
-void FunMatrixZeros::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
+void FunMatrixZeros::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc < 1 || argc>2)
     {
@@ -138,16 +138,16 @@ void FunMatrixZeros::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int arg
         throw ParserError(err);
     }
 
-    int_type m = a_pArg[0]->GetInteger(),
-        n = (argc == 1) ? m : a_pArg[1]->GetInteger();
+    int_type m = stack[0]->GetInteger(),
+        n = (argc == 1) ? m : stack[1]->GetInteger();
 
     if (m == n && n == 1)
     {
-        *ret = 0.0;  // unboxing of 1x1 matrices
+        Return(stack, 0, 0.0);  // unboxing of 1x1 matrices
     }
     else
     {
-        *ret = matrix_type(ToMatrixDim(m), ToMatrixDim(n), 0.0);
+        Return(stack, 0, matrix_type(ToMatrixDim(m), ToMatrixDim(n), 0.0));
     }
 }
 
@@ -178,7 +178,7 @@ FunMatrixEye::~FunMatrixEye()
 {}
 
 //-----------------------------------------------------------------------
-void FunMatrixEye::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
+void FunMatrixEye::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc < 1 || argc>2)
     {
@@ -189,8 +189,8 @@ void FunMatrixEye::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
         throw ParserError(err);
     }
 
-    int_type m = a_pArg[0]->GetInteger();
-    int_type n = (argc == 1) ? m : a_pArg[1]->GetInteger();
+    int_type m = stack[0]->GetInteger();
+    int_type n = (argc == 1) ? m : stack[1]->GetInteger();
 
     matrix_type eye(ToMatrixDim(m), ToMatrixDim(n), 0.0);
 
@@ -199,7 +199,7 @@ void FunMatrixEye::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
         eye.At(i, i) = 1.0;
     }
 
-    *ret = eye;
+    Return(stack, 0, eye);
 }
 
 //-----------------------------------------------------------------------
@@ -229,7 +229,7 @@ FunMatrixSize::~FunMatrixSize()
 {}
 
 //-----------------------------------------------------------------------
-void FunMatrixSize::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc)
+void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc != 1)
     {
@@ -241,9 +241,9 @@ void FunMatrixSize::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int argc
     }
 
     matrix_type sz(1, 2, 0.0);
-    sz.At(0, 0) = (float_type)a_pArg[0]->GetRows();
-    sz.At(0, 1) = (float_type)a_pArg[0]->GetCols();
-    *ret = sz;
+    sz.At(0, 0) = (float_type)stack[0]->GetRows();
+    sz.At(0, 1) = (float_type)stack[0]->GetCols();
+    Return(stack, 0, sz);
 }
 
 //-----------------------------------------------------------------------

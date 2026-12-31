@@ -53,7 +53,7 @@ class FunCmplxReal : public ICallback
 public:
 	FunCmplxReal();
 	virtual ~FunCmplxReal();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -66,7 +66,7 @@ class FunCmplxImag : public ICallback
 {
 public:
 	FunCmplxImag();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -80,7 +80,7 @@ class FunCmplxConj : public ICallback
 {
 public:
 	FunCmplxConj();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -95,7 +95,7 @@ class FunCmplxArg : public ICallback
 {
 public:
 	FunCmplxArg();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -109,7 +109,7 @@ class FunCmplxNorm : public ICallback
 {
 public:
 	FunCmplxNorm();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -119,7 +119,7 @@ class FunCmplxCos : public ICallback
 {
 public:
 	FunCmplxCos();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -129,7 +129,7 @@ class FunCmplxSin : public ICallback
 {
 public:
 	FunCmplxSin();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -139,7 +139,7 @@ class FunCmplxCosH : public ICallback
 {
 public:
 	FunCmplxCosH();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -149,7 +149,7 @@ class FunCmplxSinH : public ICallback
 {
 public:
 	FunCmplxSinH();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -159,7 +159,7 @@ class FunCmplxTan : public ICallback
 {
 public:
 	FunCmplxTan();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -169,7 +169,7 @@ class FunCmplxTanH : public ICallback
 {
 public:
 	FunCmplxTanH();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -179,7 +179,7 @@ class FunCmplxSqrt : public ICallback
 {
 public:
 	FunCmplxSqrt();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -190,7 +190,7 @@ class FunCmplxExp : public ICallback
 {
 public:
 	FunCmplxExp();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -200,7 +200,7 @@ class FunCmplxLn : public ICallback
 {
 public:
 	FunCmplxLn();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -210,7 +210,7 @@ class FunCmplxLog : public ICallback
 {
 public:
 	FunCmplxLog();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -220,7 +220,7 @@ class FunCmplxLog10 : public ICallback
 {
 public:
 	FunCmplxLog10();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -230,7 +230,7 @@ class FunCmplxLog2 : public ICallback
 {
 public:
 	FunCmplxLog2();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -241,7 +241,7 @@ class FunCmplxAbs : public ICallback
 public:
 
 	FunCmplxAbs();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };
@@ -252,7 +252,7 @@ class FunCmplxPow : public ICallback
 public:
 
 	FunCmplxPow();
-	virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int a_iArgc) override;
+	virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
 	virtual const char_type* GetDesc() const override;
 	virtual IToken* Clone() const override;
 };

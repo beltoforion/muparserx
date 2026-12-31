@@ -43,7 +43,7 @@ MUP_NAMESPACE_START
     {                                                                      \
     public:                                                                \
       CLASS(IPackage* pPackage=nullptr);                                      \
-      virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc);  \
+      virtual void Eval(ptr_val_type *stack, int argc, int nret);  \
       virtual const char_type* GetDesc() const;                            \
       virtual IToken* Clone() const;                                       \
     }; 

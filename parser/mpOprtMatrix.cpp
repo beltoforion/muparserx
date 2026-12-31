@@ -44,16 +44,16 @@ MUP_NAMESPACE_START
   {}
 
   //-------------------------------------------------------------------------------------------------
-  void OprtTranspose::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int /*a_iArgc*/)
+  void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
   {
-    if (a_pArg[0]->IsMatrix())
+    if (stack[0]->IsMatrix())
     {
-      matrix_type matrix = a_pArg[0]->GetArray();
+      matrix_type matrix = stack[0]->GetArray();
       matrix.Transpose();
-     *ret = matrix;
+     Return(stack, 0, matrix);
     }
     else
-      *ret = *a_pArg[0];
+      Return(stack, 0, *stack[0]);
   }
 
   //-------------------------------------------------------------------------------------------------
@@ -80,12 +80,11 @@ MUP_NAMESPACE_START
 
   //-----------------------------------------------------------------------------------------------
   /** \brief Index operator implementation
-      \param ret A reference to the return value
-      \param a_pArg Pointer to an array with the indices as ptr_val_type
+      \param stack Stack position of the first element and of the return value
       \param a_iArgc Number of indices (=dimension) actully used in the expression found. This must
              be 1 or 2 since three dimensional data structures are not supported by muParserX.
   */
-  void OprtCreateArray::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void OprtCreateArray::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   {
 	  try
 	  {
@@ -98,7 +97,7 @@ MUP_NAMESPACE_START
 		  matrix_type m(a_iArgc, 1, 0.0);
 		  for (int i = 0; i < a_iArgc; ++i)
 		  {
-			  if (a_pArg[i]->GetDim() != 0)
+			  if (stack[i]->GetDim() != 0)
 			  {
 				  // Prevent people from using this constructor for matrix creation.
 				  // This would not work as expected and i dont't want them
@@ -108,11 +107,11 @@ MUP_NAMESPACE_START
 				  throw ParserError(errc);
 			  }
 
-			  m.At(i) = *a_pArg[i];
+			  m.At(i) = *stack[i];
 		  }
 		  m.Transpose();
 
-		  *ret = m;
+		  Return(stack, 0, m);
 	  }
 	  catch (ParserError &exc)
 	  {
@@ -144,12 +143,12 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtColon::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int num)
+  void OprtColon::Eval(ptr_val_type *stack, int num, int /*nret*/)
   { 
     assert(num==2);
 
-    const IValue *argMin = a_pArg[0].Get();
-    const IValue *argMax = a_pArg[1].Get();
+    const IValue *argMin = stack[0].Get();
+    const IValue *argMax = stack[1].Get();
   
     if (!argMin->IsNonComplexScalar())
       throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), argMin->GetType(), 'i', 1)); 
@@ -165,7 +164,7 @@ MUP_NAMESPACE_START
     for (int i=0; i<n; ++i)
       arr.At(i) = argMin->GetFloat() + i;
 
-    *ret = arr; 
+    Return(stack, 0, arr); 
   }
 
   //-----------------------------------------------------------

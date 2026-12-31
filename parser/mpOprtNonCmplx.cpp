@@ -43,28 +43,28 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void OprtSign::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void OprtSign::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   { 
       MUP_VERIFY(a_iArgc == 1);
 
-    if (a_pArg[0]->IsScalar())
+    if (stack[0]->IsScalar())
     {
-      *ret = -a_pArg[0]->GetFloat();
+      Return(stack, 0, -stack[0]->GetFloat());
     }
-    else if (a_pArg[0]->GetType()=='m')
+    else if (stack[0]->GetType()=='m')
     {
-      Value v(a_pArg[0]->GetRows(), 0);
-      for (int i=0; i<a_pArg[0]->GetRows(); ++i)
+      Value v(stack[0]->GetRows(), 0);
+      for (int i=0; i<stack[0]->GetRows(); ++i)
       {
-        v.At(i) = -a_pArg[0]->At(i).GetFloat();
+        v.At(i) = -stack[0]->At(i).GetFloat();
       }
-      *ret = v;
+      Return(stack, 0, v);
     }
     else
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPE;
-        err.Type1 = a_pArg[0]->GetType();
+        err.Type1 = stack[0]->GetType();
         err.Type2 = 's';
         throw ParserError(err);
     }
@@ -93,28 +93,28 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void OprtSignPos::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
+  void OprtSignPos::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
   { 
       MUP_VERIFY(a_iArgc == 1);
 
-    if (a_pArg[0]->IsScalar())
+    if (stack[0]->IsScalar())
     {
-      *ret = a_pArg[0]->GetFloat();
+      Return(stack, 0, stack[0]->GetFloat());
     }
-    else if (a_pArg[0]->GetType()=='m')
+    else if (stack[0]->GetType()=='m')
     {
-      Value v(a_pArg[0]->GetRows(), 0);
-      for (int i=0; i<a_pArg[0]->GetRows(); ++i)
+      Value v(stack[0]->GetRows(), 0);
+      for (int i=0; i<stack[0]->GetRows(); ++i)
       {
-        v.At(i) = a_pArg[0]->At(i).GetFloat();
+        v.At(i) = stack[0]->At(i).GetFloat();
       }
-      *ret = v;
+      Return(stack, 0, v);
     }
     else
     {
         ErrorContext err;
         err.Errc = ecINVALID_TYPE;
-        err.Type1 = a_pArg[0]->GetType();
+        err.Type1 = stack[0]->GetType();
         err.Type2 = 's';
         throw ParserError(err);
     }
@@ -143,12 +143,12 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtAdd::Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int num)
+  void OprtAdd::Eval(ptr_val_type *stack, int num, int /*nret*/)
   { 
     assert(num==2);
 
-    const IValue *arg1 = a_pArg[0].Get();
-    const IValue *arg2 = a_pArg[1].Get();
+    const IValue *arg1 = stack[0].Get();
+    const IValue *arg2 = stack[1].Get();
     if (arg1->GetType()=='m' && arg2->GetType()=='m')
     {
       // Vector + Vector
@@ -169,7 +169,7 @@ MUP_NAMESPACE_START
         rv.At(i) = a1.At(i).GetFloat() + a2.At(i).GetFloat();
       }
 
-      *ret = rv; 
+      Return(stack, 0, rv); 
     }
     else
     {
@@ -179,7 +179,7 @@ MUP_NAMESPACE_START
       if (!arg2->IsNonComplexScalar())
         throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg2->GetType(), 'f', 2)); 
       
-      *ret = arg1->GetFloat() + arg2->GetFloat(); 
+      Return(stack, 0, arg1->GetFloat() + arg2->GetFloat()); 
     }
   }
 
@@ -206,14 +206,14 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtSub::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+  void OprtSub::Eval(ptr_val_type *stack, int num, int /*nret*/)
   { 
     assert(num==2);
 
-    if (a_pArg[0]->GetType()=='m' && a_pArg[1]->GetType()=='m')
+    if (stack[0]->GetType()=='m' && stack[1]->GetType()=='m')
     {
-      const matrix_type &a1 = a_pArg[0]->GetArray(),
-                       &a2 = a_pArg[1]->GetArray();
+      const matrix_type &a1 = stack[0]->GetArray(),
+                       &a2 = stack[1]->GetArray();
       if (a1.GetRows()!=a2.GetRows())
         throw ParserError(ErrorContext(ecARRAY_SIZE_MISMATCH, -1, GetIdent(), 'm', 'm', 2));
       
@@ -230,17 +230,17 @@ MUP_NAMESPACE_START
                               a1.At(i).GetImag()  - a2.At(i).GetImag());
       }
 
-      *ret = rv;
+      Return(stack, 0, rv);
     }
     else
     {
-      if (!a_pArg[0]->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[0]->GetType(), 'f', 1)); 
+      if (!stack[0]->IsNonComplexScalar())
+        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
 
-      if (!a_pArg[1]->IsNonComplexScalar())
-        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[1]->GetType(), 'f', 2)); 
+      if (!stack[1]->IsNonComplexScalar())
+        throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2)); 
       
-      *ret = a_pArg[0]->GetFloat() - a_pArg[1]->GetFloat(); 
+      Return(stack, 0, stack[0]->GetFloat() - stack[1]->GetFloat()); 
     }
   }
 
@@ -267,11 +267,11 @@ MUP_NAMESPACE_START
   {}
 
   //-----------------------------------------------------------
-  void OprtMul::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+  void OprtMul::Eval(ptr_val_type *stack, int num, int /*nret*/)
   { 
     assert(num==2);
-    IValue *arg1 = a_pArg[0].Get();
-    IValue *arg2 = a_pArg[1].Get();
+    IValue *arg1 = stack[0].Get();
+    IValue *arg2 = stack[1].Get();
     if (arg1->GetType()=='m' && arg2->GetType()=='m')
     {
       // Scalar multiplication
@@ -285,16 +285,16 @@ MUP_NAMESPACE_START
       for (int i=0; i<a1.GetRows(); ++i)
         val += a1.At(i).GetFloat()*a2.At(i).GetFloat();
 
-      *ret = val;
+      Return(stack, 0, val);
     }
     else if (arg1->GetType()=='m' && arg2->IsNonComplexScalar())
     {
       // Skalar * Vector
-      matrix_type out(a_pArg[0]->GetArray());
+      matrix_type out(stack[0]->GetArray());
       for (int i=0; i<out.GetRows(); ++i)
         out.At(i) = out.At(i).GetFloat() * arg2->GetFloat();
 
-      *ret = out; 
+      Return(stack, 0, out); 
     }
     else if (arg2->GetType()=='m' && arg1->IsNonComplexScalar())
     {
@@ -303,7 +303,7 @@ MUP_NAMESPACE_START
       for (int i=0; i<out.GetRows(); ++i)
         out.At(i) = out.At(i).GetFloat() * arg1->GetFloat();
 
-      *ret = out; 
+      Return(stack, 0, out); 
     }
     else
     {
@@ -313,7 +313,7 @@ MUP_NAMESPACE_START
       if (!arg2->IsNonComplexScalar())
         throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg2->GetType(), 'f', 2)); 
 
-      *ret = arg1->GetFloat() * arg2->GetFloat(); 
+      Return(stack, 0, arg1->GetFloat() * arg2->GetFloat()); 
     }
   }
 
@@ -346,17 +346,17 @@ MUP_NAMESPACE_START
              nonnumeric or an array.
   
   */
-  void OprtDiv::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int num)
+  void OprtDiv::Eval(ptr_val_type *stack, int num, int /*nret*/)
   { 
     assert(num==2);
 
-    if (!a_pArg[0]->IsNonComplexScalar())
-      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[0]->GetType(), 'f', 1)); 
+    if (!stack[0]->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1)); 
 
-    if (!a_pArg[1]->IsNonComplexScalar())
-      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), a_pArg[1]->GetType(), 'f', 2)); 
+    if (!stack[1]->IsNonComplexScalar())
+      throw ParserError( ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2)); 
     
-    *ret = a_pArg[0]->GetFloat() / a_pArg[1]->GetFloat();
+    Return(stack, 0, stack[0]->GetFloat() / stack[1]->GetFloat());
   }
 
   //-----------------------------------------------------------
@@ -382,27 +382,27 @@ MUP_NAMESPACE_START
   {}
                                                                         
   //-----------------------------------------------------------
-  void OprtPow::Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc)
+  void OprtPow::Eval(ptr_val_type *stack, int argc, int /*nret*/)
   {
     assert(argc==2);
-    float_type a = arg[0]->GetFloat();
-    float_type b = arg[1]->GetFloat();
+    float_type a = stack[0]->GetFloat();
+    float_type b = stack[1]->GetFloat();
     
     int ib = (int)b;
     if (b-ib==0)
     {
       switch (ib)
       {
-      case 1:  *ret = a; return;
-      case 2:  *ret = a*a; return;
-      case 3:  *ret = a*a*a; return;
-      case 4:  *ret = a*a*a*a; return;
-      case 5:  *ret = a*a*a*a*a; return;
-      default: *ret = std::pow(a, ib); return;
+      case 1:  Return(stack, 0, a); return;
+      case 2:  Return(stack, 0, a*a); return;
+      case 3:  Return(stack, 0, a*a*a); return;
+      case 4:  Return(stack, 0, a*a*a*a); return;
+      case 5:  Return(stack, 0, a*a*a*a*a); return;
+      default: Return(stack, 0, std::pow(a, ib)); return;
       }
     }
     else
-      *ret = std::pow(a, b);
+      Return(stack, 0, std::pow(a, b));
   }
 
   //-----------------------------------------------------------

@@ -44,20 +44,20 @@ MUP_NAMESPACE_START
     :IOprtPostfix(_T(IDENT))                                       \
   {}                                                               \
                                                                    \
-  void CLASS::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int) \
+  void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) \
   {                                                                \
-    if (!a_pArg[0]->IsScalar())                                    \
+    if (!stack[0]->IsScalar())                                    \
     {                                                              \
       ErrorContext err(ecTYPE_CONFLICT,                            \
                        GetExprPos(),                               \
-                       a_pArg[0]->ToString(),                      \
-                       a_pArg[0]->GetType(),                       \
+                       stack[0]->ToString(),                      \
+                       stack[0]->GetType(),                       \
                        'c',                                        \
                        1);                                         \
       throw ParserError(err);                                      \
     }                                                              \
                                                                    \
-    *ret = a_pArg[0]->GetComplex() * MUL;                          \
+    Return(stack, 0, stack[0]->GetComplex() * MUL);                          \
   }                                                                \
                                                                    \
   const char_type* CLASS::GetDesc() const                          \

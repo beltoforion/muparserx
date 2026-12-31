@@ -53,7 +53,7 @@ class OprtStrAdd : public IOprtBin
 {
 public:
     OprtStrAdd();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -66,7 +66,7 @@ class OprtEQ : public IOprtBin
 {
 public:
     OprtEQ();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -79,7 +79,7 @@ class OprtNEQ : public IOprtBin
 {
 public:
     OprtNEQ();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -92,7 +92,7 @@ class OprtLT : public IOprtBin
 {
 public:
     OprtLT();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -105,7 +105,7 @@ class OprtGT : public IOprtBin
 {
 public:
     OprtGT();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -118,7 +118,7 @@ class OprtLE : public IOprtBin
 {
 public:
     OprtLE();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -131,7 +131,7 @@ class OprtGE : public IOprtBin
 {
 public:
     OprtGE();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -144,7 +144,7 @@ class OprtAnd : public IOprtBin
 {
 public:
     OprtAnd();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -157,7 +157,7 @@ class OprtOr : public IOprtBin
 {
 public:
     OprtOr();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -170,7 +170,7 @@ class OprtLogicOr : public IOprtBin
 {
 public:
     OprtLogicOr(const char_type* szIdent = _T("||"));
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -183,7 +183,7 @@ class OprtLogicAnd : public IOprtBin
 {
 public:
     OprtLogicAnd(const char_type* szIdent = _T("&&"));
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type* a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -196,7 +196,7 @@ class OprtShl : public IOprtBin
 {
 public:
     OprtShl();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -209,7 +209,7 @@ class OprtShr : public IOprtBin
 {
 public:
     OprtShr();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *a_pArg, int) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 };
@@ -223,7 +223,7 @@ class OprtCastToFloat : public IOprtInfix
 {
 public:
     OprtCastToFloat();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 }; // class OprtCastToFloat
@@ -236,7 +236,7 @@ class OprtCastToInt : public IOprtInfix
 {
 public:
     OprtCastToInt();
-    virtual void Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
 }; // class OprtCastToInt

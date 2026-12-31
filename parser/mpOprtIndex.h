@@ -55,7 +55,7 @@ MUP_NAMESPACE_START
   {
   public:
     OprtIndex();
-    virtual void Eval(ptr_val_type& ret, const ptr_val_type *arg, int argc) override;
+    virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
   }; 
