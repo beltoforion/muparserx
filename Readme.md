@@ -8,7 +8,7 @@
 muparserx 5 is coming
 ===========================
 
-Version 5 brings the matrix syntax of MATLAB to muparserx. It is in development on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5). A beta will follow before the release.
+Version 5 brings the matrix syntax of MATLAB to muparserx. The first beta is available: [v5.0.0-beta1](https://github.com/beltoforion/muparserx/releases/tag/v5.0.0-beta1). Development continues on the branch [muparserx5](https://github.com/beltoforion/muparserx/tree/muparserx5).
 
 | Expression | Result | |
 |---|---|---|
@@ -27,7 +27,7 @@ Is something missing, or does an expression no longer work? Please [open an issu
 **Version 4 is no longer maintained.** The last release is [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
 
 
-V5.0.0 (in development)
+V5.0.0 (beta 1, 20261231)
 ------------------
 Changes:
   - Matrix syntax follows MATLAB:
