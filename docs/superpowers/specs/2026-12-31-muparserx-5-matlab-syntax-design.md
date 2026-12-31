@@ -30,12 +30,12 @@ Bewusste Ausnahmen stehen unter „Bekannte Widersprüche“.
 
 - Vollständige MATLAB-Kompatibilität.
 - Nicht in 5.0, aber später möglich, weil heute wie in 5.0 ein Fehler: `A(1,:) = ...`, `[]`,
-  `~=`, `~x`, `[~,i] = f(x)`, `.'`, `A^2`, Cell-Arrays.
+  `~=`, `~x`, `[~,i] = f(x)`, `A^2`, Cell-Arrays.
 - Funktionen der linearen Algebra (`lu`, `qr`, `eig`, `svd`).
 
 Was auf keinen Fall passieren darf: Ein Ausdruck aus 4.x liefert in 5.0 ohne Meldung ein
 anderes Ergebnis. Ausnahmen, alle in den Umstiegshinweisen zu nennen: Vergleiche mit Matrizen,
-`A*2.*B` (siehe Teil 4) sowie Fälle, die in 4.x schon falsch rechneten.
+`A*2.*B` und `A'` mit komplexen Werten (siehe Teil 4) sowie Fälle, die in 4.x schon falsch rechneten.
 
 ## Rahmenbedingungen
 
@@ -198,6 +198,7 @@ die Ausgabe wieder als Eingabe taugt. **[V]**
 - `+`, `-`, `*` und die Vorzeichen rechnen in beiden Paketen richtig mit Matrizen. Heute beachten sie
   teilweise nur die erste Spalte. `*` ist immer das Matrixprodukt; `Spalte*Spalte`, im nicht komplexen
   Paket bisher ein Skalarprodukt, wird zum Fehler. **[E]**
+- `A'` transponiert und konjugiert komplexe Werte, `A.'` transponiert nur. In 4.x hat `A'` nicht konjugiert. **[E]**
 - `A+1`, `1-A` und `A/2` rechnen mit einem Skalar elementweise. `2/A` und `A/B` bleiben Fehler. **[E]**
 - `==` und `!=` rechnen mit mindestens einer Matrix elementweise und liefern eine Matrix aus
   Wahrheitswerten, mit denselben Größenregeln. `<`, `>`, `<=`, `>=` ebenso. **[V für die vier]**
@@ -233,11 +234,10 @@ Sie bleiben, damit normale Formeln nicht stillschweigend anders rechnen:
 |---|---|---|
 | `2^3^2` | 512 | 64 |
 | `6&3` | 2 (bitweise) | `true` |
-| `A'` mit komplexen Werten | nur transponiert | auch konjugiert |
 | `norm(3)` | 9 (Betragsquadrat) | 3 (Länge) |
 | `0==2<3` | `false`, `<` bindet stärker als `==` | `true`, von links nach rechts |
 
-Alle fünf sind gewöhnliche, über Pakete registrierte Operatoren und Funktionen. Ein späteres MATLAB-Paket kann sie
+Alle vier sind gewöhnliche, über Pakete registrierte Operatoren und Funktionen. Ein späteres MATLAB-Paket kann sie
 anders definieren.
 
 ## Ansätze

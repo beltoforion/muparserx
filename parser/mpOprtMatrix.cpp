@@ -44,19 +44,32 @@ MUP_NAMESPACE_START
 //
 //-------------------------------------------------------------------------------------------------
 
-  OprtTranspose::OprtTranspose()
-    :IOprtPostfix(_T("'"))
+  OprtTranspose::OprtTranspose(const char_type *a_szIdent, bool a_bConjugate)
+    :IOprtPostfix(a_szIdent)
+    ,m_bConjugate(a_bConjugate)
   {}
 
   //-------------------------------------------------------------------------------------------------
   void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
   {
+    // Real values are left alone. Their imaginary part would become -0, this 
+    // changes the result of functions like sqrt.
     if (stack[0]->IsMatrix())
     {
       matrix_type matrix = stack[0]->GetArray();
       matrix.Transpose();
-     Return(stack, 0, matrix);
+      for (int i = 0; m_bConjugate && i < matrix.GetRows(); ++i)
+      {
+        for (int j = 0; j < matrix.GetCols(); ++j)
+        {
+          if (matrix.At(i, j).IsComplex())
+            matrix.At(i, j) = std::conj(matrix.At(i, j).GetComplex());
+        }
+      }
+      Return(stack, 0, matrix);
     }
+    else if (m_bConjugate && stack[0]->IsComplex())
+      Return(stack, 0, std::conj(stack[0]->GetComplex()));
     else
       Return(stack, 0, *stack[0]);
   }
@@ -64,7 +77,8 @@ MUP_NAMESPACE_START
   //-------------------------------------------------------------------------------------------------
   const char_type* OprtTranspose::GetDesc() const
   {
-    return _T("foo' - An operator for transposing a matrix.");
+    return m_bConjugate ? _T("foo' - Complex conjugate transpose of a matrix.") 
+                        : _T("foo.' - Transpose of a matrix.");
   }
 
   //-------------------------------------------------------------------------------------------------

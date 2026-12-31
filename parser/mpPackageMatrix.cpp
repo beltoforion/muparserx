@@ -62,6 +62,7 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
   
   // Matrix Operators
   pParser->DefinePostfixOprt(new OprtTranspose());
+  pParser->DefinePostfixOprt(new OprtTranspose(_T(".'"), false));
 }
 
 //------------------------------------------------------------------------------

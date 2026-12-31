@@ -41,6 +41,7 @@ Changes:
         Ranges: 1:5, 0:0.1:1. They can be used as an index: v(2:4), A(1,:), v(2:end)
         New element-wise operators .*, ./ and .^
         Scalars can be added to, subtracted from and multiplied with matrices: A+1, 1-A, 2*A, A/2
+        A' transposes a matrix and replaces complex values with their conjugate. The new operator A.' transposes only.
         Comparison operators and math functions with a single argument work on each element of a matrix
     Multiple return values: [r,c] = size(A), [w,i] = max(v), [w,i] = min(v), [s,i] = sort(v), [g,u,v] = gcd(a,b), [theta,r] = cart2pol(x,y), [x,y] = pol2cart(theta,r)
     max, min and sum accept a vector
@@ -61,6 +62,7 @@ Migrating from version 4 (4.x -> 5.0):
     v[i]     -> v(i+1)
     va*vb    -> va'*vb   Scalar product of two column vectors, only affects the non-complex package.
     A*2.*B   -> A*2.0*B  "2.*B" is the new operator ".*" now. This does not raise an error!
+    A'       -> A.'      Only for complex values: A' yields the complex conjugate now. This does not raise an error!
     A==B     -> -        Returns a matrix of boolean values now instead of a single value.
     "end" is a reserved name. The names of functions and variables must be different, new functions are sort, gcd, cart2pol and pol2cart.
     Results with a single element are always scalars.

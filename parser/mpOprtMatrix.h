@@ -48,10 +48,14 @@ MUP_NAMESPACE_START
   class OprtTranspose : public IOprtPostfix
   {
   public:
-    OprtTranspose();
+    /** \param a_bConjugate If true complex values are replaced with their conjugate */
+    OprtTranspose(const char_type *a_szIdent = _T("'"), bool a_bConjugate = true);
     virtual void Eval(ptr_val_type *stack, int argc, int nret) override;
     virtual const char_type* GetDesc() const override;
     virtual IToken* Clone() const override;
+
+  private:
+    bool m_bConjugate;
   }; 
 
   //-----------------------------------------------------------------------------------------------

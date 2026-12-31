@@ -1474,6 +1474,14 @@ int ParserTester::TestElementwise()
 		{ _T("10+2*va"), _T("[12;14;16]") },
 		{ _T("(1:3)+a"), _T("[2 3 4]") },
 		{ _T("(va-b)/b"), _T("[-0.5;0;0.5]") },
+		// transpose
+		{ _T("m3.'"), _T("[1 3;2 4]") },
+		{ _T("m3.'*m3"), _T("m3'*m3") },
+		{ _T("m3'.*m3"), _T("[1 6;6 16]") },
+		{ _T("m3.'.*m3"), _T("[1 6;6 16]") },
+		{ _T("m3.^2.'"), _T("m3.^2") },
+		{ _T("[va.' 4]"), _T("[1 2 3 4]") },
+		{ _T("a.'+a'"), _T("2") },
 		// element-wise operators
 		{ _T("m3.*m3"), _T("[1 4;9 16]") },
 		{ _T("m3 .* m3"), _T("[1 4;9 16]") },
@@ -1545,6 +1553,17 @@ int ParserTester::TestElementwise()
 	iNumErr += EqnTest(_T("([1 2]+1i)(1)"), cmplx_type(1, 1), true);
 	iNumErr += EqnTest(_T("([2 4]/1i)(1)"), cmplx_type(0, -2), true);
 	iNumErr += EqnTest(_T("(-[1+2i 3])(1)"), cmplx_type(-1, -2), true);
+
+	iNumErr += EqnTest(_T("([1+2i 3]')(1)"), cmplx_type(1, -2), true);
+	iNumErr += EqnTest(_T("([1+2i 3].')(1)"), cmplx_type(1, 2), true);
+	iNumErr += EqnTest(_T("size([1+2i 3]')(1)"), (float_type)2.0, true);
+	iNumErr += EqnTest(_T("[1+2i 3]*[1+2i 3]'"), (float_type)14.0, true);
+	iNumErr += EqnTest(_T("ca'"), cmplx_type(1, -1), true);
+	iNumErr += EqnTest(_T("ca.'"), cmplx_type(1, 1), true);
+	iNumErr += EqnTest(_T("ca'\nca"), cmplx_type(1, 1), true);
+	iNumErr += EqnTest(_T("sqrt([-4 4]')(1)"), cmplx_type(0, 2), true);  // no negative zero
+	iNumErr += EqnTest(_T("sqrt((-4)')"), cmplx_type(0, 2), true);
+	iNumErr += ThrowTest(_T("[va .']"), ecUNEXPECTED_OPERATOR);
 
 	// The arguments must not be changed
 	iNumErr += EqnTest(_T("sin(va)\nva.*va\n-va\nva==va\nva(3)"), (float_type)3.0, true);
