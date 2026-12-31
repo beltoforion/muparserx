@@ -219,7 +219,7 @@ private:
       which variables mut be defined.
 
     */
-    mutable bool m_bIsQueryingExprVar;
+    mutable bool m_bIsQueryingExprVar = false;
 
     mutable bool m_bAutoCreateVar; ///< If this flag is set unknown variables will be defined automatically
     bool m_bOptimize;              ///< Calculate constant parts of the expression in advance
