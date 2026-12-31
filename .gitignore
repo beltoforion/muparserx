@@ -17,3 +17,7 @@ CMakeFiles/*
 CMakeCache.txt
 *.a
 example
+/Makefile
+cmake_install.cmake
+muparserx.pc
+muparserxConfigVersion.cmake
