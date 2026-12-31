@@ -61,6 +61,7 @@ MUP_NAMESPACE_START
         int TestLogic();
         int TestLinAlg();
         int TestMatrixStorage();
+        int TestIndexStyle();
         int TestVectorFun();
         int TestElementwise();
         int TestUndefVar();

@@ -208,6 +208,16 @@ enum ECmdCode
 extern const char_type *g_sCmdCode[];
 
 //------------------------------------------------------------------------------
+/** \brief The brackets used by the index operator. 
+    \sa ParserXBase::SetIndexStyle 
+*/
+enum EIndexStyle
+{
+    idxPARENTHESES,  ///< m(1,2), the syntax of MATLAB
+    idxBRACKETS      ///< m[1,2], square brackets are used for matrix literals too
+};
+
+//------------------------------------------------------------------------------
 enum EPackages
 {
     pckCOMMON          = 1 << 0,

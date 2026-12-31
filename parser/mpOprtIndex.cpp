@@ -30,6 +30,7 @@
 */
 #include "mpOprtIndex.h"
 #include "mpVariable.h"
+#include "mpParserBase.h"
 
 MUP_NAMESPACE_START
 
@@ -46,8 +47,11 @@ MUP_NAMESPACE_START
     {}
 
     //-----------------------------------------------------------------------------------------------
-    /** \brief Convert a one based index into a zero based matrix position. */
-    static int ToMatrixPos(const IValue &idx, int size)
+    /** \brief Convert an index into a zero based matrix position. 
+        \param size Number of positions available
+        \param base Index of the first element
+    */
+    static int ToMatrixPos(const IValue &idx, int size, int base)
     {
         if (!idx.IsInteger())
         {
@@ -58,10 +62,10 @@ MUP_NAMESPACE_START
         }
 
         int_type i = idx.GetInteger();
-        if (i < 1 || i > size)
+        if (i < base || i - base >= size)
             throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS));
 
-        return (int)i - 1;
+        return (int)i - base;
     }
 
     //-----------------------------------------------------------------------------------------------
@@ -77,8 +81,9 @@ MUP_NAMESPACE_START
         \param idx A scalar or a matrix
         \param whole If true all positions are selected, idx is ignored
         \param size Number of positions available
+        \param base Index of the first element
     */
-    static std::vector<int> GetPositions(const IValue &idx, bool whole, int size)
+    static std::vector<int> GetPositions(const IValue &idx, bool whole, int size, int base)
     {
         std::vector<int> pos;
         if (whole)
@@ -98,7 +103,7 @@ MUP_NAMESPACE_START
                 for (int row = 0; row < m.GetRows(); ++row)
                 {
                     if (!bMask)
-                        pos.push_back(ToMatrixPos(m.At(row, col), size));
+                        pos.push_back(ToMatrixPos(m.At(row, col), size, base));
                     else if (m.At(row, col).GetBool())
                         pos.push_back(col * m.GetRows() + row);
                 }
@@ -111,14 +116,14 @@ MUP_NAMESPACE_START
                 pos.push_back(0);
         }
         else
-            pos.push_back(ToMatrixPos(idx, size));
+            pos.push_back(ToMatrixPos(idx, size, base));
 
         return pos;
     }
 
     //-----------------------------------------------------------------------------------------------
     /** \brief Index operator implementation
-    \param stack The indexed value followed by the indices. Indices are one based.
+    \param stack The indexed value followed by the indices. The first index is set with ParserXBase::SetIndexStyle.
     \param argc One more than the number of indices (=dimension) used in the expression. There must 
             be 1 or 2 indices since three dimensional data structures are not supported by muParserX.
 
@@ -134,15 +139,16 @@ MUP_NAMESPACE_START
 
             const int rows = stack[0]->GetRows();
             const int cols = stack[0]->GetCols();
+            const int base = GetParent()->GetIndexBase();
             const IValue &idx1 = *stack[1];
 
             // Shortcut for reading a single element
             const bool bScalarIdx = idx1.IsScalar() && !m_whole[0] && (argc == 2 || (stack[2]->IsScalar() && !m_whole[1]));
             if (bScalarIdx && !m_bAssignTarget && stack[0]->IsMatrix())
             {
-                const int pos = ToMatrixPos(idx1, (argc == 3) ? rows : rows * cols);
+                const int pos = ToMatrixPos(idx1, (argc == 3) ? rows : rows * cols, base);
                 const int row = (argc == 3) ? pos : pos % rows;
-                const int col = (argc == 3) ? ToMatrixPos(*stack[2], cols) : pos / rows;
+                const int col = (argc == 3) ? ToMatrixPos(*stack[2], cols, base) : pos / rows;
                 const Value elem = stack[0]->GetArray().At(row, col);
                 Return(stack, 0, elem);
                 return;
@@ -152,10 +158,10 @@ MUP_NAMESPACE_START
             int outRows = 1, outCols = 1;
             std::vector<int> vPos;
 
-            const std::vector<int> vIdx1 = GetPositions(idx1, m_whole[0], (argc == 3) ? rows : rows * cols);
+            const std::vector<int> vIdx1 = GetPositions(idx1, m_whole[0], (argc == 3) ? rows : rows * cols, base);
             if (argc == 3)
             {
-                const std::vector<int> vIdx2 = GetPositions(*stack[2], m_whole[1], cols);
+                const std::vector<int> vIdx2 = GetPositions(*stack[2], m_whole[1], cols, base);
                 outRows = (int)vIdx1.size();
                 outCols = (int)vIdx2.size();
                 for (int col : vIdx2)
@@ -313,11 +319,10 @@ MUP_NAMESPACE_START
     }
 
     //-----------------------------------------------------------------------------------------------
-    int TokenIndexLast::GetLast(const IValue &indexed) const
+    int TokenIndexLast::GetLast(const IValue &indexed, int base) const
     {
-        if (m_count == 1)
-            return indexed.GetRows() * indexed.GetCols();
-
-        return (m_idx == 0) ? indexed.GetRows() : indexed.GetCols();
+        const int rows = indexed.GetRows(), cols = indexed.GetCols();
+        const int num = (m_count == 1) ? rows * cols : (m_idx == 0) ? rows : cols;
+        return num - 1 + base;
     }
 MUP_NAMESPACE_END

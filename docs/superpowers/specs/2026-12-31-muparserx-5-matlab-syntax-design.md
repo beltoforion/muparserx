@@ -172,6 +172,15 @@ komplexe Paket das bisher fehlende Vorzeichen `+`.
 - `end` ist außerhalb eines Index reserviert: nicht als Variable, Konstante, Funktion oder Auto-Create-Name zulässig
   (`ecINVALID_NAME`). **[E]**
 
+### Index umschalten
+
+`SetIndexStyle(style, base)` legt pro Parser die Klammerform (`idxPARENTHESES`, `idxBRACKETS`) und den ersten
+Index (0 oder 1) fest. Standard ist `m(1,2)` ab 1 wie in MATLAB, `m[0,1]` ab 0 entspricht Version 4.
+
+- Die jeweils andere Klammerform ist ein Fehler.
+- `end` und die Positionen von `max`, `min` und `sort` richten sich nach dem ersten Index.
+- **[E]** Kopien eines Parsers übernehmen die Einstellung, Ändern übersetzt den Ausdruck neu.
+
 ### Bereiche
 
 - `a:b` und `a:schritt:b` liefern einen Zeilenvektor. Vorrang wie in MATLAB: `1:n+1` ist `1:(n+1)`. **[E]**

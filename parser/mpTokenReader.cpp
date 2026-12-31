@@ -504,7 +504,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 						(m_eLastTokCode == cmIO || m_eLastTokCode == cmARG_SEP))
 					{
 						m_vBrackets.back().whole.back() = true;
-						m_nSynFlags = sfALLOW_NONE ^ (noBC | noCOMMA);
+						m_nSynFlags = sfALLOW_NONE ^ (noBC | noSBC | noCOMMA);
 						a_Tok = ptr_tok_type(new Value((float_type)0));
 						a_Tok->SetIdent(pOprtDef[i]);
 						break;
@@ -542,7 +542,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 				case cmBO:
 				{
 					// An opening bracket following a value starts an index
-					bool bIndex = !(m_nSynFlags & noIO);
+					bool bIndex = !(m_nSynFlags & noIO) && m_pParser->GetIndexStyle() == idxPARENTHESES;
 					if (!bIndex && (m_nSynFlags & noBO))
 						throw ecUNEXPECTED_PARENS;
 
@@ -561,17 +561,12 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 
 				case cmBC:
 				{
-					if ((m_nSynFlags & noBC) || m_vBrackets.empty() || IsInLiteral())
+					if ((m_nSynFlags & noBC) || m_vBrackets.empty() || IsSquareBracket(m_vBrackets.back()))
 						throw ecUNEXPECTED_PARENS;
 
 					Bracket bracket = CloseBracket();
 					if (bracket.code == cmIO)
-					{
-						for (ptr_tok_type &tok : bracket.last)
-							static_cast<TokenIndexLast*>(tok.Get())->SetIndexCount((int)bracket.whole.size());
-
-						a_Tok = ptr_tok_type(new OprtIndex(bracket.whole));
-					}
+						a_Tok = CreateIndex(bracket);
 					else
 						a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
 
@@ -580,21 +575,32 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 				break;
 
 				case cmSBO:
-					if (m_nSynFlags & noVAL)
+				{
+					bool bIndex = !(m_nSynFlags & noIO) && m_pParser->GetIndexStyle() == idxBRACKETS;
+					if (!bIndex && (m_nSynFlags & noVAL))
 						throw ecUNEXPECTED_SQR_BRACKET;
 
 					m_nSynFlags = noSBC | noIO | noOPT | noPFX | noBC | noEND | noNEWLINE | noCOMMA | noIF | noELSE;
-					OpenBracket(cmSBO);
-					a_Tok = ptr_tok_type(new GenericToken((ECmdCode)i, pOprtDef[i]));
-					break;
+					ECmdCode eCode = bIndex ? cmIO : cmSBO;
+					OpenBracket(eCode);
+					a_Tok = ptr_tok_type(new GenericToken(eCode, pOprtDef[i]));
+				}
+				break;
 
 				case cmSBC:
-					if ((m_nSynFlags & noSBC) || !IsInLiteral())
+				{
+					if ((m_nSynFlags & noSBC) || m_vBrackets.empty() || !IsSquareBracket(m_vBrackets.back()))
 						throw ecUNEXPECTED_SQR_BRACKET;
 
-					a_Tok = ptr_tok_type(new OprtCreateArray(CloseBracket().rows));
+					Bracket bracket = CloseBracket();
+					if (bracket.code == cmIO)
+						a_Tok = CreateIndex(bracket);
+					else
+						a_Tok = ptr_tok_type(new OprtCreateArray(bracket.rows));
+
 					m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX;
-					break;
+				}
+				break;
 
 				default:  // The operator is listed in c_DefaultOprt, but not here. This is a bad thing...
 					throw ecINTERNAL_ERROR;
@@ -1115,6 +1121,22 @@ TokenReader::Bracket TokenReader::CloseBracket()
 }
 
 //---------------------------------------------------------------------------
+ptr_tok_type TokenReader::CreateIndex(const Bracket &bracket) const
+{
+	for (const ptr_tok_type &tok : bracket.last)
+		static_cast<TokenIndexLast*>(tok.Get())->SetIndexCount((int)bracket.whole.size());
+
+	return ptr_tok_type(new OprtIndex(bracket.whole));
+}
+
+//---------------------------------------------------------------------------
+/** \brief Returns true if a bracket must be closed with "]". */
+bool TokenReader::IsSquareBracket(const Bracket &bracket) const
+{
+	return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->GetIndexStyle() == idxBRACKETS);
+}
+
+//---------------------------------------------------------------------------
 /** \brief Returns true if the innermost open bracket belongs to a matrix literal. */
 bool TokenReader::IsInLiteral() const
 {
@@ -1125,7 +1147,7 @@ bool TokenReader::IsInLiteral() const
 void TokenReader::CheckBracketsClosed() const
 {
 	if (!m_vBrackets.empty())
-		throw IsInLiteral() ? ecMISSING_SQR_BRACKET : ecMISSING_PARENS;
+		throw IsSquareBracket(m_vBrackets.back()) ? ecMISSING_SQR_BRACKET : ecMISSING_PARENS;
 }
 
 //---------------------------------------------------------------------------

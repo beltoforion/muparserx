@@ -295,7 +295,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
         if (!elem.IsNonComplexScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 
-        elems.push_back({ elem.GetFloat(), i + 1 });
+        elems.push_back({ elem.GetFloat(), i + GetParent()->GetIndexBase() });
     }
 
     // Nan goes to the end

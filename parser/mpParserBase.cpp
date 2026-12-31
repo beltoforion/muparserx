@@ -130,6 +130,8 @@ ParserXBase::ParserXBase()
 	, m_bIsQueryingExprVar(false)
 	, m_bAutoCreateVar(false)
 	, m_pLinAlg(std::make_shared<LinAlg>())
+	, m_eIndexStyle(idxPARENTHESES)
+	, m_nIndexBase(1)
 	, m_rpn()
 	, m_vStackBuffer()
 {
@@ -158,6 +160,8 @@ ParserXBase::ParserXBase(const ParserXBase& a_Parser)
 	, m_sInfixOprtChars()
 	, m_bAutoCreateVar()
 	, m_pLinAlg()
+	, m_eIndexStyle(idxPARENTHESES)
+	, m_nIndexBase(1)
 	, m_rpn()
 	, m_vStackBuffer()
 {
@@ -227,6 +231,8 @@ void ParserXBase::Assign(const ParserXBase& ref)
 
 	m_bAutoCreateVar = ref.m_bAutoCreateVar;
 	m_pLinAlg = ref.m_pLinAlg;
+	m_eIndexStyle = ref.m_eIndexStyle;
+	m_nIndexBase = ref.m_nIndexBase;
 
 	// Things that should not be copied:
 	// - m_vStackBuffer
@@ -368,6 +374,36 @@ void ParserXBase::SetLinAlg(const std::shared_ptr<const ILinAlg>& pLinAlg)
 const ILinAlg& ParserXBase::GetLinAlg() const
 {
 	return *m_pLinAlg;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Select the syntax of the index operator.
+	  \param style The brackets: m(1,2) or m[1,2]. The other form is an error.
+	  \param base Index of the first element, either 0 or 1
+
+	The default is idxPARENTHESES and 1, like MATLAB. Version 4 used idxBRACKETS and 0.
+	The keyword "end" and the positions returned by max, min and sort depend on the base too.
+	*/
+void ParserXBase::SetIndexStyle(EIndexStyle style, int base)
+{
+	if (base != 0 && base != 1)
+		throw ParserError(_T("The first index must be either 0 or 1."));
+
+	m_eIndexStyle = style;
+	m_nIndexBase = base;
+	ReInit();
+}
+
+//---------------------------------------------------------------------------
+EIndexStyle ParserXBase::GetIndexStyle() const
+{
+	return m_eIndexStyle;
+}
+
+//---------------------------------------------------------------------------
+int ParserXBase::GetIndexBase() const
+{
+	return m_nIndexBase;
 }
 
 //---------------------------------------------------------------------------
@@ -1171,7 +1207,7 @@ const IValue& ParserXBase::ParseFromRPN() const
 			if (val->IsVariable())
 				val.Reset(m_cache.CreateFromCache());
 
-			*val = (float_type)static_cast<TokenIndexLast*>(pTok)->GetLast(*pStack[m_vIndexedValues.back()]);
+			*val = (float_type)static_cast<TokenIndexLast*>(pTok)->GetLast(*pStack[m_vIndexedValues.back()], m_nIndexBase);
 		}
 		continue;
 

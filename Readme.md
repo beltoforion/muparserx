@@ -16,6 +16,7 @@ Changes:
     - Matrix literals use square brackets, rows are separated by semicolons: `[1,2;3,4]` or `[1 2;3 4]`
     - Matrices can be combined: `[A,B]` and `[A;B]`
     - The index operator uses parentheses and is one based: `A(1,2)`. `A(k)` counts the elements column by column.
+    - The syntax of the index can be changed: `parser.SetIndexStyle(idxBRACKETS, 0)` selects `m[0,1]` like in version 4. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
     - Ranges: `1:5`, `0:0.1:1`. They can be used as an index: `v(2:4)`, `A(1,:)`, `v(2:end)`
     - New element-wise operators `.*`, `./` and `.^`
     - Scalars can be added to, subtracted from and multiplied with matrices: `A+1`, `1-A`, `2*A`, `A/2`
@@ -47,7 +48,7 @@ Bugfixes:
 |---|---|---|
 | `{1,2,3}` | `[1,2,3]` | Curly brackets are an error. |
 | `{1,2,3}'` | `[1;2;3]` | Column vector, [1,2,3]' works too. |
-| `m[0,1]` | `m(1,2)` | Indices start at 1. Square brackets behind a value are an error. Indices in the C++ API still start at 0. |
+| `m[0,1]` | `m(1,2)` | Indices start at 1. Square brackets behind a value are an error. Indices in the C++ API still start at 0. Call `SetIndexStyle(idxBRACKETS, 0)` to keep the indices of version 4. |
 | `v[i]` | `v(i+1)` |  |
 | `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
 | `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |

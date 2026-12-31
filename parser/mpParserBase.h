@@ -96,6 +96,10 @@ MUP_NAMESPACE_START
     void SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg);
     const ILinAlg& GetLinAlg() const;
 
+    void SetIndexStyle(EIndexStyle style, int base);
+    EIndexStyle GetIndexStyle() const;
+    int GetIndexBase() const;
+
     void DefineConst(const string_type &ident, const Value &val);
     void DefineVar(const string_type &ident, const Variable &var);
     void DefineFun(const ptr_cal_type &fun);
@@ -223,6 +227,8 @@ MUP_NAMESPACE_START
     mutable bool m_bAutoCreateVar;      ///< If this flag is set unknown variables will be defined automatically
 
     std::shared_ptr<const ILinAlg> m_pLinAlg; ///< Used by A\b, inv, det and A^-1. Shared by copies of the parser
+    EIndexStyle m_eIndexStyle;          ///< The brackets used by the index operator
+    int m_nIndexBase;                   ///< Index of the first element, either 0 or 1
 
     mutable RPN m_rpn;                  ///< reverse polish notation
     mutable val_vec_type m_vStackBuffer;

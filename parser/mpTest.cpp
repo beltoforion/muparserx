@@ -213,6 +213,7 @@ ParserTester::ParserTester()
 	AddTest(&ParserTester::TestLogic);
 	AddTest(&ParserTester::TestLinAlg);
 	AddTest(&ParserTester::TestMatrixStorage);
+	AddTest(&ParserTester::TestIndexStyle);
 	AddTest(&ParserTester::TestScript);
 	AddTest(&ParserTester::TestValReader);
 	AddTest(&ParserTester::TestIssueReports);
@@ -2069,6 +2070,157 @@ int ParserTester::TestMatrixStorage()
 	Check(mat.GetType() == 'c' && mat.At(0, 1).GetImag() == 1 && mat.At(1, 1).GetFloat() == 0, _T("conversion to complex numbers failed"));
 	mat.Set(1, 1, Value(_T("a")));
 	Check(mat.GetType() == 'm' && mat.At(0, 1).GetImag() == 1 && mat.At(1, 1).GetString() == _T("a"), _T("conversion to values failed"));
+
+	Assessment(iNumErr);
+	return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestIndexStyle()
+{
+	int iNumErr = 0;
+	*m_stream << _T("testing index styles...");
+
+	// Expected results are written without using an index, nullptr stands for an error.
+	// (v = [10 20 30], mat = [1 2 3;4 5 6])
+	struct { EIndexStyle style; int base; const char_type *szExpr; const char_type *szExpected; } tests[] = {
+		// like version 4
+		{ idxBRACKETS, 0, _T("v[0]"), _T("10") },
+		{ idxBRACKETS, 0, _T("mat[0,1]"), _T("2") },
+		{ idxBRACKETS, 0, _T("mat[1,0]"), _T("4") },
+		{ idxBRACKETS, 0, _T("mat[1]"), _T("4") },
+		{ idxBRACKETS, 0, _T("v[end]"), _T("30") },
+		{ idxBRACKETS, 0, _T("mat[end,end]"), _T("6") },
+		{ idxBRACKETS, 0, _T("mat[end]"), _T("6") },
+		{ idxBRACKETS, 0, _T("mat[1,:]"), _T("[4 5 6]") },
+		{ idxBRACKETS, 0, _T("mat[:,end]"), _T("[3;6]") },
+		{ idxBRACKETS, 0, _T("v[:]"), _T("[10;20;30]") },
+		{ idxBRACKETS, 0, _T("v[0:1]"), _T("[10 20]") },
+		{ idxBRACKETS, 0, _T("v[end:-1:0]"), _T("[30 20 10]") },
+		{ idxBRACKETS, 0, _T("v[[2 0]]"), _T("[30 10]") },
+		{ idxBRACKETS, 0, _T("v[v>10]"), _T("[20 30]") },
+		{ idxBRACKETS, 0, _T("v[v[0]/10]"), _T("20") },
+		{ idxBRACKETS, 0, _T("v[(1)]*(2)"), _T("40") },
+		{ idxBRACKETS, 0, _T("[7 8 9][1]"), _T("8") },
+		{ idxBRACKETS, 0, _T("(v+1)[1]"), _T("21") },
+		{ idxBRACKETS, 0, _T("v'[2]"), _T("30") },
+		{ idxBRACKETS, 0, _T("v[1:2][1]"), _T("30") },
+		{ idxBRACKETS, 0, _T("[v[1]]"), _T("20") },
+		{ idxBRACKETS, 0, _T("[v [1]]"), _T("[10 20 30 1]") },
+		{ idxBRACKETS, 0, _T("[v[0] v[1];1 2]"), _T("[10 20;1 2]") },
+		{ idxBRACKETS, 0, _T("[v[0], -v[1]]"), _T("[10 -20]") },
+		{ idxBRACKETS, 0, _T("sum(v[0:1])"), _T("30") },
+		{ idxBRACKETS, 0, _T("true ? v[0] : v[1]"), _T("10") },
+		{ idxBRACKETS, 0, _T("mat[0,1]=9\nmat"), _T("[1 9 3;4 5 6]") },
+		{ idxBRACKETS, 0, _T("v[v>10]=0\nv"), _T("[10 0 0]") },
+		{ idxBRACKETS, 0, _T("v[0]+=1\nv"), _T("[11 20 30]") },
+		{ idxBRACKETS, 0, _T("[a,b]=max(v)\nb"), _T("2") },
+		{ idxBRACKETS, 0, _T("[a,b]=max(v)\nv[b]"), _T("30") },
+		{ idxBRACKETS, 0, _T("[a,b]=min(v)\nb"), _T("0") },
+		{ idxBRACKETS, 0, _T("[a,b]=max(4,9,2)\nb"), _T("1") },
+		{ idxBRACKETS, 0, _T("[a,b]=sort([3 1 2])\nb"), _T("[1 2 0]") },
+		{ idxBRACKETS, 0, _T("size(mat)"), _T("[2 3]") },
+		{ idxBRACKETS, 0, _T("v[3]"), nullptr },
+		{ idxBRACKETS, 0, _T("v[-1]"), nullptr },
+		{ idxBRACKETS, 0, _T("mat[2,0]"), nullptr },
+		{ idxBRACKETS, 0, _T("v(0)"), nullptr },
+		{ idxBRACKETS, 0, _T("v[0)"), nullptr },
+		{ idxBRACKETS, 0, _T("(v[0)]"), nullptr },
+		{ idxBRACKETS, 0, _T("[v[0]"), nullptr },
+		{ idxBRACKETS, 0, _T("v[0"), nullptr },
+		{ idxBRACKETS, 0, _T("v[]"), nullptr },
+		{ idxBRACKETS, 0, _T("v[0;1]"), nullptr },
+		{ idxBRACKETS, 0, _T("sin[0]"), nullptr },
+		{ idxBRACKETS, 0, _T("end"), nullptr },
+		// default
+		{ idxPARENTHESES, 1, _T("mat(1,2)"), _T("2") },
+		{ idxPARENTHESES, 1, _T("v(end)"), _T("30") },
+		{ idxPARENTHESES, 1, _T("[a,b]=max(v)\nb"), _T("3") },
+		{ idxPARENTHESES, 1, _T("mat[1,2]"), nullptr },
+		{ idxPARENTHESES, 1, _T("v(0)"), nullptr },
+		{ idxPARENTHESES, 1, _T("v(:]"), nullptr },
+		// other combinations
+		{ idxPARENTHESES, 0, _T("mat(0,1)"), _T("2") },
+		{ idxPARENTHESES, 0, _T("v(0:end)"), _T("[10 20 30]") },
+		{ idxPARENTHESES, 0, _T("v(3)"), nullptr },
+		{ idxPARENTHESES, 0, _T("v[0]"), nullptr },
+		{ idxBRACKETS, 1, _T("mat[1,2]"), _T("2") },
+		{ idxBRACKETS, 1, _T("v[end]"), _T("30") },
+		{ idxBRACKETS, 1, _T("v[0]"), nullptr },
+		{ idxBRACKETS, 1, _T("v(1)"), nullptr },
+	};
+
+	for (const auto &test : tests)
+	{
+		for (unsigned package : { pckALL_COMPLEX, pckALL_NON_COMPLEX })
+		{
+			Value a((float_type)0), b((float_type)0), v(matrix_type(1, 3, std::vector<float_type>{ 10, 20, 30 })),
+				mat(matrix_type(2, 3, std::vector<float_type>{ 1, 4, 2, 5, 3, 6 }));
+
+			ParserX parser(package);
+			parser.DefineVar(_T("a"), Variable(&a));
+			parser.DefineVar(_T("b"), Variable(&b));
+			parser.DefineVar(_T("v"), Variable(&v));
+			parser.DefineVar(_T("mat"), Variable(&mat));
+			parser.SetIndexStyle(test.style, test.base);
+
+			// Copies use the same style
+			ParserX p(parser);
+			ParserTester::c_iCount++;
+			string_type sResult;
+			bool bOk;
+			try
+			{
+				p.SetExpr(test.szExpr);
+				Value result = p.Eval();
+				sResult = result.ToString();
+				bOk = test.szExpected != nullptr;
+				if (bOk)
+				{
+					p.SetExpr(test.szExpected);
+					bOk = result == p.Eval();
+				}
+			}
+			catch (ParserError &e)
+			{
+				sResult = e.GetMsg();
+				bOk = test.szExpected == nullptr && e.GetCode() != ecINTERNAL_ERROR && e.GetCode() != ecGENERIC;
+			}
+
+			if (!bOk)
+			{
+				*m_stream << _T("\n  ") << test.szExpr << _T(" (first index ") << test.base << _T("): ") << sResult;
+				iNumErr++;
+			}
+		}
+	}
+
+	// Changing the style of an expression that was already evaluated
+	Value v(matrix_type(1, 3, std::vector<float_type>{ 10, 20, 30 }));
+	ParserX p;
+	p.DefineVar(_T("v"), Variable(&v));
+	p.SetExpr(_T("v(1)"));
+	ParserTester::c_iCount += 2;
+	bool bOk = p.Eval().GetFloat() == 10;
+	p.SetIndexStyle(idxPARENTHESES, 0);
+	bOk &= p.Eval().GetFloat() == 20;
+	if (!bOk)
+	{
+		*m_stream << _T("\n  changing the first index has no effect");
+		iNumErr++;
+	}
+
+	try
+	{
+		p.SetIndexStyle(idxPARENTHESES, 2);
+		*m_stream << _T("\n  invalid first index accepted");
+		iNumErr++;
+	}
+	catch (ParserError&)
+	{
+		if (p.GetIndexBase() != 0)
+			iNumErr++;
+	}
 
 	Assessment(iNumErr);
 	return iNumErr;

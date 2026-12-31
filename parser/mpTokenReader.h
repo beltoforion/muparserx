@@ -104,6 +104,8 @@ MUP_NAMESPACE_START
     ptr_tok_type CreateSeparator(const char_type *szIdent);
     void OpenBracket(ECmdCode code);
     Bracket CloseBracket();
+    ptr_tok_type CreateIndex(const Bracket &bracket) const;
+    bool IsSquareBracket(const Bracket &bracket) const;
     bool IsInLiteral() const;
     void CheckBracketsClosed() const;
     void CheckSpaceInLiteral(EErrorCodes errc) const;

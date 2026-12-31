@@ -159,7 +159,7 @@ MUP_NAMESPACE_START
     const int pos = FindExtremum(stack, argc, std::greater<float_type>(), val);
     Return(stack, 0, val);
     if (nret > 1)
-      Return(stack, 1, (float_type)(pos + 1));
+      Return(stack, 1, (float_type)(pos + GetParent()->GetIndexBase()));
   }
 
   //------------------------------------------------------------------------------
@@ -197,7 +197,7 @@ MUP_NAMESPACE_START
     const int pos = FindExtremum(stack, argc, std::less<float_type>(), val);
     Return(stack, 0, val);
     if (nret > 1)
-      Return(stack, 1, (float_type)(pos + 1));
+      Return(stack, 1, (float_type)(pos + GetParent()->GetIndexBase()));
   }
 
   //------------------------------------------------------------------------------

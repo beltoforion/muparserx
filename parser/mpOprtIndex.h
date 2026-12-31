@@ -108,7 +108,7 @@ MUP_NAMESPACE_START
     virtual IToken* Clone() const override;
 
     void SetIndexCount(int count);
-    int GetLast(const IValue &indexed) const;
+    int GetLast(const IValue &indexed, int base) const;
 
   private:
     int m_idx;
