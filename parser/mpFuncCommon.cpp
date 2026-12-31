@@ -91,7 +91,7 @@ MUP_NAMESPACE_START
     The values are either the elements of a single vector or the arguments. Nan is ignored.
   */
   template<typename TBetter>
-  static int FindExtremum(ptr_val_type *stack, int argc, TBetter better)
+  static int FindExtremum(ptr_val_type *stack, int argc, TBetter better, float_type &best)
   {
     int num = argc;
     if (argc == 1 && stack[0]->IsMatrix())
@@ -103,7 +103,7 @@ MUP_NAMESPACE_START
     }
 
     int pos = 0;
-    float_type best = 0;
+    best = 0;
     for (int i = 0; i < num; ++i)
     {
       const IValue &elem = GetElement(stack, argc, i);
@@ -138,15 +138,16 @@ MUP_NAMESPACE_START
   {}
 
   //------------------------------------------------------------------------------
-  void FunMax::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
   {
     if (argc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
-    const int pos = FindExtremum(stack, argc, std::greater<float_type>());
-    const float_type val = GetElement(stack, argc, pos).GetFloat();
+    float_type val;
+    const int pos = FindExtremum(stack, argc, std::greater<float_type>(), val);
     Return(stack, 0, val);
-    Return(stack, 1, (float_type)(pos + 1));
+    if (nret > 1)
+      Return(stack, 1, (float_type)(pos + 1));
   }
 
   //------------------------------------------------------------------------------
@@ -175,15 +176,16 @@ MUP_NAMESPACE_START
       \param stack Stack position of the first argument and of the return value
       \param argc Number of arguments
   */
-  void FunMin::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+  void FunMin::Eval(ptr_val_type *stack, int argc, int nret)
   {
     if (argc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
-    const int pos = FindExtremum(stack, argc, std::less<float_type>());
-    const float_type val = GetElement(stack, argc, pos).GetFloat();
+    float_type val;
+    const int pos = FindExtremum(stack, argc, std::less<float_type>(), val);
     Return(stack, 0, val);
-    Return(stack, 1, (float_type)(pos + 1));
+    if (nret > 1)
+      Return(stack, 1, (float_type)(pos + 1));
   }
 
   //------------------------------------------------------------------------------

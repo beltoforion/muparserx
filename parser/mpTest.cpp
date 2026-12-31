@@ -1726,7 +1726,8 @@ int ParserTester::TestRange()
 	iNumErr += ThrowTest(_T("sin(:)"), ecMISPLACED_COLON);
 	iNumErr += ThrowTest(_T("[:]"), ecMISPLACED_COLON);
 	iNumErr += ThrowTest(_T("va(:+1)"), ecUNEXPECTED_VAL);
-	iNumErr += ThrowTest(_T("va(2:4)"), ecINDEX_OUT_OF_BOUNDS);
+	iNumErr += ThrowTest(_T("va(4)"), ecINDEX_OUT_OF_BOUNDS, -1, _T("va"));
+	iNumErr += ThrowTest(_T("va(2:4)"), ecINDEX_OUT_OF_BOUNDS, -1, _T("va"));
 	iNumErr += ThrowTest(_T("va(0:2)"), ecINDEX_OUT_OF_BOUNDS);
 	iNumErr += ThrowTest(_T("va(end+1)"), ecINDEX_OUT_OF_BOUNDS);
 	iNumErr += ThrowTest(_T("va(1:0.5:2)"), ecTYPE_CONFLICT_IDX);

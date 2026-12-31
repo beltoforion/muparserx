@@ -58,7 +58,7 @@ MUP_NAMESPACE_START
 
         int_type i = idx.GetInteger();
         if (i < 1 || i > size)
-            throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS, -1, idx.GetIdent()));
+            throw ParserError(ErrorContext(ecINDEX_OUT_OF_BOUNDS));
 
         return (int)i - 1;
     }
@@ -193,6 +193,7 @@ MUP_NAMESPACE_START
         catch(ParserError &exc)
         {
             exc.GetContext().Pos = GetExprPos();
+            exc.GetContext().Ident = stack[0]->GetIdent();
             throw exc;
         }
         catch(MatrixError &)
@@ -204,7 +205,7 @@ MUP_NAMESPACE_START
     //-----------------------------------------------------------------------------------------------
     const char_type* OprtIndex::GetDesc() const
     {
-        return _T("[,] - The index operator.");
+        return _T("(,) - The index operator.");
     }
 
     //-----------------------------------------------------------------------------------------------

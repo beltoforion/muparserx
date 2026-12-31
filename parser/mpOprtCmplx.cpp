@@ -245,7 +245,10 @@ void OprtMulCmplx::Eval(ptr_val_type *stack, int num, int /*nret*/)
     assert(num == 2);
     IValue *arg1 = stack[0].Get();
     IValue *arg2 = stack[1].Get();
-    Return(stack, 0, (*arg1) * (*arg2));
+    if (arg1->IsNonComplexScalar() && arg2->IsNonComplexScalar())
+        Return(stack, 0, arg1->GetFloat() * arg2->GetFloat());
+    else
+        Return(stack, 0, (*arg1) * (*arg2));
 }
 
 //-----------------------------------------------------------------------------------------------

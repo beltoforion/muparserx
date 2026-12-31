@@ -29,6 +29,7 @@ Bugfixes:
   - Functions for scalars silently returned a wrong result when called with a matrix. This is an error now.
   - Comparing matrices ignored all but the first column
   - max and min were limited to the range -1e30 to 1e30
+  - Multiplying with inf yielded a complex result, i.e. 1/0*2 was inf-nani
 
 ### Migrating from version 4
 

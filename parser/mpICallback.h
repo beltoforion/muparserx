@@ -123,7 +123,9 @@ MUP_NAMESPACE_START
       void Return(ptr_val_type *stack, int idx, const T &val)
       {
         ptr_val_type &slot = stack[idx];
-        if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, cmplx_type>)
+        if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool_type> && !std::is_same_v<T, float_type>)
+          Return(stack, idx, static_cast<float_type>(val));
+        else if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, cmplx_type>)
         {
           if (slot->IsVariable())
           {
