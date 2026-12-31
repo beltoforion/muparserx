@@ -35,6 +35,7 @@
 #include <cmath>
 #include <deque>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "ICallback.h"
@@ -93,7 +94,7 @@ public:
             *p->pResult = val;
             if (p->nAction != 0)
             {
-                if ((p->nAction & acCHECK) && std::isnan(val))
+                if ((p->nAction & acCHECK) && std::isnan(val) && IsInvalid())
                     return false;
 
                 if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
@@ -117,6 +118,13 @@ public:
 
 private:
     struct JitGenerator;
+
+    /** \brief Returns true if a result is Nan because a function returned Nan. */
+    bool IsInvalid()
+    {
+        // The machine code calculates more than a single function
+        return m_pInvalid == nullptr || std::isnan(std::exchange(*m_pInvalid, 0));
+    }
 
     enum EAction
     {
@@ -199,7 +207,7 @@ private:
     int AddJump(const float_type *pCondition, int nAction);
     void SetJumpTarget(int nInstruction);
 
-    bool CompileJit(int root, const IJit &jit);
+    void CompileJit(int root, const IJit &jit);
 
     std::vector<Node> m_nodes;
     std::vector<Instruction> m_program;
@@ -212,6 +220,9 @@ private:
 
     /// Machine code, m_program is a single call of it. A null pointer if there is none
     std::shared_ptr<jit_fun_type> m_pCode;
+
+    /// Set to Nan by the machine code if a function returned Nan. A null pointer if there is no such function
+    float_type *m_pInvalid = nullptr;
 
     /// Arguments of the functions called by the machine code
     std::deque<std::array<const float_type *, MAX_OPERANDS>> m_jitArgs;

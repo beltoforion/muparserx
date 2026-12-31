@@ -119,7 +119,9 @@ class IJit
 public:
     virtual ~IJit() = default;
 
-    /** \brief Create an object generating the code for one expression. */
+    /** \brief Create an object generating the code for one expression.
+          \return A null pointer if this is not possible, i.e. because the processor is not supported
+      */
     virtual std::unique_ptr<IJitCompiler> CreateCompiler() const = 0;
 };
 

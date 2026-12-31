@@ -34,6 +34,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "JitPlayback.h"
@@ -194,6 +195,54 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
         }
     }
 
+    // Nan is only a reason to use the general engine if it is the result of a function
+    {
+        class FunTwice : public ICallback
+        {
+        public:
+            explicit FunTwice(int &count)
+                : ICallback(cmFUNC, "twice", 1)
+                , m_count(count)
+            {
+                SetRealForm(roFUNCTION, MUP_REAL_FUNC(2 *));
+            }
+
+            void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override
+            {
+                ++m_count;
+                Return(stack, 0, 2 * stack[0]->GetFloat());
+            }
+
+            const char *GetDesc() const override { return ""; }
+            IToken *Clone() const override { return new FunTwice(*this); }
+
+        private:
+            int &m_count;
+        };
+
+        int nCalls = 0;
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        p.DefineFun(new FunTwice(nCalls));
+        p.SetExpr("twice(x)+y");
+        x = 1, y = nan;
+        check(std::isnan(Evaluate(p).val) && nCalls == 0, "twice(1)+nan does not need the general engine");
+        x = nan, y = 1;
+        check(std::isnan(Evaluate(p).val) && nCalls == 1, "twice(nan)+1 needs the general engine");
+        x = 1, y = nan;
+        check(std::isnan(Evaluate(p).val) && nCalls == 1, "twice(1)+nan after using the general engine");
+
+        // 5e9*x is infinite, x*0.5*y is zero
+        ParserX pInterpreter(pBase);
+        x = 1e300, y = 0;
+        if (std::is_same_v<float_type, double>)
+        {
+            p.SetExpr("x*0.5*y*1e10+abs(a)");
+            pInterpreter.SetExpr("x*0.5*y*1e10+abs(a)");
+            check(Evaluate(p) == Evaluate(pInterpreter), "x*0.5*y*1e10+abs(a)");
+        }
+    }
+
     // A variable is defined again
     {
         ParserX p(pBase);
@@ -310,8 +359,17 @@ int ParserTester::TestJit()
     iNumErr += TestJitWith(std::make_shared<JitPlayback>(2), 1, 15);
     iNumErr += TestJitWith(std::make_shared<JitPlayback>(8, true), 0, 0);
 
+    // The compiler is not available at all
+    class JitUnavailable : public IJit
+    {
+    public:
+        std::unique_ptr<IJitCompiler> CreateCompiler() const override { return nullptr; }
+    };
+    iNumErr += TestJitWith(std::make_shared<JitUnavailable>(), 0, 0);
+
 #ifdef MUP_TEST_SLJIT
-    iNumErr += TestJitWith(std::make_shared<JitSljit>(), 16, 16);
+    // One formula needs 6 registers, there are only 5 on Windows with x64
+    iNumErr += TestJitWith(std::make_shared<JitSljit>(), 15, 16);
 
 #ifndef MUP_LEAKAGE_REPORT // The list of all tokens is not thread safe
     // Many parsers in several threads share the compiler

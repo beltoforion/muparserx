@@ -267,7 +267,8 @@ public:
 
     std::unique_ptr<IJitCompiler> CreateCompiler() const override
     {
-        return std::make_unique<Compiler>(m_pJit->CreateCompiler(), m_pCount);
+        std::unique_ptr<IJitCompiler> pComp = m_pJit->CreateCompiler();
+        return pComp ? std::make_unique<Compiler>(std::move(pComp), m_pCount) : nullptr;
     }
 
     int GetCreated() const { return m_pCount->nCreated; }

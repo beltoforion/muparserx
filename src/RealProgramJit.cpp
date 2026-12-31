@@ -221,30 +221,34 @@ struct RealProgram::JitGenerator
 };
 
 //---------------------------------------------------------------------------
-/** \brief Generate the machine code. If this is not possible m_pCode remains a null pointer.
-      \return true if the function returns Nan to request the general parser engine
-  */
-bool RealProgram::CompileJit(int root, const IJit &jit)
+/** \brief Generate the machine code. If this is not possible m_pCode remains a null pointer. */
+void RealProgram::CompileJit(int root, const IJit &jit)
 {
     static const float_type nan = std::numeric_limits<float_type>::quiet_NaN();
 
     const std::unique_ptr<IJitCompiler> pComp = jit.CreateCompiler();
+    if (pComp == nullptr)
+        return;
+
     JitGenerator generator{*this, *pComp, {}, true};
     generator.ToRegister(root);
     if (!generator.m_bValid)
-        return false;
+        return;
 
     pComp->Return();
     if (!generator.m_invalid.empty())
     {
+        m_pInvalid = generator.NewValue();
         for (int jump : generator.m_invalid)
             pComp->SetJumpTarget(jump);
         pComp->Load(0, &nan);
+        pComp->Store(0, m_pInvalid);
         pComp->Return();
     }
 
     m_pCode = pComp->Finish();
-    return !generator.m_invalid.empty();
+    if (m_pCode == nullptr)
+        m_pInvalid = nullptr;
 }
 
 } // namespace mup

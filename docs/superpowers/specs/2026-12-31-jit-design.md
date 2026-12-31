@@ -123,8 +123,8 @@ What keeps the implementation replaceable:
   it walks the expression tree and calls the operations of `IJitCompiler`. This was about 45 lines in the
   experiment. Sums and products are calculated completely in registers.
 - `RealProgram::Eval` does not change. If there is a generated function the program consists of a single instruction
-  calling it. If the result of a function is Nan the generated code returns Nan and the existing check of the
-  instruction (`acCHECK`) selects the general engine.
+  calling it. If a function returns Nan the generated code stores Nan in a separate value and returns Nan. The existing
+  check of the instruction (`acCHECK`) then selects the general engine. Nan for any other reason is a valid result.
 - A first version returned a flag and `Eval` selected between the JIT and the interpreter. This made evaluations
   without JIT 3 to 7 percent slower, with JIT it was 5 percent faster than the final version.
 - The program of the interpreter is still created first. It provides the types to check and is the fallback. **[P]**
@@ -133,7 +133,8 @@ What keeps the implementation replaceable:
 
 The parser falls back to the interpreter, without an error, if
 
-- the expression needs more registers than available,
+- the expression needs more registers than available (sljit: 5 on Windows x64, 15 on Linux x86-64),
+- `CreateCompiler` returns a null pointer,
 - the system does not permit executable memory, or `Finish` returns a null pointer for any other reason.
 
 If a function returns Nan, i.e. `sqrt(-1)`, the general engine evaluates the expression again, like today.

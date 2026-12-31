@@ -761,6 +761,7 @@ void RealProgram::Reset()
     m_nodes.clear();
     m_program.clear();
     m_pCode.reset();
+    m_pInvalid = nullptr;
     m_jitArgs.clear();
     m_types.clear();
     m_values.clear();
@@ -786,7 +787,9 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
     }
 
     root = Simplify(root);
-    const bool bCheck = pJit != nullptr && CompileJit(root, *pJit);
+    if (pJit != nullptr)
+        CompileJit(root, *pJit);
+
     SplitIntoFormulas(root);
     m_bBool = m_nodes[root].bBool;
     m_values.push_back(0);
@@ -796,7 +799,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
     if (m_pCode != nullptr)
     {
         m_program.clear();
-        AddInstruction(m_pCode.get(), nullptr, 0, &m_values.back(), bCheck ? acCHECK : 0);
+        AddInstruction(m_pCode.get(), nullptr, 0, &m_values.back(), m_pInvalid != nullptr ? acCHECK : 0);
     }
 
     std::sort(m_types.begin(), m_types.end());
