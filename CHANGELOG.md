@@ -5,6 +5,12 @@
 
   - Constant parts of an expression are calculated only once: `3*4/5^6` in `a+3*4/5^6`. This applies to the built-in functions and operators. Add the flag `IToken::flPURE` in the constructor of your own callback if it has no side effects. `parser.EnableOptimizer(false)` turns this off.
 
+  - Expressions with real numbers are evaluated about ten times faster. They are translated into calls of precompiled formulas with up to four operands. This includes conditions, comparisons, assignments and the built-in functions. Everything else (matrices, strings, complex numbers) works like before, also if the type of a variable changes between two evaluations.
+  - New method `EvalFloat()`. It returns the result as a `double` and is faster than `Eval()`. A result that is not a real number is an error.
+  - Constants and equal terms in sums and products are combined: `2*(a+b)*7` is calculated as `14*(a+b)`, `a+a+a` as `3*a`. This may change the last digits of a result, `(x+1e16)-1e16` is `x`. `parser.EnableOptimizer(false)` calculates exactly in the order given.
+  - Your own functions can be evaluated the fast way too. Call `SetRealForm(roFUNCTION, MUP_REAL_FUNC(myfun))` in the constructor of the callback.
+  - Functions like `ln` and `sqrt` return the exact result of the real function if there is one: `ln(-0.0)` was `-inf+3.14159i`
+
 ### Changes since beta 1
 
   - The index is `m[0,1]` by default, like in version 4. Beta 1 used `m(1,2)`. Call `SetIndexStyle(idxPARENTHESES, 1)` for the syntax of MATLAB.

@@ -70,7 +70,9 @@ static void AssignTo(IValue &target, const IValue &val)
 
 OprtAssign::OprtAssign()
     : IOprtBin("=", (int)prASSIGN, oaLEFT)
-{}
+{
+    SetRealForm(roASSIGN);
+}
 
 //---------------------------------------------------------------------
 const char *OprtAssign::GetDesc() const { return "'=' assignement operator"; }

@@ -49,7 +49,9 @@ namespace mup
 
 OprtSignCmplx::OprtSignCmplx()
     : IOprtInfix("-", prINFIX)
-{}
+{
+    SetRealForm(roZERO_MINUS);
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
@@ -94,7 +96,9 @@ IToken *OprtSignCmplx::Clone() const { return new OprtSignCmplx(*this); }
 
 OprtSignPosCmplx::OprtSignPosCmplx()
     : IOprtInfix("+", prINFIX)
-{}
+{
+    SetRealForm(roADD);
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtSignPosCmplx::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
@@ -125,7 +129,9 @@ IToken *OprtSignPosCmplx::Clone() const { return new OprtSignPosCmplx(*this); }
 
 OprtAddCmplx::OprtAddCmplx()
     : IOprtBin("+", (int)prADD_SUB, oaLEFT)
-{}
+{
+    SetRealForm(roADD);
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtAddCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
@@ -170,7 +176,9 @@ IToken *OprtAddCmplx::Clone() const { return new OprtAddCmplx(*this); }
 
 OprtSubCmplx::OprtSubCmplx()
     : IOprtBin("-", (int)prADD_SUB, oaLEFT)
-{}
+{
+    SetRealForm(roSUB);
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtSubCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
@@ -215,7 +223,9 @@ IToken *OprtSubCmplx::Clone() const { return new OprtSubCmplx(*this); }
 
 OprtMulCmplx::OprtMulCmplx()
     : IOprtBin("*", (int)prMUL_DIV, oaLEFT)
-{}
+{
+    SetRealForm(roMUL);
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtMulCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
@@ -243,7 +253,9 @@ IToken *OprtMulCmplx::Clone() const { return new OprtMulCmplx(*this); }
 
 OprtDivCmplx::OprtDivCmplx()
     : IOprtBin("/", (int)prMUL_DIV, oaLEFT)
-{}
+{
+    SetRealForm(roDIV);
+}
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Implements the Division operator.
@@ -282,7 +294,13 @@ IToken *OprtDivCmplx::Clone() const { return new OprtDivCmplx(*this); }
 
 OprtPowCmplx::OprtPowCmplx()
     : IOprtBin("^", (int)prPOW, oaRIGHT)
-{}
+{
+    SetRealForm(roPOWER, [](const float_type *const *pArg) {
+        // The result is a complex number if there is no real one
+        const float_type a = *pArg[0], b = *pArg[1];
+        return (a < 0 && b != ToInteger(b)) ? std::numeric_limits<float_type>::quiet_NaN() : std::pow(a, b);
+    });
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtPowCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)

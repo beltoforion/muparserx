@@ -52,7 +52,9 @@ namespace mup
 #define MUP_UNARY_FUNC(CLASS, IDENT, FUNC, DESC)                  \
     CLASS::CLASS()                                                \
         : ICallback(cmFUNC, IDENT, 1)                             \
-    {}                                                            \
+    {                                                             \
+        SetRealForm(roFUNCTION, MUP_REAL_FUNC(FUNC));             \
+    }                                                             \
                                                                   \
     void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/) \
     {                                                             \
@@ -95,7 +97,11 @@ MUP_UNARY_FUNC(FunAbs, "abs", std::fabs, "abs(x) - absolute value of x")
 #define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC)                           \
     CLASS::CLASS()                                                          \
         : ICallback(cmFUNC, IDENT, 2)                                       \
-    {}                                                                      \
+    {                                                                       \
+        SetRealForm(roFUNCTION, [](const float_type *const *pArg) {         \
+            return (float_type)FUNC(*pArg[0], *pArg[1]);                    \
+        });                                                                 \
+    }                                                                       \
                                                                             \
     void CLASS::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)       \
     {                                                                       \

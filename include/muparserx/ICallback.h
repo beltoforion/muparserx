@@ -48,6 +48,41 @@
 namespace mup
 {
 
+/** \brief Meaning of a callback if all arguments are real numbers. The first four have a fixed order. */
+enum ERealOp
+{
+    roADD,        ///< Sum of all arguments
+    roSUB,        ///< Difference
+    roMUL,        ///< Product
+    roDIV,        ///< Quotient
+    roNEGATE,     ///< -1*x
+    roZERO_MINUS, ///< 0-x, never returns a negative zero
+    roPOWER,      ///< Function for the power of two numbers
+    roFUNCTION,   ///< Function returning a number
+    roREDUCE,     ///< Function of two arguments applied to any number of arguments, i.e. max
+    roCOMPARE,    ///< Function returning a boolean value
+    roNOT,        ///< Function with boolean argument and result
+    roASSIGN,     ///< Assignment to a variable
+    roNONE,       ///< Real numbers are not treated separately
+    roVALUE,      ///< Internal use: constant or variable
+    roIF,         ///< Internal use: a ? b : c
+    roAND,        ///< Internal use: a && b
+    roOR          ///< Internal use: a || b
+};
+
+/** \brief Function for real numbers. The parameter points to the pointers to its arguments. */
+using real_fun_type = float_type (*)(const float_type *const *pArg);
+
+// Create a real_fun_type from a function with one argument
+#define MUP_REAL_FUNC(FUNC) [](const float_type *const *pArg) -> float_type { return FUNC(*pArg[0]); }
+
+/** \brief Describes how to evaluate a callback if all arguments are real numbers. */
+struct RealForm
+{
+    ERealOp eOp = roNONE;
+    real_fun_type pFun = nullptr;
+};
+
 /** \brief Interface for callback objects.
 
     All Parser functions and operators must implement this interface.
@@ -84,6 +119,8 @@ public:
     /** \brief Returns the number of return values requested by the expression. */
     int GetRetsPresent() const { return m_nRetsPresent; }
 
+    const RealForm &GetRealForm() const { return m_realForm; }
+
     void SetParent(parent_type *a_pParent);
     void SetNumArgsPresent(int argc);
     void SetNumRetsPresent(int nret);
@@ -92,6 +129,13 @@ public:
 protected:
     parent_type *GetParent();
     void SetArgc(int argc);
+
+    /** \brief Allow the fast evaluation of this callback if all arguments are real numbers.
+
+        The function must not have side effects. If it returns Nan the expression is evaluated
+        again using Eval.
+      */
+    void SetRealForm(ERealOp eOp, real_fun_type pFun = nullptr) { m_realForm = {eOp, pFun}; }
 
     /** \brief Apply a callback written for scalars to each element of its matrix arguments.
           \return false if there is no matrix among the arguments. Nothing was done in this case.
@@ -158,6 +202,7 @@ private:
     int m_nRetc;            ///< Maximum number of return values
     int m_nRetsPresent;     ///< Number of return values requested by the expression
     ValueCache *m_pCache;   ///< Cache of the parser evaluating this callback (may be null)
+    RealForm m_realForm;
 }; // class ICallback
 
 } // namespace mup

@@ -38,6 +38,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
+#include <iomanip>
 #include <iostream>
 #include <complex>
 #include <limits>
@@ -168,6 +169,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestMatrixStorage);
     AddTest(&ParserTester::TestIndexStyle);
     AddTest(&ParserTester::TestOptimizer);
+    AddTest(&ParserTester::TestRealProgram);
     AddTest(&ParserTester::TestScript);
     AddTest(&ParserTester::TestValReader);
     AddTest(&ParserTester::TestIssueReports);
@@ -2323,6 +2325,230 @@ int ParserTester::TestMatrixStorage()
     mat.Set(1, 1, Value("a"));
     Check(mat.GetType() == 'm' && mat.At(0, 1).GetImag() == 1 && mat.At(1, 1).GetString() == "a",
           "conversion to values failed");
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Compare the fast evaluation of real numbers with the general parser engine. */
+int ParserTester::TestRealProgram()
+{
+    int iNumErr = 0;
+    *m_stream << "testing expressions with real numbers...";
+
+    // Type and value of the result or the error message, followed by the new value of b
+    const auto eval = [](ParserX &p, Value &b) {
+        std::stringstream ss;
+        ss << std::setprecision(12);
+        try
+        {
+            const IValue &val = p.Eval();
+            ss << val.GetType() << " " << val;
+        }
+        catch (ParserError &e)
+        {
+            ss << e.GetMsg();
+        }
+        ss << " b=" << b;
+        return ss.str();
+    };
+
+    const char *expressions[] = {
+        "a",
+        "a+b",
+        "-a",
+        "+a",
+        "a-b-c",
+        "a-(b-c)",
+        "a/b/c",
+        "a/(b/c)",
+        "a+b*c-a/b+c",
+        "(a+b)*(a-b)*(b+c)*(c-a)",
+        "a^2+b^2",
+        "(a+b)^2*(a+b)^3",
+        "a^4",
+        "a^0.5",
+        "a^b",
+        "2^a",
+        "sqrt(a)",
+        "ln(a)*b",
+        "abs(sin(sqrt(a^2+b^2))*255)",
+        // Constants and equal terms are combined
+        "2*(a+b)*7",
+        "7*(a+b)/4*2/3",
+        "a*2*b*3*c",
+        "2/a/3",
+        "2/(3/a)",
+        "a/8",
+        "a/10",
+        "1*a*1",
+        "a+0",
+        "0+a",
+        "0-a",
+        "1+a+2-b-3",
+        "a+a+a",
+        "2*a-b+3*a-b",
+        "2*(a+3)+4*(5-a)",
+        "a-a",
+        "a*2-2*a",
+        "-(a+1)-(2-b)",
+        "-a--b",
+        "-a*-b*2",
+        "3-(a+4)",
+        "-a-b-5",
+        "sin(a+1+1)+sin(a+2)",
+        "1e300*a*1e300",
+        "a+1e308+1e308",
+        // Functions with any number of arguments
+        "max(a)",
+        "max(a,b,c,1,2)",
+        "min(a,b)-min(3,c,b)",
+        "sum(a,b,c,1,2,3)",
+        "atan2(a,b)",
+        // Conditions
+        "a>b",
+        "~(a>b)",
+        "a>b ? a : b",
+        "a>b ? 2*a : b>c ? 3*b : 4*c",
+        "(a>b ? a>c : b>c) ? a+b : a-b",
+        "a*b+(a<c ? a : b)*2",
+        "a>1 && b<3",
+        "a>1 || b<3",
+        "(a>1 && b<3) || c==1",
+        "(a<b || a<c) && ~(b==c)",
+        "(a>1 && b<3) ? sqrt(a) : a!=c ? c : 0",
+        "a>b ? a : a>b",
+        "a>b ? sqrt(b-a) : 1",
+        "a && b",
+        "(a>b)+1",
+        "(a>b)==(b>c)",
+        "true ? a : b",
+        "a<b<c",
+        // Assignments
+        "b=a+1",
+        "b=b+a",
+        "b=a>c",
+        "b=sqrt(a)",
+        "b=(a<c ? 1 : sqrt(-1))",
+        "(b=a)+1",
+        "b+=a",
+        "b=a\nb+1",
+        // Not real
+        "[a,b]",
+        "a+\"a\"",
+        "a*2i",
+        "sqrt(-1)*a",
+        "a!",
+        "[a b c][1]",
+        "max([a b c])+a",
+    };
+
+    for (unsigned ePackages : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
+    {
+        for (const char *szExpr : expressions)
+        {
+            Value a, b, c;
+            ParserX p(ePackages);
+            p.DefineVar("a", Variable(&a));
+            p.DefineVar("b", Variable(&b));
+            p.DefineVar("c", Variable(&c));
+            ParserX pGeneral(p);
+            pGeneral.EnableOptimizer(false);
+            p.SetExpr(szExpr);
+            pGeneral.SetExpr(szExpr);
+
+            // The types of the variables may change between two evaluations
+            const std::vector<Value> values[] = {{1.0, 2.0, 3.0},
+                                                 {1.5, -2.5, 3.25},
+                                                 {0.0, 0.0, 1.0},
+                                                 {-4.0, -4.0, -4.5},
+                                                 {true, 2.0, 3.0},
+                                                 {2.0, "text", 1.0},
+                                                 {2.0, 3.0, Value(2, 2, 1.0)},
+                                                 {cmplx_type(1, 2), 2.0, 3.0},
+                                                 {7.0, 6.0, 5.0}};
+            for (const std::vector<Value> &val : values)
+            {
+                ParserTester::c_iCount++;
+                a = val[0], b = val[1], c = val[2];
+                const std::string res = eval(p, b);
+                a = val[0], b = val[1], c = val[2];
+                const std::string expected = eval(pGeneral, b);
+                if (res != expected)
+                {
+                    *m_stream << "\n  " << szExpr << " (a=" << a << "; c=" << c << ") : " << res
+                              << "; expected=" << expected;
+                    iNumErr++;
+                }
+            }
+        }
+    }
+
+    // A callback with a function for real numbers, Eval must not be called
+    class FunTwice : public ICallback
+    {
+    public:
+        FunTwice()
+            : ICallback(cmFUNC, "twice", 1)
+        {
+            SetRealForm(roFUNCTION, MUP_REAL_FUNC(2 *));
+        }
+
+        void Eval(ptr_val_type * /*stack*/, int /*argc*/, int /*nret*/) override { throw ParserError("general"); }
+        const char *GetDesc() const override { return ""; }
+        IToken *Clone() const override { return new FunTwice(*this); }
+    };
+
+    // EvalFloat returns numbers, everything else is an error
+    struct
+    {
+        const char *szExpr;
+        bool bValid;
+        double result;
+    } tests[] = {{"a", true, 3},           {"a+1", true, 4},        {"twice(a)+1", true, 7},
+                 {"a>1 ? 5 : 6", true, 5}, {"[1 2 3][1]", true, 2}, {"sqrt(-a)", false, 0},
+                 {"a>1", false, 0},        {"[a a]", false, 0},     {"\"a\"", false, 0}};
+    for (const auto &test : tests)
+    {
+        ParserTester::c_iCount++;
+        Value a = 3.0;
+        ParserX p;
+        p.DefineVar("a", Variable(&a));
+        p.DefineFun(new FunTwice);
+        p.SetExpr(test.szExpr);
+        for (int i = 0; i < 2; ++i)
+        {
+            bool bValid = true;
+            double result = 0;
+            try
+            {
+                result = p.EvalFloat();
+            }
+            catch (ParserError &)
+            {
+                bValid = false;
+            }
+
+            if (bValid != test.bValid || result != test.result)
+            {
+                *m_stream << "\n  EvalFloat " << test.szExpr << " : " << result << "; expected=" << test.result;
+                iNumErr++;
+            }
+        }
+    }
+
+    // Long sums are evaluated by the general parser engine
+    ParserTester::c_iCount++;
+    Value a = 1.0;
+    ParserX p;
+    p.DefineVar("a", Variable(&a));
+    std::string sExpr = "a";
+    for (int i = 1; i < 900; ++i)
+        sExpr += "+sin(a)*0+a";
+    p.SetExpr(sExpr);
+    if (p.EvalFloat() != 900 || p.EvalFloat() != 900)
+        iNumErr++;
 
     Assessment(iNumErr);
     return iNumErr;

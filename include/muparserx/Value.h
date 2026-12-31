@@ -108,6 +108,17 @@ public:
     std::string AsciiDump() const override;
     void BindToCache(ValueCache *pCache);
 
+    // Direct access for the evaluation of real numbers
+    const float_type *GetRealPtr() const { return reinterpret_cast<const float_type *>(&m_val); }
+    const char *GetTypePtr() const { return &m_cType; }
+
+    /** \brief Faster than an assignment but the value must not contain a string or matrix. */
+    void SetScalar(float_type val, bool bBool)
+    {
+        m_val = cmplx_type(val, 0);
+        m_cType = bBool ? 'b' : (val == ToInteger(val)) ? 'i' : 'f';
+    }
+
     // Conversion operators
     operator cmplx_type();
     operator int_type();

@@ -137,6 +137,14 @@ template <typename TBetter> static int FindExtremum(ptr_val_type *stack, int arg
 }
 
 //------------------------------------------------------------------------------
+/** \brief The same for two real numbers. */
+template <typename TBetter> static float_type Extremum(const float_type *const *pArg)
+{
+    const float_type best = *pArg[0], val = *pArg[1];
+    return (TBetter()(val, best) || std::isnan(best)) ? val : best;
+}
+
+//------------------------------------------------------------------------------
 //
 // Max Function
 //
@@ -144,7 +152,9 @@ template <typename TBetter> static int FindExtremum(ptr_val_type *stack, int arg
 
 FunMax::FunMax()
     : ICallback(cmFUNC, "max", -1, 2)
-{}
+{
+    SetRealForm(roREDUCE, Extremum<std::greater<float_type>>);
+}
 
 //------------------------------------------------------------------------------
 void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
@@ -173,7 +183,9 @@ IToken *FunMax::Clone() const { return new FunMax(*this); }
 
 FunMin::FunMin()
     : ICallback(cmFUNC, "min", -1, 2)
-{}
+{
+    SetRealForm(roREDUCE, Extremum<std::less<float_type>>);
+}
 
 //------------------------------------------------------------------------------
 /** \brief Returns the minimum value of all values.
@@ -206,7 +218,9 @@ IToken *FunMin::Clone() const { return new FunMin(*this); }
 
 FunSum::FunSum()
     : ICallback(cmFUNC, "sum", -1)
-{}
+{
+    SetRealForm(roADD);
+}
 
 //------------------------------------------------------------------------------
 /** \brief Returns the minimum value of all values.

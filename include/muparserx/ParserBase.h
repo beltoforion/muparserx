@@ -53,6 +53,7 @@
 #include "Variable.h"
 #include "Types.h"
 #include "RPN.h"
+#include "RealProgram.h"
 #include "ValueCache.h"
 
 namespace mup
@@ -85,6 +86,7 @@ public:
     virtual ~ParserXBase();
 
     const IValue &Eval() const;
+    float_type EvalFloat() const;
 
     void SetExpr(const std::string &a_sExpr);
     void AddValueReader(IValueReader *a_pReader);
@@ -181,6 +183,7 @@ private:
     void ApplyRemainingOprt(Stack<ptr_tok_type> &a_stOpt) const;
     const IValue &ParseFromString() const;
     const IValue &ParseFromRPN() const;
+    const IValue &EvalReal() const;
 
     /** \brief Pointer to the parser function.
 
@@ -225,7 +228,9 @@ private:
     EIndexStyle m_eIndexStyle;                ///< The brackets used by the index operator
     int m_nIndexBase;                         ///< Index of the first element, either 0 or 1
 
-    mutable RPN m_rpn; ///< reverse polish notation
+    mutable RPN m_rpn;            ///< reverse polish notation
+    mutable RealProgram m_real;   ///< Used instead of m_rpn if all values are real numbers
+    mutable Value m_realResult;   ///< Result of m_real
     mutable val_vec_type m_vStackBuffer;
     mutable std::vector<int> m_vIndexedValues; ///< Stack positions of the values being indexed, required by "end"
     mutable ValueCache m_cache;                ///< A cache for recycling value items instead of deleting them

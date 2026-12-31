@@ -77,24 +77,38 @@ IToken *OprtStrAdd::Clone() const { return new OprtStrAdd(*this); }
                                                                   \
     IToken *CLASS::Clone() const { return new CLASS(*this); }
 
+#define MUP_REAL_COMPARE(OPRT) [](const float_type *const *pArg) -> float_type { return *pArg[0] OPRT * pArg[1]; }
+
 OprtEQ::OprtEQ()
     : IOprtBin("==", (int)prRELATIONAL1, oaLEFT)
-{}
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(==));
+}
 OprtNEQ::OprtNEQ(const char *a_szIdent)
     : IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT)
-{}
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(!=));
+}
 OprtLT::OprtLT()
     : IOprtBin("<", (int)prRELATIONAL2, oaLEFT)
-{}
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(<));
+}
 OprtGT::OprtGT()
     : IOprtBin(">", (int)prRELATIONAL2, oaLEFT)
-{}
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(>));
+}
 OprtLE::OprtLE()
     : IOprtBin("<=", (int)prRELATIONAL2, oaLEFT)
-{}
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(<=));
+}
 OprtGE::OprtGE()
     : IOprtBin(">=", (int)prRELATIONAL2, oaLEFT)
-{}
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(>=));
+}
 
 MUP_COMPARE_OPRT(OprtEQ, ==, "equals operator")
 MUP_COMPARE_OPRT(OprtNEQ, !=, "not equal operator")
@@ -104,6 +118,7 @@ MUP_COMPARE_OPRT(OprtLE, <=, "less or equal operator")
 MUP_COMPARE_OPRT(OprtGE, >=, "greater or equal operator")
 
 #undef MUP_COMPARE_OPRT
+#undef MUP_REAL_COMPARE
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Make sure a value or all elements of a matrix are boolean. */
@@ -380,7 +395,9 @@ IToken *OprtShr::Clone() const { return new OprtShr(*this); }
 
 OprtNot::OprtNot()
     : IOprtInfix("~", prINFIX)
-{}
+{
+    SetRealForm(roNOT, [](const float_type *const *pArg) -> float_type { return *pArg[0] == 0; });
+}
 
 //-----------------------------------------------------------------------------------------------
 void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)

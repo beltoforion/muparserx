@@ -43,7 +43,9 @@ namespace mup
 
 OprtSign::OprtSign()
     : IOprtInfix("-", prINFIX)
-{}
+{
+    SetRealForm(roNEGATE);
+}
 
 //------------------------------------------------------------------------------
 void OprtSign::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
@@ -78,7 +80,9 @@ IToken *OprtSign::Clone() const { return new OprtSign(*this); }
 
 OprtSignPos::OprtSignPos()
     : IOprtInfix("+", prINFIX)
-{}
+{
+    SetRealForm(roADD);
+}
 
 //------------------------------------------------------------------------------
 void OprtSignPos::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
@@ -113,7 +117,9 @@ IToken *OprtSignPos::Clone() const { return new OprtSignPos(*this); }
 
 OprtAdd::OprtAdd()
     : IOprtBin("+", (int)prADD_SUB, oaLEFT)
-{}
+{
+    SetRealForm(roADD);
+}
 
 //-----------------------------------------------------------
 void OprtAdd::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
@@ -146,7 +152,9 @@ IToken *OprtAdd::Clone() const { return new OprtAdd(*this); }
 
 OprtSub::OprtSub()
     : IOprtBin("-", (int)prADD_SUB, oaLEFT)
-{}
+{
+    SetRealForm(roSUB);
+}
 
 //-----------------------------------------------------------
 void OprtSub::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
@@ -179,7 +187,9 @@ IToken *OprtSub::Clone() const { return new OprtSub(*this); }
 
 OprtMul::OprtMul()
     : IOprtBin("*", (int)prMUL_DIV, oaLEFT)
-{}
+{
+    SetRealForm(roMUL);
+}
 
 //-----------------------------------------------------------
 void OprtMul::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
@@ -216,7 +226,9 @@ IToken *OprtMul::Clone() const { return new OprtMul(*this); }
 
 OprtDiv::OprtDiv()
     : IOprtBin("/", (int)prMUL_DIV, oaLEFT)
-{}
+{
+    SetRealForm(roDIV);
+}
 
 //-----------------------------------------------------------
 /** \brief Implements the Division operator.
@@ -253,9 +265,28 @@ IToken *OprtDiv::Clone() const { return new OprtDiv(*this); }
 //
 //-----------------------------------------------------------
 
+static float_type Power(float_type a, float_type b)
+{
+    if (b != std::floor(b))
+        return std::pow(a, b);
+
+    switch (ToInteger(b))
+    {
+    case 1: return a;
+    case 2: return a * a;
+    case 3: return a * a * a;
+    case 4: return a * a * a * a;
+    case 5: return a * a * a * a * a;
+    default: return std::pow(a, b);
+    }
+}
+
+//-----------------------------------------------------------
 OprtPow::OprtPow()
     : IOprtBin("^", (int)prPOW, oaRIGHT)
-{}
+{
+    SetRealForm(roPOWER, [](const float_type *const *pArg) { return Power(*pArg[0], *pArg[1]); });
+}
 
 //-----------------------------------------------------------
 void OprtPow::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
@@ -273,24 +304,7 @@ void OprtPow::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
         return;
     }
 
-    float_type a = stack[0]->GetFloat();
-    float_type b = stack[1]->GetFloat();
-
-    int ib = (int)b;
-    if (b - ib == 0)
-    {
-        switch (ib)
-        {
-        case 1: Return(stack, 0, a); return;
-        case 2: Return(stack, 0, a * a); return;
-        case 3: Return(stack, 0, a * a * a); return;
-        case 4: Return(stack, 0, a * a * a * a); return;
-        case 5: Return(stack, 0, a * a * a * a * a); return;
-        default: Return(stack, 0, std::pow(a, ib)); return;
-        }
-    }
-    else
-        Return(stack, 0, std::pow(a, b));
+    Return(stack, 0, Power(stack[0]->GetFloat(), stack[1]->GetFloat()));
 }
 
 //-----------------------------------------------------------

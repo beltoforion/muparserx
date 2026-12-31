@@ -1,0 +1,785 @@
+/*
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+  |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026, Ingo Berg
+                                       All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+*/
+#include "muparserx/RealProgram.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "muparserx/IPrecedence.h"
+#include "muparserx/RPN.h"
+#include "muparserx/Variable.h"
+
+namespace mup
+{
+
+//---------------------------------------------------------------------------
+//
+//  Precompiled formulas
+//
+//  A formula with n operands is a tree: an operator, a formula for the left
+//  side with k operands and one for the right side with n-k operands. All of
+//  them are numbered in this order.
+//
+//---------------------------------------------------------------------------
+
+/** \brief Number of formulas with n operands. */
+static constexpr int GetFormulaCount(int n)
+{
+    if (n == 1)
+        return 1;
+
+    int sum = 0;
+    for (int k = 1; k < n; ++k)
+        sum += GetFormulaCount(k) * GetFormulaCount(n - k);
+
+    return 4 * sum;
+}
+
+//---------------------------------------------------------------------------
+struct FormulaParts
+{
+    int op;
+    int leftSize;
+    int left;
+    int right;
+};
+
+//---------------------------------------------------------------------------
+static constexpr FormulaParts SplitFormula(int n, int index)
+{
+    int rest = index / 4;
+    int k = 1;
+    for (; rest >= GetFormulaCount(k) * GetFormulaCount(n - k); ++k)
+        rest -= GetFormulaCount(k) * GetFormulaCount(n - k);
+
+    return {index % 4, k, rest / GetFormulaCount(n - k), rest % GetFormulaCount(n - k)};
+}
+
+//---------------------------------------------------------------------------
+/** \brief Get the number of a formula, reverses SplitFormula. */
+static int JoinFormula(int op, int leftSize, int left, int rightSize, int right)
+{
+    int sum = left * GetFormulaCount(rightSize) + right;
+    for (int k = 1; k < leftSize; ++k)
+        sum += GetFormulaCount(k) * GetFormulaCount(leftSize + rightSize - k);
+
+    return op + 4 * sum;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Calculate formula number INDEX with N operands, starting with operand FIRST. */
+template <int N, int INDEX, int FIRST> static inline float_type Calculate(const float_type *const *pArg)
+{
+    if constexpr (N == 1)
+        return *pArg[FIRST];
+    else
+    {
+        constexpr FormulaParts parts = SplitFormula(N, INDEX);
+        const float_type a = Calculate<parts.leftSize, parts.left, FIRST>(pArg);
+        const float_type b = Calculate<N - parts.leftSize, parts.right, FIRST + parts.leftSize>(pArg);
+        if constexpr (parts.op == roADD)
+            return a + b;
+        else if constexpr (parts.op == roSUB)
+            return a - b;
+        else if constexpr (parts.op == roMUL)
+            return a * b;
+        else
+            return a / b;
+    }
+}
+
+//---------------------------------------------------------------------------
+template <int N, int... INDEX> static real_fun_type GetFormula(int index, std::integer_sequence<int, INDEX...>)
+{
+    static constexpr real_fun_type formulas[] = {&Calculate<N, INDEX, 0>...};
+    return formulas[index];
+}
+
+//---------------------------------------------------------------------------
+template <int N = RealProgram::MAX_OPERANDS> static real_fun_type GetFormula(int n, int index)
+{
+    if constexpr (N > 1)
+    {
+        if (n < N)
+            return GetFormula<N - 1>(n, index);
+    }
+
+    return GetFormula<N>(index, std::make_integer_sequence<int, GetFormulaCount(N)>());
+}
+
+//---------------------------------------------------------------------------
+//
+//  The expression tree
+//
+//---------------------------------------------------------------------------
+
+int RealProgram::AddNode(const Node &node)
+{
+    const int n = (int)m_nodes.size();
+    m_nodes.push_back(node);
+    UpdateCost(n);
+    for (int i = 0; i < node.nArgs; ++i)
+        m_nodes[n].nDepth = std::max(m_nodes[n].nDepth, m_nodes[node.arg[i]].nDepth + 1);
+
+    return n;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Calculate the effort for a node, a division is more expensive than the other operators. */
+void RealProgram::UpdateCost(int n)
+{
+    Node &node = m_nodes[n];
+    node.nCost = (node.eOp == roDIV) ? 2 : 1;
+    for (int i = 0; i < node.nArgs; ++i)
+        node.nCost += m_nodes[node.arg[i]].nCost;
+}
+
+//---------------------------------------------------------------------------
+int RealProgram::AddConst(float_type val, bool bBool)
+{
+    m_values.push_back(val);
+    Node node{roVALUE, bBool};
+    node.pVal = &m_values.back();
+    return AddNode(node);
+}
+
+//---------------------------------------------------------------------------
+bool RealProgram::IsConst(int n) const { return m_nodes[n].eOp == roVALUE && m_nodes[n].pVar == nullptr; }
+
+//---------------------------------------------------------------------------
+int RealProgram::AddFunction(real_fun_type pFun, bool bBool, const int *pArg, int nArgs)
+{
+    Node node{roFUNCTION, bBool};
+    node.pFun = pFun;
+    node.nArgs = nArgs;
+    std::copy(pArg, pArg + nArgs, node.arg);
+    return AddNode(node);
+}
+
+//---------------------------------------------------------------------------
+int RealProgram::AddArithmetic(ERealOp eOp, int a, int b)
+{
+    Node node{eOp, false};
+    node.nArgs = 2;
+    node.arg[0] = a;
+    node.arg[1] = b;
+    return AddNode(node);
+}
+
+//---------------------------------------------------------------------------
+/** \brief Add the node for a function or operator.
+      \return Index of the node or -1 if there is no equivalent for real numbers
+  */
+int RealProgram::AddCallback(const RealForm &form, const int *pArg, int nArgs)
+{
+    const bool bBoolArgs = form.eOp == roNOT;
+    if (form.eOp == roNONE || nArgs < 1 ||
+        std::any_of(pArg, pArg + nArgs, [&](int n) { return m_nodes[n].bBool != bBoolArgs; }))
+        return -1;
+
+    int res = pArg[0];
+    switch (form.eOp)
+    {
+    case roADD:
+    case roSUB:
+    case roMUL:
+    case roDIV:
+        for (int i = 1; i < nArgs; ++i)
+            res = AddArithmetic(form.eOp, res, pArg[i]);
+        return res;
+
+    case roREDUCE:
+        for (int i = 1; i < nArgs; ++i)
+        {
+            const int args[] = {res, pArg[i]};
+            res = AddFunction(form.pFun, false, args, 2);
+        }
+        return res;
+
+    case roNEGATE: return AddArithmetic(roMUL, AddConst(-1), res);
+    case roZERO_MINUS: return AddArithmetic(roSUB, AddConst(0), res);
+
+    case roPOWER:
+        // Small integer powers are products
+        for (int n = 2; n <= MAX_OPERANDS; ++n)
+        {
+            if (IsConst(pArg[1]) && *m_nodes[pArg[1]].pVal == n)
+            {
+                for (int i = 1; i < n; ++i)
+                    res = AddArithmetic(roMUL, res, pArg[0]);
+                return res;
+            }
+        }
+        return AddFunction(form.pFun, false, pArg, nArgs);
+
+    case roFUNCTION:
+    case roCOMPARE:
+    case roNOT: return (nArgs <= MAX_OPERANDS) ? AddFunction(form.pFun, form.eOp != roFUNCTION, pArg, nArgs) : -1;
+
+    default: return -1;
+    }
+}
+
+//---------------------------------------------------------------------------
+/** \brief Create the expression tree.
+      \return Index of the root node or -1 if the expression can not be evaluated by this class
+  */
+int RealProgram::BuildTree(const RPN &rpn)
+{
+    struct Pending
+    {
+        int node;
+        std::size_t stackSize;
+    };
+
+    std::vector<int> stack;
+    std::vector<Pending> pending; // Conditions and first alternatives of ?:, first operands of && and ||
+    const token_vec_type &tokens = rpn.GetData();
+
+    // Move the topmost node to the pending ones
+    const auto suspend = [&]() {
+        if (stack.empty())
+            return false;
+
+        pending.push_back({stack.back(), stack.size() - 1});
+        stack.pop_back();
+        return true;
+    };
+
+    // Make sure there is exactly one new node on the stack
+    const auto isComplete = [&]() { return !pending.empty() && stack.size() == pending.back().stackSize + 1; };
+
+    for (std::size_t i = 0; i < tokens.size(); ++i)
+    {
+        IToken *pTok = tokens[i].Get();
+        switch (pTok->GetCode())
+        {
+        case cmVAL:
+        {
+            IValue *pVal = pTok->AsIValue();
+            if (!pVal->IsVariable())
+            {
+                const char type = pVal->GetType();
+                if (type != 'i' && type != 'f' && type != 'b')
+                    return -1;
+
+                stack.push_back(AddConst(pVal->GetFloat(), type == 'b'));
+                break;
+            }
+
+            const Variable *pVariable = dynamic_cast<Variable *>(pVal);
+            Value *pTarget = (pVariable != nullptr) ? pVariable->GetPtr()->AsValue() : nullptr;
+            if (pTarget == nullptr)
+                return -1;
+
+            Node node{roVALUE, false};
+            node.pVar = pTarget;
+            node.pVal = pTarget->GetRealPtr();
+            stack.push_back(AddNode(node));
+            break;
+        }
+
+        case cmFUNC:
+        case cmOPRT_BIN:
+        case cmOPRT_INFIX:
+        case cmOPRT_POSTFIX:
+        {
+            ICallback *pFun = pTok->AsICallback();
+            const int nArgs = pFun->GetArgsPresent();
+            if (pFun->GetRetsPresent() != 1 || nArgs < 1 || nArgs > (int)stack.size())
+                return -1;
+
+            // An assignment must be the last operation. Nothing can go wrong once it is done.
+            if (pFun->GetRealForm().eOp == roASSIGN)
+            {
+                m_pTarget = m_nodes[stack[0]].pVar;
+                return (i + 1 == tokens.size() && stack.size() == 2 && m_pTarget != nullptr) ? stack[1] : -1;
+            }
+
+            const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
+            if (node < 0)
+                return -1;
+
+            stack.resize(stack.size() - nArgs);
+            stack.push_back(node);
+            break;
+        }
+
+        case cmIF:
+        case cmSHORTCUT_BEGIN:
+            if (stack.empty() || !m_nodes[stack.back()].bBool)
+                return -1;
+            suspend();
+            break;
+
+        case cmELSE:
+            if (!isComplete())
+                return -1;
+            suspend();
+            break;
+
+        case cmENDIF:
+        {
+            if (!isComplete() || pending.size() < 2)
+                return -1;
+
+            Node node{roIF, m_nodes[stack.back()].bBool};
+            node.nArgs = 3;
+            node.arg[2] = stack.back();
+            node.arg[1] = pending.back().node;
+            pending.pop_back();
+            node.arg[0] = pending.back().node;
+            pending.pop_back();
+            if (m_nodes[node.arg[1]].bBool != node.bBool)
+                return -1;
+
+            stack.back() = AddNode(node);
+            break;
+        }
+
+        case cmSHORTCUT_END:
+        {
+            if (!isComplete() || !m_nodes[stack.back()].bBool)
+                return -1;
+
+            Node node{pTok->AsIPrecedence()->GetPri() == prLOGIC_OR ? roOR : roAND, true};
+            node.nArgs = 2;
+            node.arg[1] = stack.back();
+            node.arg[0] = pending.back().node;
+            pending.pop_back();
+            stack.back() = AddNode(node);
+            break;
+        }
+
+        default: return -1;
+        }
+    }
+
+    return (stack.size() == 1 && pending.empty()) ? stack[0] : -1;
+}
+
+//---------------------------------------------------------------------------
+//
+//  Simplification
+//
+//  Sums and products are simplified as a whole, no matter how many operators
+//  they consist of. The expression is only rearranged if this reduces the effort.
+//
+//---------------------------------------------------------------------------
+
+/** \brief Returns true if both nodes calculate the same value. */
+bool RealProgram::IsSame(int a, int b) const
+{
+    if (a == b)
+        return true;
+
+    const Node &x = m_nodes[a], &y = m_nodes[b];
+    if (x.eOp != y.eOp || x.nArgs != y.nArgs || x.pFun != y.pFun || x.pVar != y.pVar)
+        return false;
+
+    if (IsConst(a))
+        return x.bBool == y.bBool && *x.pVal == *y.pVal;
+
+    for (int i = 0; i < x.nArgs; ++i)
+    {
+        if (!IsSame(x.arg[i], y.arg[i]))
+            return false;
+    }
+
+    return true;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Add factor*n to a sum. */
+void RealProgram::AddTerm(Sum &sum, float_type factor, int n) const
+{
+    const Node &node = m_nodes[n];
+    if (IsConst(n))
+    {
+        sum.constant += factor * *node.pVal;
+        return;
+    }
+
+    if (node.eOp == roMUL && (IsConst(node.arg[0]) || IsConst(node.arg[1])))
+    {
+        const int iConst = IsConst(node.arg[0]) ? 0 : 1;
+        AddTerm(sum, factor * *m_nodes[node.arg[iConst]].pVal, node.arg[1 - iConst]);
+        return;
+    }
+
+    // 2*(x+3) is 2*x+6
+    if ((node.eOp == roADD || node.eOp == roSUB) && (IsConst(node.arg[0]) || IsConst(node.arg[1])))
+    {
+        AddTerm(sum, factor, node.arg[0]);
+        AddTerm(sum, node.eOp == roSUB ? -factor : factor, node.arg[1]);
+        return;
+    }
+
+    for (Term &term : sum.terms)
+    {
+        // Terms must not vanish, inf-inf is not zero
+        if (term.factor + factor != 0 && IsSame(term.node, n))
+        {
+            term.factor += factor;
+            return;
+        }
+    }
+
+    sum.terms.push_back({factor, n});
+}
+
+//---------------------------------------------------------------------------
+/** \brief Collect the terms of a sum and simplify each of them. */
+void RealProgram::CollectSum(int n, float_type factor, Sum &sum)
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        const float_type f = (i == 1 && m_nodes[n].eOp == roSUB) ? -factor : factor;
+        const int arg = m_nodes[n].arg[i];
+        if (m_nodes[arg].eOp == roADD || m_nodes[arg].eOp == roSUB)
+            CollectSum(arg, f, sum);
+        else
+        {
+            const int simplified = Simplify(arg);
+            m_nodes[n].arg[i] = simplified;
+            AddTerm(sum, f, simplified);
+        }
+    }
+
+    UpdateCost(n);
+}
+
+//---------------------------------------------------------------------------
+int RealProgram::SimplifySum(int n)
+{
+    Sum sum;
+    CollectSum(n, 1, sum);
+
+    if (!std::isfinite(sum.constant) ||
+        !std::all_of(sum.terms.begin(), sum.terms.end(), [](const Term &term) { return std::isnormal(term.factor); }))
+        return n;
+
+    const auto itFirst =
+        std::find_if(sum.terms.begin(), sum.terms.end(), [](const Term &term) { return term.factor > 0; });
+    const bool bHasFirst = itFirst != sum.terms.end();
+
+    // Start with a positive term. If there is none subtract all of them from the constant.
+    const auto product = [&](float_type factor, int node) {
+        return factor == 1 ? node : AddArithmetic(roMUL, AddConst(factor), node);
+    };
+
+    int res = bHasFirst ? product(itFirst->factor, itFirst->node) : AddConst(sum.constant);
+    for (auto it = sum.terms.begin(); it != sum.terms.end(); ++it)
+    {
+        if (it != itFirst)
+            res = AddArithmetic(it->factor > 0 ? roADD : roSUB, res, product(std::abs(it->factor), it->node));
+    }
+
+    if (bHasFirst && sum.constant != 0)
+        res = AddArithmetic(sum.constant > 0 ? roADD : roSUB, res, AddConst(std::abs(sum.constant)));
+
+    return m_nodes[res].nCost < m_nodes[n].nCost ? res : n;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Collect the factors of a product and simplify each of them. */
+void RealProgram::CollectProduct(int n, bool bDivide, Product &product)
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        const bool bDiv = (i == 1 && m_nodes[n].eOp == roDIV) ? !bDivide : bDivide;
+        const int arg = m_nodes[n].arg[i];
+        if (m_nodes[arg].eOp == roMUL || m_nodes[arg].eOp == roDIV)
+        {
+            CollectProduct(arg, bDiv, product);
+            continue;
+        }
+
+        const int simplified = Simplify(arg);
+        m_nodes[n].arg[i] = simplified;
+        if (IsConst(simplified))
+            (bDiv ? product.divisor : product.factor) *= *m_nodes[simplified].pVal;
+        else
+            (bDiv ? product.divisors : product.factors).push_back(simplified);
+    }
+
+    UpdateCost(n);
+}
+
+//---------------------------------------------------------------------------
+int RealProgram::SimplifyProduct(int n)
+{
+    Product product;
+    CollectProduct(n, false, product);
+    if (!std::isnormal(product.factor) || !std::isnormal(product.divisor))
+        return n;
+
+    // Get rid of the division if there is no rounding error: x/4 is 0.25*x but x/10 is not 0.1*x
+    const float_type quotient = product.factor / product.divisor;
+    if (std::isnormal(quotient) && std::fma(quotient, product.divisor, -product.factor) == 0)
+    {
+        product.factor = quotient;
+        product.divisor = 1;
+    }
+
+    int res = -1;
+    if (product.factor != 1 || product.factors.empty())
+        res = AddConst(product.factor);
+
+    for (int node : product.factors)
+        res = (res < 0) ? node : AddArithmetic(roMUL, res, node);
+
+    for (int node : product.divisors)
+        res = AddArithmetic(roDIV, res, node);
+
+    if (product.divisor != 1)
+        res = AddArithmetic(roDIV, res, AddConst(product.divisor));
+
+    return m_nodes[res].nCost < m_nodes[n].nCost ? res : n;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Simplify a node and everything below.
+      \return Index of the node to be used instead
+  */
+int RealProgram::Simplify(int n)
+{
+    switch (m_nodes[n].eOp)
+    {
+    case roADD:
+    case roSUB: return SimplifySum(n);
+    case roMUL:
+    case roDIV: return SimplifyProduct(n);
+    default:
+        for (int i = 0; i < m_nodes[n].nArgs; ++i)
+        {
+            const int simplified = Simplify(m_nodes[n].arg[i]);
+            m_nodes[n].arg[i] = simplified;
+        }
+        UpdateCost(n);
+        return n;
+    }
+}
+
+//---------------------------------------------------------------------------
+//
+//  Creating the instructions
+//
+//---------------------------------------------------------------------------
+
+/** \brief Split sums and products into formulas not having too many operands. */
+void RealProgram::SplitIntoFormulas(int n)
+{
+    const Node node = m_nodes[n];
+    for (int i = 0; i < node.nArgs; ++i)
+    {
+        if (i == 0 || node.arg[i] != node.arg[i - 1])
+            SplitIntoFormulas(node.arg[i]);
+    }
+
+    if (node.eOp > roDIV)
+        return;
+
+    Node &left = m_nodes[node.arg[0]], &right = m_nodes[node.arg[1]];
+    if (&left == &right)
+        left.bSeparate = true;
+
+    const auto count = [](const Node &arg) { return arg.bSeparate ? 1 : arg.nOperands; };
+    while (count(left) + count(right) > MAX_OPERANDS)
+        (count(left) >= count(right) ? left : right).bSeparate = true;
+
+    m_nodes[n].nOperands = count(left) + count(right);
+}
+
+//---------------------------------------------------------------------------
+void RealProgram::AddInstruction(real_fun_type pFun, const float_type *const *pArg, int nArgs, float_type *pResult,
+                                 int nAction)
+{
+    Instruction instr{pFun, {}, pResult, nAction, 0};
+    std::copy(pArg, pArg + nArgs, instr.pArg);
+    m_program.push_back(instr);
+}
+
+//---------------------------------------------------------------------------
+/** \brief Jump if a value is true or false.
+      \return Index of the instruction, its target is not set yet
+  */
+int RealProgram::AddJump(const float_type *pCondition, int nAction)
+{
+    // The instruction calculating the value can jump unless it may have been skipped
+    if ((int)m_program.size() <= m_nLabel || m_program.back().pResult != pCondition)
+    {
+        m_values.push_back(0);
+        AddInstruction(GetFormula(1, 0), &pCondition, 1, &m_values.back(), 0);
+    }
+
+    m_program.back().nAction |= nAction;
+    return (int)m_program.size() - 1;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Let a jump continue with the next instruction. */
+void RealProgram::SetJumpTarget(int nInstruction)
+{
+    m_nLabel = (int)m_program.size();
+    m_program[nInstruction].nOffset = m_nLabel - nInstruction - 1;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Collect the operands of a formula.
+      \return Number of the formula
+  */
+int RealProgram::EmitFormula(int n, const float_type **pArg, int &nArgs)
+{
+    const Node node = m_nodes[n];
+    const int first = nArgs;
+    int index[2] = {}, size[2] = {};
+    for (int i = 0; i < 2; ++i)
+    {
+        const Node &arg = m_nodes[node.arg[i]];
+        const int start = nArgs;
+        if (i == 1 && node.arg[0] == node.arg[1])
+            pArg[nArgs++] = pArg[first];
+        else if (arg.eOp <= roDIV && !arg.bSeparate)
+            index[i] = EmitFormula(node.arg[i], pArg, nArgs);
+        else
+            pArg[nArgs++] = Emit(node.arg[i]);
+
+        size[i] = nArgs - start;
+    }
+
+    return JoinFormula(node.eOp, size[0], index[0], size[1], index[1]);
+}
+
+//---------------------------------------------------------------------------
+/** \brief Create the instructions for a node.
+      \param pResult Where to store the result or a null pointer if this does not matter
+      \return Location of the result
+  */
+const float_type *RealProgram::Emit(int n, float_type *pResult)
+{
+    const Node node = m_nodes[n];
+    if (node.eOp == roVALUE)
+    {
+        if (node.pVar != nullptr)
+            m_types.push_back(node.pVar->GetTypePtr());
+
+        if (pResult == nullptr)
+            return node.pVal;
+    }
+    else if (pResult == nullptr)
+    {
+        m_values.push_back(0);
+        pResult = &m_values.back();
+    }
+
+    const float_type *pArg[MAX_OPERANDS] = {};
+    switch (node.eOp)
+    {
+    case roVALUE: AddInstruction(GetFormula(1, 0), &node.pVal, 1, pResult, 0); break;
+
+    case roIF:
+    {
+        const int jumpElse = AddJump(Emit(node.arg[0]), acJUMP_FALSE);
+        Emit(node.arg[1], pResult);
+        const int jumpEnd = AddJump(pResult, acJUMP_TRUE | acJUMP_FALSE);
+        SetJumpTarget(jumpElse);
+        Emit(node.arg[2], pResult);
+        SetJumpTarget(jumpEnd);
+        break;
+    }
+
+    case roAND:
+    case roOR:
+    {
+        Emit(node.arg[0], pResult);
+        const int jump = AddJump(pResult, node.eOp == roAND ? acJUMP_FALSE : acJUMP_TRUE);
+        Emit(node.arg[1], pResult);
+        SetJumpTarget(jump);
+        break;
+    }
+
+    case roFUNCTION:
+        for (int i = 0; i < node.nArgs; ++i)
+            pArg[i] = Emit(node.arg[i]);
+        AddInstruction(node.pFun, pArg, node.nArgs, pResult, node.bBool ? 0 : acCHECK);
+        break;
+
+    default:
+    {
+        int nArgs = 0;
+        const int index = EmitFormula(n, pArg, nArgs);
+        AddInstruction(GetFormula(nArgs, index), pArg, nArgs, pResult, 0);
+    }
+    }
+
+    return pResult;
+}
+
+//---------------------------------------------------------------------------
+void RealProgram::Reset()
+{
+    m_nodes.clear();
+    m_program.clear();
+    m_types.clear();
+    m_values.clear();
+    m_pTarget = nullptr;
+    m_nLabel = 0;
+    m_bBool = false;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Translate the bytecode.
+      \return false if the expression can not be evaluated by this class
+  */
+bool RealProgram::Compile(const RPN &rpn)
+{
+    Reset();
+    int root = BuildTree(rpn);
+    if (root < 0 || m_nodes[root].nDepth > MAX_DEPTH)
+    {
+        Reset();
+        return false;
+    }
+
+    root = Simplify(root);
+    SplitIntoFormulas(root);
+    m_bBool = m_nodes[root].bBool;
+    m_values.push_back(0);
+    Emit(root, &m_values.back());
+    m_nodes.clear();
+
+    std::sort(m_types.begin(), m_types.end());
+    m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
+    return true;
+}
+
+} // namespace mup

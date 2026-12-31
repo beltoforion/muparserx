@@ -211,6 +211,7 @@ void ParserXBase::Assign(const ParserXBase &ref)
     // - m_vStackBuffer
     // - m_cache
     // - m_rpn
+    // - m_real
 }
 
 //---------------------------------------------------------------------------
@@ -316,11 +317,52 @@ void ParserXBase::InitTokenReader() { m_pTokenReader.reset(new TokenReader(this)
 
       Resets the token reader.
       */
+//---------------------------------------------------------------------------
+/** \brief Evaluate the expression, the result must be a real number.
+
+    This is faster than Eval if the expression contains only real numbers.
+  */
+float_type ParserXBase::EvalFloat() const
+{
+    float_type result;
+    if (m_real.IsValid() && !m_real.IsBool() && m_real.Eval(result))
+        return result;
+
+    const IValue &val = Eval();
+    if (!val.IsNonComplexScalar())
+    {
+        ErrorContext err;
+        err.Expr = GetExpr();
+        err.Errc = ecTYPE_CONFLICT;
+        err.Pos = 0;
+        err.Ident = val.ToString();
+        err.Type1 = val.GetType();
+        err.Type2 = 'f';
+        throw ParserError(err);
+    }
+
+    return val.GetFloat();
+}
+
+//---------------------------------------------------------------------------
+/** \brief Evaluate an expression containing only real numbers. */
+const IValue &ParserXBase::EvalReal() const
+{
+    float_type result;
+    if (!m_real.Eval(result))
+        return ParseFromRPN();
+
+    m_realResult.SetScalar(result, m_real.IsBool());
+    return m_realResult;
+}
+
+//---------------------------------------------------------------------------
 void ParserXBase::ReInit() const
 {
     m_pParserEngine = &ParserXBase::ParseFromString;
     m_pTokenReader->ReInit();
     m_rpn.Reset();
+    m_real.Reset();
     m_vStackBuffer.clear();
     m_nPos = 0;
 }
@@ -1044,6 +1086,10 @@ const IValue &ParserXBase::ParseFromString() const
     }
 
     m_pParserEngine = &ParserXBase::ParseFromRPN;
+
+    // The result of an expression consisting of a single variable is the variable itself
+    if (m_bOptimize && m_real.Compile(m_rpn) && m_rpn.GetSize() > 1)
+        m_pParserEngine = &ParserXBase::EvalReal;
 
     return (this->*m_pParserEngine)();
 }
