@@ -1271,7 +1271,7 @@ bool TokenReader::IsUndefVarTok(ptr_tok_type &a_Tok)
         (*m_pVarDef)[sTok] = a_Tok;                    // add new variable to the variable list
     }
     else
-        a_Tok = ptr_tok_type(new Variable(nullptr)); // bind variable to empty variable
+        a_Tok = ptr_tok_type(new Variable()); // bind variable to empty variable
 
     a_Tok->SetIdent(sTok);
     m_UsedVar[sTok] = a_Tok; // add new variable to used-var-list

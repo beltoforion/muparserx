@@ -2348,7 +2348,7 @@ int ParserTester::TestRealProgram()
         }
         catch (ParserError &e)
         {
-            ss << e.GetMsg();
+            ss << "error: " << e.GetMsg();
         }
         ss << " b=" << b;
         return ss.str();
@@ -2481,6 +2481,92 @@ int ParserTester::TestRealProgram()
                               << "; expected=" << expected;
                     iNumErr++;
                 }
+
+                if (!val[0].IsNonComplexScalar() || !val[1].IsNonComplexScalar() || !val[2].IsNonComplexScalar())
+                    continue;
+
+                // Variables bound to a double, once with and once without the fast evaluation
+                for (bool bOptimize : {true, false})
+                {
+                    ParserTester::c_iCount++;
+                    double fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
+                    ParserX pReal(ePackages);
+                    pReal.EnableOptimizer(bOptimize);
+                    pReal.DefineVar("a", &fa);
+                    pReal.DefineVar("b", &fb);
+                    pReal.DefineVar("c", &fc);
+                    pReal.SetExpr(szExpr);
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
+                        bool bError = false;
+                        std::string sReal;
+                        try
+                        {
+                            std::stringstream ss;
+                            const IValue &ret = pReal.Eval();
+                            ss << std::setprecision(12) << ret.GetType() << " " << ret << " b=" << Value(fb);
+                            sReal = ss.str();
+                        }
+                        catch (ParserError &)
+                        {
+                            bError = true;
+                        }
+
+                        // Only real numbers can be stored, the variable keeps its value otherwise
+                        const bool bExpectError = !b.IsNonComplexScalar() || expected.starts_with("error");
+                        if (bError != bExpectError || (bError ? fb != val[1].GetFloat() : sReal != expected))
+                        {
+                            *m_stream << "\n  double: " << szExpr << " (a=" << fa << "; c=" << fc << ") : " << sReal
+                                      << "; expected=" << expected;
+                            iNumErr++;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Assignments to a double
+    struct
+    {
+        const char *szExpr;
+        bool bValid;
+        double x, y; // x=1.5 and y=2 before the evaluation
+    } assignments[] = {{"x=y+1", true, 3, 2},      {"x=x+y", true, 3.5, 2},       {"x+=y", true, 3.5, 2},
+                       {"x*=y", true, 3, 2},       {"x=(y=7)+1", true, 8, 7},     {"x[0]=5", true, 5, 2},
+                       {"x[0]+=5", true, 6.5, 2},  {"x[0,0]=y", true, 2, 2},      {"[x,y]=size([1 2 3])", true, 1, 3},
+                       {"x=[7]", true, 7, 2},      {"x=true", false, 1.5, 2},     {"x=y>1", false, 1.5, 2},
+                       {"x=2i", false, 1.5, 2},    {"x=sqrt(-y)", false, 1.5, 2}, {"x=[1 2]", false, 1.5, 2},
+                       {"x=\"a\"", false, 1.5, 2}, {"x[0]=2i", false, 1.5, 2},    {"x[0]=\"a\"", false, 1.5, 2},
+                       {"x[1]=5", false, 1.5, 2}};
+    for (const auto &test : assignments)
+    {
+        ParserTester::c_iCount++;
+        double x = 0, y = 0;
+        ParserX p;
+        p.DefineVar("x", Variable(&x));
+        p.DefineVar("y", Variable(&y));
+        ParserX pCopy(p);
+        for (ParserX *pParser : {&p, &p, &pCopy, &pCopy})
+        {
+            x = 1.5, y = 2;
+            pParser->SetExpr(test.szExpr);
+            bool bValid = true;
+            try
+            {
+                pParser->Eval();
+            }
+            catch (ParserError &)
+            {
+                bValid = false;
+            }
+
+            if (bValid != test.bValid || x != test.x || y != test.y)
+            {
+                *m_stream << "\n  double: " << test.szExpr << " : x=" << x << "; y=" << y << "; expected x=" << test.x
+                          << "; y=" << test.y;
+                iNumErr++;
             }
         }
     }

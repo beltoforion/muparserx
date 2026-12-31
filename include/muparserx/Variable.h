@@ -35,6 +35,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include "IValue.h"
 #include "Types.h"
 
@@ -45,12 +47,15 @@ namespace mup
 /** \brief The variable class represents a parser variable.
 
     This class stores a pointer to a value object and refers all
-    operations to this value object.
+    operations to this value object. A variable can also be bound
+    to a double. It is the fastest type of variable but it can
+    only store real numbers.
   */
 class Variable : public IValue
 {
 public:
-    Variable(IValue *pVal);
+    Variable(IValue *pVal = nullptr);
+    Variable(float_type *pVal);
 
     Variable(const Variable &a_Var);
     Variable &operator=(const Variable &a_Var);
@@ -90,15 +95,20 @@ public:
     void Bind(IValue *pValue);
 
     IValue *GetPtr() const;
+    float_type *GetRealPtr() const;
+    void StoreReal();
     std::string AsciiDump() const override;
 
 private:
-    IValue *m_pVal; ///< Pointer to the value object bound to this variable
+    IValue *m_pVal;                 ///< Pointer to the value object bound to this variable
+    float_type *m_pReal = nullptr;  ///< Pointer to the double bound to this variable
+    std::unique_ptr<Value> m_pCopy; ///< The value object representing the double
 
     void Assign(const Variable &a_Var);
     void CheckType(char a_cType) const;
 
     template <typename TGetter> decltype(auto) Get(TGetter getter) const;
+    template <typename TSetter> IValue &Set(TSetter setter);
 }; // class Variable
 
 } // namespace mup

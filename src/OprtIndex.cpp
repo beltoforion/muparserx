@@ -214,10 +214,14 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         if (bAssign)
         {
             IValue *pSource = stack[0].Get();
+            Variable *pOwner = nullptr;
             while (Variable *pVar = dynamic_cast<Variable *>(pSource))
+            {
+                pOwner = pVar;
                 pSource = pVar->GetPtr();
+            }
 
-            stack[0].Reset(new IndexedValue(pSource->AsValue(), vPos, argc == 2, val));
+            stack[0].Reset(new IndexedValue(pSource->AsValue(), pOwner, vPos, argc == 2, val));
         }
         else
             Return(stack, 0, val);
@@ -246,9 +250,10 @@ IToken *OprtIndex::Clone() const { return new OprtIndex(*this); }
 //
 //-----------------------------------------------------------------------------------------------
 
-IndexedValue::IndexedValue(Value *source, const std::vector<int> &pos, bool linear, const Value &val)
+IndexedValue::IndexedValue(Value *source, Variable *owner, const std::vector<int> &pos, bool linear, const Value &val)
     : Value(val)
     , m_pSource(source)
+    , m_pOwner(owner)
     , m_rows(source->GetRows())
     , m_cols(source->GetCols())
     , m_pos(pos)
@@ -282,6 +287,8 @@ void IndexedValue::Store(const IValue &val)
         throw MatrixError("Matrix dimension mismatch");
 
     m_pSource->SetElements(m_pos, val);
+    if (m_pOwner)
+        m_pOwner->StoreReal();
 }
 
 //-----------------------------------------------------------------------------------------------

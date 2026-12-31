@@ -56,6 +56,22 @@ Variable::Variable(IValue *pVal)
 }
 
 //-----------------------------------------------------------------------------------------------
+/** \brief Create a variable and bind a double to it.
+      \param pVal Pointer to the double, it must exist as long as the variable is used.
+
+    The value can be changed between two evaluations without calling the parser. Assigning
+    anything but a real number to the variable is an error.
+  */
+Variable::Variable(float_type *pVal)
+    : IValue(cmVAL)
+    , m_pReal(pVal)
+    , m_pCopy(pVal ? new Value : nullptr)
+{
+    m_pVal = m_pCopy.get();
+    AddFlags(IToken::flVOLATILE);
+}
+
+//-----------------------------------------------------------------------------------------------
 Variable::Variable(const Variable &obj)
     : IValue(cmVAL)
 {
@@ -76,83 +92,72 @@ Variable &Variable::operator=(const Variable &obj)
   */
 IValue &Variable::operator=(const Value &ref)
 {
-    assert(m_pVal);
-    *m_pVal = ref;
-    return *this;
+    return Set([&](IValue &target) { target = ref; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator=(int_type val)
 {
-    assert(m_pVal);
-    return m_pVal->operator=(val);
+    return Set([&](IValue &target) { target = val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator=(float_type val)
 {
-    assert(m_pVal);
-    return m_pVal->operator=(val);
+    return Set([&](IValue &target) { target = val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator=(std::string val)
 {
-    assert(m_pVal);
-    return m_pVal->operator=(val);
+    return Set([&](IValue &target) { target = val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator=(bool val)
 {
-    assert(m_pVal);
-    return m_pVal->operator=(val);
+    return Set([&](IValue &target) { target = val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator=(const matrix_type &val)
 {
-    assert(m_pVal);
-    return m_pVal->operator=(val);
+    return Set([&](IValue &target) { target = val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator=(const cmplx_type &val)
 {
-    assert(m_pVal);
-    return m_pVal->operator=(val);
+    return Set([&](IValue &target) { target = val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator+=(const IValue &val)
 {
-    assert(m_pVal);
-    return m_pVal->operator+=(val);
+    return Set([&](IValue &target) { target += val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator-=(const IValue &val)
 {
-    assert(m_pVal);
-    return m_pVal->operator-=(val);
+    return Set([&](IValue &target) { target -= val; });
 }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::operator*=(const IValue &val)
 {
-    assert(m_pVal);
-    return m_pVal->operator*=(val);
+    return Set([&](IValue &target) { target *= val; });
 }
 
 //-----------------------------------------------------------------------------------------------
-IValue &Variable::At(int nRow, int nCol) { return m_pVal->At(nRow, nCol); }
+IValue &Variable::At(int nRow, int nCol) { return GetPtr()->At(nRow, nCol); }
 
 //-----------------------------------------------------------------------------------------------
 IValue &Variable::At(const IValue &row, const IValue &col)
 {
     try
     {
-        return m_pVal->At(row, col);
+        return GetPtr()->At(row, col);
     }
     catch (ParserError &exc)
     {
@@ -171,20 +176,62 @@ void Variable::Assign(const Variable &ref)
     if (this == &ref)
         return;
 
-    m_pVal = ref.m_pVal;
+    m_pReal = ref.m_pReal;
+    m_pCopy.reset(m_pReal ? new Value : nullptr);
+    m_pVal = m_pReal ? m_pCopy.get() : ref.m_pVal;
 }
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Returns a character representing the type of the variable.
       \throw nothrow
   */
-char Variable::GetType() const { return (m_pVal) ? m_pVal->GetType() : 'v'; }
+char Variable::GetType() const { return (m_pVal) ? GetPtr()->GetType() : 'v'; }
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Returns the Value pointer bound to this variable.
         \throw nothrow
     */
-IValue *Variable::GetPtr() const { return m_pVal; }
+IValue *Variable::GetPtr() const
+{
+    if (m_pReal)
+        *m_pVal = *m_pReal;
+
+    return m_pVal;
+}
+
+//-----------------------------------------------------------------------------------------------
+/** \brief Returns the double bound to this variable or a null pointer.
+        \throw nothrow
+    */
+float_type *Variable::GetRealPtr() const { return m_pReal; }
+
+//-----------------------------------------------------------------------------------------------
+/** \brief Write the value object back into the double bound to this variable. */
+void Variable::StoreReal()
+{
+    if (!m_pReal)
+        return;
+
+    if (!m_pVal->IsNonComplexScalar())
+    {
+        ErrorContext err(ecTYPE_CONFLICT, -1, m_pVal->ToString());
+        err.Type1 = m_pVal->GetType();
+        err.Type2 = 'f';
+        throw ParserError(err);
+    }
+
+    *m_pReal = m_pVal->GetFloat();
+}
+
+//-----------------------------------------------------------------------------------------------
+/** \brief Change the bound value. */
+template <typename TSetter> IValue &Variable::Set(TSetter setter)
+{
+    assert(m_pVal);
+    setter(*GetPtr());
+    StoreReal();
+    return *this;
+}
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Call a getter of the bound value, adds the name of the variable to its errors. */
@@ -192,7 +239,7 @@ template <typename TGetter> decltype(auto) Variable::Get(TGetter getter) const
 {
     try
     {
-        return getter(*m_pVal);
+        return getter(*GetPtr());
     }
     catch (ParserError &exc)
     {
@@ -240,7 +287,12 @@ int Variable::GetCols() const
 }
 
 //-----------------------------------------------------------------------------------------------
-void Variable::Bind(IValue *pValue) { m_pVal = pValue; }
+void Variable::Bind(IValue *pValue)
+{
+    m_pReal = nullptr;
+    m_pCopy.reset();
+    m_pVal = pValue;
+}
 
 //---------------------------------------------------------------------------
 bool Variable::IsVariable() const { return true; }

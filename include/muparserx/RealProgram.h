@@ -102,6 +102,8 @@ public:
             else
                 *m_pTarget = val;
         }
+        else if (m_pRealTarget != nullptr)
+            *m_pRealTarget = val;
 
         result = val;
         return true;
@@ -137,7 +139,8 @@ private:
         int arg[MAX_OPERANDS] = {};       ///< Indices of the child nodes
         real_fun_type pFun = nullptr;     ///< The function if there is no precompiled formula
         const float_type *pVal = nullptr; ///< Location of a constant or variable
-        Value *pVar = nullptr;            ///< The variable
+        Value *pVar = nullptr;            ///< The variable if it is bound to a Value
+        float_type *pReal = nullptr;      ///< The variable if it is bound to a double
     };
 
     struct Term
@@ -190,10 +193,11 @@ private:
 
     std::vector<Node> m_nodes;
     std::vector<Instruction> m_program;
-    std::vector<const char *> m_types; ///< The types of the variables
-    std::deque<float_type> m_values;   ///< Constants and intermediate results
-    Value *m_pTarget = nullptr;        ///< Target of an assignment
-    int m_nLabel = 0;                  ///< Last instruction used as the target of a jump
+    std::vector<const char *> m_types;   ///< The types of the variables
+    std::deque<float_type> m_values;     ///< Constants and intermediate results
+    Value *m_pTarget = nullptr;          ///< Target of an assignment
+    float_type *m_pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
+    int m_nLabel = 0;                    ///< Last instruction used as the target of a jump
     bool m_bBool = false;
 };
 

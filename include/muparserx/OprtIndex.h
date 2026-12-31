@@ -77,12 +77,13 @@ class IndexedValue : public Value
 public:
     using Value::operator=;
 
-    /** \param source The variable containing the elements
+    /** \param source The value containing the elements
+        \param owner The variable bound to this value, may be a null pointer
         \param pos The positions of the elements, zero based and counted column by column
         \param linear true if there was just a single index
         \param val Current value of the elements
     */
-    IndexedValue(Value *source, const std::vector<int> &pos, bool linear, const Value &val);
+    IndexedValue(Value *source, Variable *owner, const std::vector<int> &pos, bool linear, const Value &val);
     bool IsVariable() const override;
     IToken *Clone() const override;
 
@@ -90,6 +91,7 @@ public:
 
 private:
     Value *m_pSource;
+    Variable *m_pOwner;
     int m_rows; ///< Size of the source when the index was evaluated
     int m_cols;
     std::vector<int> m_pos;

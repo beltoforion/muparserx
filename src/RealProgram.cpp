@@ -172,7 +172,7 @@ int RealProgram::AddConst(float_type val, bool bBool)
 }
 
 //---------------------------------------------------------------------------
-bool RealProgram::IsConst(int n) const { return m_nodes[n].eOp == roVALUE && m_nodes[n].pVar == nullptr; }
+bool RealProgram::IsConst(int n) const { return !m_nodes[n].pVar && !m_nodes[n].pReal && m_nodes[n].eOp == roVALUE; }
 
 //---------------------------------------------------------------------------
 int RealProgram::AddFunction(real_fun_type pFun, bool bBool, const int *pArg, int nArgs)
@@ -296,13 +296,19 @@ int RealProgram::BuildTree(const RPN &rpn)
             }
 
             const Variable *pVariable = dynamic_cast<Variable *>(pVal);
-            Value *pTarget = (pVariable != nullptr) ? pVariable->GetPtr()->AsValue() : nullptr;
-            if (pTarget == nullptr)
+            if (pVariable == nullptr)
                 return -1;
 
             Node node{roVALUE, false};
-            node.pVar = pTarget;
-            node.pVal = pTarget->GetRealPtr();
+            node.pReal = pVariable->GetRealPtr();
+            node.pVal = node.pReal;
+            if (node.pReal == nullptr)
+            {
+                node.pVar = pVariable->GetPtr()->AsValue();
+                if (node.pVar == nullptr)
+                    return -1;
+                node.pVal = node.pVar->GetRealPtr();
+            }
             stack.push_back(AddNode(node));
             break;
         }
@@ -321,7 +327,12 @@ int RealProgram::BuildTree(const RPN &rpn)
             if (pFun->GetRealForm().eOp == roASSIGN)
             {
                 m_pTarget = m_nodes[stack[0]].pVar;
-                return (i + 1 == tokens.size() && stack.size() == 2 && m_pTarget != nullptr) ? stack[1] : -1;
+                m_pRealTarget = m_nodes[stack[0]].pReal;
+                if (i + 1 != tokens.size() || stack.size() != 2 || (!m_pTarget && !m_pRealTarget))
+                    return -1;
+
+                // A double can not store a boolean value
+                return (m_pRealTarget && m_nodes[stack[1]].bBool) ? -1 : stack[1];
             }
 
             const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
@@ -402,7 +413,7 @@ bool RealProgram::IsSame(int a, int b) const
         return true;
 
     const Node &x = m_nodes[a], &y = m_nodes[b];
-    if (x.eOp != y.eOp || x.nArgs != y.nArgs || x.pFun != y.pFun || x.pVar != y.pVar)
+    if (x.eOp != y.eOp || x.nArgs != y.nArgs || x.pFun != y.pFun || x.pVar != y.pVar || x.pReal != y.pReal)
         return false;
 
     if (IsConst(a))
@@ -752,6 +763,7 @@ void RealProgram::Reset()
     m_types.clear();
     m_values.clear();
     m_pTarget = nullptr;
+    m_pRealTarget = nullptr;
     m_nLabel = 0;
     m_bBool = false;
 }
