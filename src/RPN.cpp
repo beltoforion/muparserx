@@ -31,6 +31,7 @@
 
 #include <iostream>
 #include <iomanip>
+#include <algorithm>
 
 #include "muparserx/RPN.h"
 #include "muparserx/IToken.h"
@@ -40,6 +41,7 @@
 #include "muparserx/Stack.h"
 #include "muparserx/IfThenElse.h"
 #include "muparserx/ScriptTokens.h"
+#include "muparserx/Value.h"
 
 namespace mup
 {
@@ -50,7 +52,6 @@ RPN::RPN()
     , m_nStackPos(-1)
     , m_nLine(0)
     , m_nMaxStackPos(0)
-    , m_bEnableOptimizer(false)
 {}
 
 //---------------------------------------------------------------------------
@@ -154,7 +155,76 @@ void RPN::Finalize()
 }
 
 //---------------------------------------------------------------------------
-void RPN::EnableOptimizer(bool bStat) { m_bEnableOptimizer = bStat; }
+/** \brief Evaluate a callback in advance.
+      \param pFun The callback
+      \param pArgs Pointer to its first argument
+      \return The result or a null pointer if the callback must be evaluated at runtime
+*/
+static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs)
+{
+    const int argc = pFun->GetArgsPresent();
+    std::vector<ptr_val_type> stack(std::max({argc, pFun->GetRetc(), 1}));
+    for (int i = 0; i < (int)stack.size(); ++i)
+    {
+        stack[i].Reset(new Value);
+        if (i < argc)
+            *stack[i] = *pArgs[i]->AsIValue();
+    }
+
+    try
+    {
+        pFun->Eval(&stack[0], argc, 1);
+    }
+    catch (ParserError &)
+    {
+        return nullptr; // evaluating the expression reports the error
+    }
+    catch (MatrixError &)
+    {
+        return nullptr;
+    }
+
+    Value *pResult = new Value;
+    *pResult = *stack[0];
+    pResult->SetExprPos(pFun->GetExprPos());
+    return pResult;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Replace callbacks with constant arguments by their result.
+
+    The order of the calculation does not change, "a*2*3" is still (a*2)*3.
+*/
+void RPN::FoldConstants()
+{
+    token_vec_type vRPN;
+    vRPN.reserve(m_vRPN.size());
+    for (const ptr_tok_type &tok : m_vRPN)
+    {
+        ICallback *pFun = tok->AsICallback();
+        if (pFun != nullptr && (pFun->GetCode() == cmSBC || pFun->IsFlagSet(IToken::flPURE)) &&
+            pFun->GetRetsPresent() == 1 && pFun->GetArgsPresent() <= (int)vRPN.size())
+        {
+            const auto args = vRPN.end() - pFun->GetArgsPresent();
+            const bool bConst = std::all_of(args, vRPN.end(), [](const ptr_tok_type &arg) {
+                return arg->GetCode() == cmVAL && !arg->AsIValue()->IsVariable();
+            });
+
+            Value *pResult = bConst ? Precalculate(pFun, vRPN.data() + (args - vRPN.begin())) : nullptr;
+            if (pResult != nullptr)
+            {
+                vRPN.erase(args, vRPN.end());
+                vRPN.push_back(ptr_tok_type(pResult));
+                continue;
+            }
+        }
+
+        vRPN.push_back(tok);
+    }
+
+    m_vRPN.swap(vRPN);
+    Finalize(); // the jump offsets have changed
+}
 
 //---------------------------------------------------------------------------
 std::size_t RPN::GetSize() const { return m_vRPN.size(); }

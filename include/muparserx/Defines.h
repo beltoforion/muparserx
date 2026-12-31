@@ -37,7 +37,7 @@
 #include <cassert>
 
 /** \brief A macro containing the version of muParserX. */
-#define MUP_PARSER_VERSION "5.0.0 (beta 2)"
+#define MUP_PARSER_VERSION "5.0.0 (beta 3, in development)"
 
 /** \brief Verifies whether a given condition is met.
 

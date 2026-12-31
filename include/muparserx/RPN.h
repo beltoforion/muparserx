@@ -52,20 +52,19 @@ public:
     void Pop(int num);
     void Reset();
     void Finalize();
+    void FoldConstants();
     void AsciiDump() const;
 
     const token_vec_type &GetData() const;
     std::size_t GetSize() const;
 
     int GetRequiredStackSize() const;
-    void EnableOptimizer(bool bStat);
 
 private:
     token_vec_type m_vRPN;
     int m_nStackPos;
     int m_nLine;
     int m_nMaxStackPos;
-    bool m_bEnableOptimizer;
 };
 
 } // namespace mup

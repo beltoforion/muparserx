@@ -72,7 +72,8 @@ public:
     enum EFlags
     {
         flNONE = 0,
-        flVOLATILE = 1
+        flVOLATILE = 1,
+        flPURE = 2 ///< Callback without side effects, the result only depends on the arguments
     };
 
     virtual IToken *Clone() const = 0;

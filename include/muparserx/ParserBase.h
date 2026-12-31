@@ -219,6 +219,7 @@ private:
     mutable bool m_bIsQueryingExprVar;
 
     mutable bool m_bAutoCreateVar; ///< If this flag is set unknown variables will be defined automatically
+    bool m_bOptimize;              ///< Calculate constant parts of the expression in advance
 
     std::shared_ptr<const ILinAlg> m_pLinAlg; ///< Used by A\b, inv, det and A^-1. Shared by copies of the parser
     EIndexStyle m_eIndexStyle;                ///< The brackets used by the index operator

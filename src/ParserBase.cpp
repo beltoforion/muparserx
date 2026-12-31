@@ -99,6 +99,7 @@ ParserXBase::ParserXBase()
     , m_sInfixOprtChars()
     , m_bIsQueryingExprVar(false)
     , m_bAutoCreateVar(false)
+    , m_bOptimize(true)
     , m_pLinAlg(std::make_shared<LinAlg>())
     , m_eIndexStyle(idxBRACKETS)
     , m_nIndexBase(0)
@@ -129,6 +130,7 @@ ParserXBase::ParserXBase(const ParserXBase &a_Parser)
     , m_sOprtChars()
     , m_sInfixOprtChars()
     , m_bAutoCreateVar()
+    , m_bOptimize(true)
     , m_pLinAlg()
     , m_eIndexStyle(idxBRACKETS)
     , m_nIndexBase(0)
@@ -200,6 +202,7 @@ void ParserXBase::Assign(const ParserXBase &ref)
     m_sInfixOprtChars = ref.m_sInfixOprtChars;
 
     m_bAutoCreateVar = ref.m_bAutoCreateVar;
+    m_bOptimize = ref.m_bOptimize;
     m_pLinAlg = ref.m_pLinAlg;
     m_eIndexStyle = ref.m_eIndexStyle;
     m_nIndexBase = ref.m_nIndexBase;
@@ -330,6 +333,7 @@ void ParserXBase::ReInit() const
 void ParserXBase::SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg)
 {
     m_pLinAlg = pLinAlg ? pLinAlg : std::make_shared<LinAlg>();
+    ReInit();
 }
 
 //---------------------------------------------------------------------------
@@ -1021,6 +1025,8 @@ void ParserXBase::CreateRPN() const
 const IValue &ParserXBase::ParseFromString() const
 {
     CreateRPN();
+    if (m_bOptimize)
+        m_rpn.FoldConstants();
 
     // Switch to RPN
     m_vStackBuffer.assign(m_rpn.GetRequiredStackSize(), ptr_val_type());
@@ -1322,7 +1328,12 @@ void ParserXBase::ClearInfixOprt()
 void ParserXBase::EnableAutoCreateVar(bool bStat) { m_bAutoCreateVar = bStat; }
 
 //------------------------------------------------------------------------------
-void ParserXBase::EnableOptimizer(bool bStat) { m_rpn.EnableOptimizer(bStat); }
+/** \brief Calculate the constant parts of an expression only once. (default: on)
+
+    Applies to the built-in functions and operators and to callbacks with the flag IToken::flPURE.
+    Affects expressions that have not been evaluated yet.
+    */
+void ParserXBase::EnableOptimizer(bool bStat) { m_bOptimize = bStat; }
 
 //---------------------------------------------------------------------------
 /** \brief Enable the dumping of bytecode amd stack content on the console.

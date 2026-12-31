@@ -61,6 +61,7 @@ private:
     int TestLinAlg();
     int TestMatrixStorage();
     int TestIndexStyle();
+    int TestOptimizer();
     int TestVectorFun();
     int TestElementwise();
     int TestUndefVar();

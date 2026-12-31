@@ -330,7 +330,7 @@ public:
     }
     const char *GetDesc() const override
     {
-        return "enable_optimizer(bool) - Enables the parsers built in expression optimizer.";
+        return "enable_optimizer(bool) - Calculate constant parts of the next expressions only once.";
     }
 
     IToken *Clone() const override { return new FunEnableOptimizer(*this); }

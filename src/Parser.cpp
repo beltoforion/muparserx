@@ -80,6 +80,15 @@ ParserX::ParserX(unsigned ePackages)
 
     if (ePackages & pckMATRIX)
         AddPackage(PackageMatrix::Instance());
+
+    // None of the built-in callbacks has side effects
+    for (auto *pMap : {&m_FunDef, &m_PostOprtDef, &m_InfixOprtDef})
+    {
+        for (auto &item : *pMap)
+            item.second->AddFlags(IToken::flPURE);
+    }
+    for (auto &item : m_OprtDef)
+        item.second->AddFlags(IToken::flPURE);
 }
 
 //------------------------------------------------------------------------------

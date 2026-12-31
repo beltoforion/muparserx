@@ -1,6 +1,10 @@
 # Changelog
 
-## V5.0.0 (beta 2, 20261231)
+## V5.0.0 (beta 3, in development)
+### Changes since beta 2
+
+  - Constant parts of an expression are calculated only once: `3*4/5^6` in `a+3*4/5^6`. This applies to the built-in functions and operators. Add the flag `IToken::flPURE` in the constructor of your own callback if it has no side effects. `parser.EnableOptimizer(false)` turns this off.
+
 ### Changes since beta 1
 
   - The index is `m[0,1]` by default, like in version 4. Beta 1 used `m(1,2)`. Call `SetIndexStyle(idxPARENTHESES, 1)` for the syntax of MATLAB.

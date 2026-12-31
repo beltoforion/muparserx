@@ -167,6 +167,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestLinAlg);
     AddTest(&ParserTester::TestMatrixStorage);
     AddTest(&ParserTester::TestIndexStyle);
+    AddTest(&ParserTester::TestOptimizer);
     AddTest(&ParserTester::TestScript);
     AddTest(&ParserTester::TestValReader);
     AddTest(&ParserTester::TestIssueReports);
@@ -2322,6 +2323,134 @@ int ParserTester::TestMatrixStorage()
     mat.Set(1, 1, Value("a"));
     Check(mat.GetType() == 'm' && mat.At(0, 1).GetImag() == 1 && mat.At(1, 1).GetString() == "a",
           "conversion to values failed");
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestOptimizer()
+{
+    int iNumErr = 0;
+    *m_stream << "testing the optimizer...";
+
+    // A function counting its calls
+    class FunCount : public ICallback
+    {
+    public:
+        FunCount(const char *szName, int &count, int flags)
+            : ICallback(cmFUNC, szName, 1)
+            , m_count(count)
+        {
+            AddFlags(flags);
+        }
+
+        void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override
+        {
+            ++m_count;
+            Return(stack, 0, stack[0]->GetFloat() + 1);
+        }
+
+        const char *GetDesc() const override { return ""; }
+        IToken *Clone() const override { return new FunCount(*this); }
+
+    private:
+        int &m_count;
+    };
+
+    // Number of calls when evaluating the expression three times
+    struct
+    {
+        const char *szExpr;
+        bool bOptimize;
+        double result;
+        int nCalls, nPureCalls;
+    } tests[] = {
+        {"count(1)", true, 2, 3, 0},
+        {"pure(1)", true, 2, 0, 1},
+        {"pure(1)", false, 2, 0, 3},
+        {"pure(2*3)*2", true, 14, 0, 1},
+        {"pure(x)", true, 3, 0, 3},
+        {"pure(count(1))", true, 3, 3, 3},
+        {"count(pure(1))", true, 3, 3, 1},
+        {"pure([1 2 3][1])", true, 3, 0, 3},
+        {"sum([pure(1) pure(2)])", true, 5, 0, 2},
+        {"x>1 ? pure(1) : pure(2)", true, 2, 0, 2},
+        {"x>1 ? 1+1+1 : 2+2+2+2", true, 3, 0, 0},
+        {"x<1 ? 1+1+1 : 2+2+2+2", true, 8, 0, 0},
+        {"(x<1 && 1+1<3) ? 1+1 : (x>1 || 1<2) ? 3*4*5 : 1", true, 60, 0, 0},
+        {"y=2*3\ny*2+1+1", true, 14, 0, 0},
+        {"[a,b]=max([3 9 4])\na*10+b", true, 91, 0, 0},
+    };
+
+    for (const auto &test : tests)
+    {
+        ParserTester::c_iCount++;
+        int nCalls = 0, nPureCalls = 0;
+        try
+        {
+            Value x = 2.0;
+            ParserX p;
+            p.EnableAutoCreateVar(true);
+            p.EnableOptimizer(test.bOptimize);
+            p.DefineVar("x", Variable(&x));
+            p.DefineFun(new FunCount("count", nCalls, IToken::flNONE));
+            p.DefineFun(new FunCount("pure", nPureCalls, IToken::flPURE));
+            p.SetExpr(test.szExpr);
+            for (int i = 0; i < 3; ++i)
+            {
+                double result = p.Eval().GetFloat();
+                if (result != test.result)
+                {
+                    *m_stream << "\n  " << test.szExpr << " : " << result << "; expected=" << test.result;
+                    iNumErr++;
+                }
+            }
+
+            if (nCalls != test.nCalls || nPureCalls != test.nPureCalls)
+            {
+                *m_stream << "\n  " << test.szExpr << " : " << nCalls << " and " << nPureCalls << " calls";
+                iNumErr++;
+            }
+        }
+        catch (ParserError &e)
+        {
+            *m_stream << "\n  " << test.szExpr << " : " << e.GetMsg();
+            iNumErr++;
+        }
+    }
+
+    // Errors in constant parts are raised by every evaluation, but only if this part is needed
+    ParserX p;
+    for (const char *szExpr : {"1+sqrt(\"a\")", "1+inv([1 2;2 4])", "[1 2]*[3 4]"})
+    {
+        ParserTester::c_iCount++;
+        std::string sMsg[2];
+        for (int i = 0; i < 2; ++i)
+        {
+            p.EnableOptimizer(i == 0);
+            p.SetExpr(szExpr);
+            for (int n = 0; n < 2; ++n)
+            {
+                try
+                {
+                    p.Eval();
+                    iNumErr++;
+                }
+                catch (ParserError &e)
+                {
+                    sMsg[i] += e.GetMsg();
+                }
+            }
+        }
+
+        if (sMsg[0] != sMsg[1])
+        {
+            *m_stream << "\n  " << szExpr << " : " << sMsg[0] << "; expected=" << sMsg[1];
+            iNumErr++;
+        }
+    }
+    iNumErr += EqnTest("true ? 1 : inv([1 2;2 4])", 1.0, true);
 
     Assessment(iNumErr);
     return iNumErr;
