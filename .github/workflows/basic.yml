@@ -16,10 +16,32 @@ jobs:
         os: [windows-2022, ubuntu-22.04, macos-latest]
         build_type: [Debug, Release]
         long_double: ['OFF']
+        sljit: ['OFF']
         include:
           - os: ubuntu-22.04
             build_type: Release
             long_double: 'ON'
+            sljit: 'OFF'
+          - os: windows-2022
+            build_type: Release
+            long_double: 'OFF'
+            sljit: 'ON'
+          - os: ubuntu-22.04
+            build_type: Release
+            long_double: 'OFF'
+            sljit: 'ON'
+          - os: macos-latest
+            build_type: Release
+            long_double: 'OFF'
+            sljit: 'ON'
+          - os: ubuntu-24.04-arm
+            build_type: Release
+            long_double: 'OFF'
+            sljit: 'ON'
+          - os: windows-11-arm
+            build_type: Release
+            long_double: 'OFF'
+            sljit: 'ON'
 
     runs-on: ${{ matrix.os }}
 
@@ -28,7 +50,7 @@ jobs:
 
     - name: Build
       run: |
-        cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DMUPARSERX_LONG_DOUBLE=${{ matrix.long_double }}
+        cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DMUPARSERX_LONG_DOUBLE=${{ matrix.long_double }} -DMUPARSERX_SLJIT=${{ matrix.sljit }}
         cmake --build build --config ${{ matrix.build_type }} --parallel 4
 
     - name: Test

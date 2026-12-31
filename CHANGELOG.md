@@ -11,7 +11,9 @@
   - New method `EvalFloat()`. It returns the result as a `double` and is faster than `Eval()`. A result that is not a real number is an error.
   - Constants and equal terms in sums and products are combined: `2*(a+b)*7` is calculated as `14*(a+b)`, `a+a+a` as `3*a`. This may change the last digits of a result, `(x+1e16)-1e16` is `x`. `parser.EnableOptimizer(false)` calculates exactly in the order given.
   - Your own functions can be evaluated the fast way too. Call `SetRealForm(roFUNCTION, MUP_REAL_FUNC(myfun))` in the constructor of the callback.
+  - Expressions with real numbers can be translated into machine code by an optional just-in-time compiler, see [Using a just-in-time compiler](#using-a-just-in-time-compiler).
   - New CMake option `MUPARSERX_LONG_DOUBLE`: calculates with `long double` instead of `double`. The library is named `muparserxl` then.
+  - Powers of real numbers with an exponent from 1 to 16 are calculated by multiplications. This is faster than `std::pow` but may change the last digits of a result.
   - Functions like `ln` and `sqrt` return the exact result of the real function if there is one: `ln(-0.0)` was `-inf+3.14159i`
   - Ranges of numbers above 1e15 had additional elements at the end: `4503599627370497:4503599627370497` has one element, not five
 
@@ -117,6 +119,28 @@ Arguments and return values share the same stack positions: read all arguments b
 ParserX p;
 p.SetLinAlg(std::make_shared<LinAlgEigen>());
 ```
+
+### Using a just-in-time compiler
+
+Expressions with real numbers can be translated into machine code. In the benchmark of the Readme this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. The file `muparserx/JitSljit.h` is an adapter for [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM:
+
+```cpp
+#include <muparserx/Parser.h>
+#include <muparserx/JitSljit.h>   // requires sljit, not used by muparserx itself
+
+ParserX p;
+p.SetJit(std::make_shared<JitSljit>());
+```
+
+Add the source file `sljit_src/sljitLir.c` of sljit to your project and define `SLJIT_CONFIG_AUTO=1` and `SLJIT_DEBUG=0` for all files using it. If muparserx is a part of your CMake project, set the option `MUPARSERX_SLJIT` and link the target `muparserx_sljit` instead. For all other libraries implement the interface `IJit`. `SetJit(nullptr)` turns the compiler off, this is the default.
+
+Everything that can not be translated is evaluated like before. Please note:
+
+- The last digits of a result may differ if the C++ compiler uses FMA instructions, which the generated code does not. This is the case with `-march=native` and on ARM64.
+- Functions registered with `SetRealForm` must not throw exceptions, they can not pass through the generated code.
+- Programs for macOS using the hardened runtime need the entitlement `com.apple.security.cs.allow-jit`.
+- By default sljit uses memory that is writable and executable at the same time. See `sljitConfig.h` for the options for systems that do not allow this.
+- It can not be combined with `MUPARSERX_LONG_DOUBLE`.
 
 ## V4.0.14 (20261231)
 ### Bugfixes

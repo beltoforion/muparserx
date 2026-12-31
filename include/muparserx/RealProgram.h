@@ -31,11 +31,15 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <array>
 #include <cmath>
 #include <deque>
+#include <memory>
+#include <utility>
 #include <vector>
 
 #include "ICallback.h"
+#include "IJit.h"
 #include "Types.h"
 #include "Value.h"
 
@@ -53,13 +57,16 @@ class RPN;
     a real form) are evaluated by the general parser engine. This is also the case if
     a variable is not a real number at the time of the evaluation or if the result of a
     function is not a real number, i.e. sqrt(-1).
+
+    A just-in-time compiler can translate the expression into machine code, which is used
+    instead of the precompiled formulas then.
   */
 class RealProgram
 {
 public:
     static constexpr int MAX_OPERANDS = 4; ///< Maximum number of operands of a precompiled formula
 
-    bool Compile(const RPN &rpn);
+    bool Compile(const RPN &rpn, const IJit *pJit);
     void Reset();
 
     /** \brief Returns true if the expression can be evaluated by this class. */
@@ -87,7 +94,7 @@ public:
             *p->pResult = val;
             if (p->nAction != 0)
             {
-                if ((p->nAction & acCHECK) && std::isnan(val))
+                if ((p->nAction & acCHECK) && std::isnan(val) && IsInvalid())
                     return false;
 
                 if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
@@ -110,6 +117,15 @@ public:
     }
 
 private:
+    struct JitGenerator;
+
+    /** \brief Returns true if a result is Nan because a function returned Nan. */
+    bool IsInvalid()
+    {
+        // The machine code calculates more than a single function
+        return m_pInvalid == nullptr || std::isnan(std::exchange(*m_pInvalid, 0));
+    }
+
     enum EAction
     {
         acCHECK = 1,     ///< The general parser engine must be used if the result is not a number
@@ -191,6 +207,8 @@ private:
     int AddJump(const float_type *pCondition, int nAction);
     void SetJumpTarget(int nInstruction);
 
+    void CompileJit(int root, const IJit &jit);
+
     std::vector<Node> m_nodes;
     std::vector<Instruction> m_program;
     std::vector<const char *> m_types;   ///< The types of the variables
@@ -199,6 +217,15 @@ private:
     float_type *m_pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
     int m_nLabel = 0;                    ///< Last instruction used as the target of a jump
     bool m_bBool = false;
+
+    /// Machine code, m_program is a single call of it. A null pointer if there is none
+    std::shared_ptr<jit_fun_type> m_pCode;
+
+    /// Set to Nan by the machine code if a function returned Nan. A null pointer if there is no such function
+    float_type *m_pInvalid = nullptr;
+
+    /// Arguments of the functions called by the machine code
+    std::deque<std::array<const float_type *, MAX_OPERANDS>> m_jitArgs;
 };
 
 } // namespace mup

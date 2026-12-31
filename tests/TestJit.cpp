@@ -1,0 +1,418 @@
+/*
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+  |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026, Ingo Berg
+                                       All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+*/
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <string>
+#include <type_traits>
+#include <vector>
+
+#include "JitPlayback.h"
+#include "Test.h"
+
+#ifdef MUP_TEST_SLJIT
+#include <thread>
+#include "muparserx/JitSljit.h"
+#endif
+
+// The interpreter may use FMA instructions, the last digits of the results differ then
+#if defined(__FMA__) || defined(__AVX2__) || defined(__aarch64__) || defined(_M_ARM64)
+#define MUP_FMA 1
+#else
+#define MUP_FMA 0
+#endif
+
+namespace mup
+{
+
+namespace
+{
+
+/** \brief Result of an evaluation. */
+struct Result
+{
+    char type; ///< 'e' for errors
+    float_type val;
+
+    bool operator==(const Result &ref) const
+    {
+        if (type != ref.type)
+            return false;
+
+        if (std::isnan(val) || std::isnan(ref.val))
+            return std::isnan(val) && std::isnan(ref.val);
+
+        if (MUP_FMA && std::isfinite(val) && std::isfinite(ref.val))
+            return std::abs(val - ref.val) <= 1e-12 * std::abs(ref.val);
+
+        return val == ref.val && std::signbit(val) == std::signbit(ref.val);
+    }
+};
+
+Result Evaluate(const ParserX &p)
+{
+    try
+    {
+        const IValue &val = p.Eval();
+        return {val.GetType(), val.GetFloat()};
+    }
+    catch (ParserError &)
+    {
+        return {'e', 0};
+    }
+}
+
+} // namespace
+
+//---------------------------------------------------------------------------
+/** \brief Compare the results with and without a just-in-time compiler.
+      \param nMinCreated, nMaxCreated Expected number of functions generated for the 16 formulas
+  */
+int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinCreated, int nMaxCreated)
+{
+    int iNumErr = 0;
+    const auto check = [&](bool bOk, const std::string &sWhat) {
+        ParserTester::c_iCount++;
+        if (!bOk)
+        {
+            *m_stream << "\n  jit: " << sWhat;
+            iNumErr++;
+        }
+    };
+
+    const auto pCounter = std::make_shared<JitCounter>(pJit);
+
+    // The other tests of expressions with real numbers
+    m_pJit = pCounter;
+    iNumErr += TestRealProgram();
+    m_pJit = nullptr;
+    check((pCounter->GetCreated() > 0) == (nMaxCreated > 0), "number of functions in TestRealProgram");
+    check(pCounter->GetAlive() == 0, "functions of TestRealProgram are not released");
+
+    // Same results as the interpreter
+    const float_type inf = std::numeric_limits<float_type>::infinity();
+    const float_type nan = std::numeric_limits<float_type>::quiet_NaN();
+    const float_type values[] = {-2.5, -0.0, 0, 1, 3.25, 1e300, inf, -inf, nan};
+    const char *formulas[] = {"a+b",
+                              "a*x^2+b*x+c",
+                              "(a+b)*(c+x)-(a*c)/(b+x)",
+                              "a-(b-(c-(x-(y-a*b))))",
+                              "(x+1)^4",
+                              "(x+y)^3+(x+y)^2",
+                              "sin(a*x+b)*exp(-x^2/2)",
+                              "sin(x)^2+cos(x)^2",
+                              "max(a,b,c,x)-min(a,b,c,x)",
+                              "x>y ? x-y : y-x",
+                              "x>0 && y>0 ? sqrt(x*y) : a*(b+sin(x))",
+                              "(x>y||a<b ? x : y)*2+1",
+                              "1+(x>0 ? (y>0 ? 1 : 2) : 3)*a",
+                              "x>y",
+                              "-x^2",
+                              "2^x"};
+    float_type a = 1.5, b = -2, c = 0.75, x = 0, y = 0;
+    ParserX pBase(pckALL_NON_COMPLEX);
+    pBase.DefineVar("a", &a);
+    pBase.DefineVar("b", &b);
+    pBase.DefineVar("c", &c);
+    pBase.DefineVar("x", &x);
+    pBase.DefineVar("y", &y);
+    const int nBefore = pCounter->GetCreated();
+    for (const char *szExpr : formulas)
+    {
+        ParserX p(pBase), pInterpreter(pBase);
+        p.SetJit(pCounter);
+        p.SetExpr(szExpr);
+        pInterpreter.SetExpr(szExpr);
+        for (float_type vx : values)
+        {
+            for (float_type vy : values)
+            {
+                x = vx, y = vy;
+                const Result res = Evaluate(p), expected = Evaluate(pInterpreter);
+                check(res == expected, std::string(szExpr) + " (x=" + std::to_string(x) + "; y=" + std::to_string(y) +
+                                           ") : " + std::to_string(res.val) +
+                                           "; expected=" + std::to_string(expected.val));
+            }
+        }
+    }
+    const int nCreated = pCounter->GetCreated() - nBefore;
+    check(nCreated >= nMinCreated && nCreated <= nMaxCreated,
+          "number of generated functions: " + std::to_string(nCreated));
+
+    // Repeated assignments
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        x = 1;
+        p.SetExpr("x=x+1");
+        for (int i = 0; i < 3; ++i)
+            p.Eval();
+        check(x == 4, "x=x+1");
+    }
+
+    // The general engine is used if the result is not a real number, but only then
+    {
+        ParserX p(pckALL_COMPLEX);
+        p.SetJit(pCounter);
+        p.DefineVar("x", &x);
+        p.SetExpr("sqrt(x)");
+        for (int i = 0; i < 2; ++i)
+        {
+            x = 4;
+            check(Evaluate(p) == Result{'i', 2}, "sqrt(4)");
+            x = -1;
+            check(p.Eval().GetType() == 'c', "sqrt(-1)");
+        }
+    }
+
+    // Nan is only a reason to use the general engine if it is the result of a function
+    {
+        class FunTwice : public ICallback
+        {
+        public:
+            explicit FunTwice(int &count)
+                : ICallback(cmFUNC, "twice", 1)
+                , m_count(count)
+            {
+                SetRealForm(roFUNCTION, MUP_REAL_FUNC(2 *));
+            }
+
+            void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override
+            {
+                ++m_count;
+                Return(stack, 0, 2 * stack[0]->GetFloat());
+            }
+
+            const char *GetDesc() const override { return ""; }
+            IToken *Clone() const override { return new FunTwice(*this); }
+
+        private:
+            int &m_count;
+        };
+
+        int nCalls = 0;
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        p.DefineFun(new FunTwice(nCalls));
+        p.SetExpr("twice(x)+y");
+        x = 1, y = nan;
+        check(std::isnan(Evaluate(p).val) && nCalls == 0, "twice(1)+nan does not need the general engine");
+        x = nan, y = 1;
+        check(std::isnan(Evaluate(p).val) && nCalls == 1, "twice(nan)+1 needs the general engine");
+        x = 1, y = nan;
+        check(std::isnan(Evaluate(p).val) && nCalls == 1, "twice(1)+nan after using the general engine");
+
+        // 5e9*x is infinite, x*0.5*y is zero
+        ParserX pInterpreter(pBase);
+        x = 1e300, y = 0;
+        if (std::is_same_v<float_type, double>)
+        {
+            p.SetExpr("x*0.5*y*1e10+abs(a)");
+            pInterpreter.SetExpr("x*0.5*y*1e10+abs(a)");
+            check(Evaluate(p) == Evaluate(pInterpreter), "x*0.5*y*1e10+abs(a)");
+        }
+    }
+
+    // A variable is defined again
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        p.SetExpr("x*2+1");
+        x = 1;
+        check(Evaluate(p) == Result{'i', 3}, "x*2+1");
+        float_type x2 = 5;
+        p.ClearVar();
+        p.DefineVar("x", &x2);
+        check(Evaluate(p) == Result{'i', 11}, "x*2+1 after defining x again");
+    }
+
+    // Copies, releasing the compiler and turning it off
+    {
+        x = 2;
+        auto pOther = std::make_shared<JitCounter>(pJit);
+        auto pOriginal = std::make_unique<ParserX>(pBase);
+        pOriginal->SetJit(pOther);
+        pOriginal->SetExpr("x*x+1");
+        check(Evaluate(*pOriginal) == Result{'i', 5}, "original");
+        ParserX pCopy(*pOriginal);
+        check(Evaluate(pCopy) == Result{'i', 5}, "copy");
+        check(pOther->GetAlive() == (nMaxCreated > 0 ? 2 : 0), "a copy has its own function");
+        pOriginal.reset();
+        check(Evaluate(pCopy) == Result{'i', 5}, "copy after deleting the original");
+
+        ParserX pOff(pCopy);
+        const std::weak_ptr<JitCounter> pWeak = pOther;
+        pOther.reset();
+        check(Evaluate(pCopy) == Result{'i', 5}, "parser is the last owner of the compiler");
+        check(!pWeak.expired(), "the parser must own the compiler");
+
+        check(Evaluate(pOff) == Result{'i', 5}, "before SetJit(nullptr)");
+        const int nAlive = pWeak.lock()->GetAlive();
+        pOff.SetJit(nullptr);
+        check(Evaluate(pOff) == Result{'i', 5}, "after SetJit(nullptr)");
+        check(pWeak.lock()->GetAlive() == (nMaxCreated > 0 ? nAlive - 1 : 0), "SetJit(nullptr) releases code");
+    }
+
+    // The code of previous expressions is released
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        x = 0.5;
+        int nMaxAlive = 0;
+        bool bOk = true;
+        for (int i = 0; i < 5000; ++i)
+        {
+            p.SetExpr("x+" + std::to_string(i));
+            bOk &= Evaluate(p) == Result{'f', (float_type)(0.5 + i)};
+            nMaxAlive = std::max(nMaxAlive, pCounter->GetAlive());
+        }
+        check(bOk, "x+i");
+        check(nMaxAlive == (nMaxCreated > 0 ? 1 : 0), "code of previous expressions");
+    }
+    check(pCounter->GetAlive() == 0, "code of deleted parsers");
+
+    // No code without the optimizer
+    {
+        ParserX p(pBase);
+        p.SetJit(pCounter);
+        p.EnableOptimizer(false);
+        const int nCount = pCounter->GetCreated();
+        p.SetExpr("x+1");
+        check(Evaluate(p) == Result{'f', 1.5}, "x+1 without the optimizer");
+        check(pCounter->GetCreated() == nCount, "code without the optimizer");
+    }
+
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestJit()
+{
+    int iNumErr = 0;
+    *m_stream << "testing just-in-time compilers...";
+
+    const auto check = [&](bool bOk, const char *szWhat) {
+        ParserTester::c_iCount++;
+        if (!bOk)
+        {
+            *m_stream << "\n  jit: " << szWhat;
+            iNumErr++;
+        }
+    };
+
+    // The implementation used for testing: (a+b)*b, returns c if the result is not a number
+    for (bool bFail : {false, true})
+    {
+        float_type a = 1, b = 2;
+        const float_type c = 7;
+        auto pComp = JitPlayback(8, bFail).CreateCompiler();
+        pComp->Load(0, &a);
+        pComp->Calc(roADD, 0, &b);
+        pComp->Load(1, &b);
+        pComp->Calc(roMUL, 0, 1);
+        const int jump = pComp->Jump(IJitCompiler::jcNAN);
+        pComp->Return();
+        pComp->SetJumpTarget(jump);
+        pComp->Load(0, &c);
+        pComp->Return();
+        auto pFun = pComp->Finish();
+        check((pFun == nullptr) == bFail, "Finish must fail if this is requested");
+        if (!pFun)
+            continue;
+
+        check(pFun.get()(nullptr) == 6, "(a+b)*b");
+        a = std::numeric_limits<float_type>::quiet_NaN();
+        check(pFun.get()(nullptr) == 7, "jump if the result is not a number");
+    }
+
+    iNumErr += TestJitWith(std::make_shared<JitPlayback>(), 16, 16);
+    iNumErr += TestJitWith(std::make_shared<JitPlayback>(2), 1, 15);
+    iNumErr += TestJitWith(std::make_shared<JitPlayback>(8, true), 0, 0);
+
+    // The compiler is not available at all
+    class JitUnavailable : public IJit
+    {
+    public:
+        std::unique_ptr<IJitCompiler> CreateCompiler() const override { return nullptr; }
+    };
+    iNumErr += TestJitWith(std::make_shared<JitUnavailable>(), 0, 0);
+
+#ifdef MUP_TEST_SLJIT
+    // One formula needs 6 registers, there are only 5 on Windows with x64
+    iNumErr += TestJitWith(std::make_shared<JitSljit>(), 15, 16);
+
+#ifndef MUP_LEAKAGE_REPORT // The list of all tokens is not thread safe
+    // Many parsers in several threads share the compiler
+    {
+        const auto pJit = std::make_shared<JitCounter>(std::make_shared<JitSljit>());
+        constexpr int NUM_THREADS = 8, NUM_PARSERS = 200;
+        std::vector<std::unique_ptr<ParserX>> parsers(NUM_THREADS * NUM_PARSERS);
+        std::vector<int> errors(NUM_THREADS);
+        float_type x = 0.7;
+        const auto run = [&](int nThread) {
+            for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
+            {
+                parsers[i] = std::make_unique<ParserX>(pckALL_NON_COMPLEX);
+                parsers[i]->SetJit(pJit);
+                parsers[i]->DefineVar("x", &x);
+                parsers[i]->SetExpr("sin(x)*" + std::to_string(i) + "+x^2");
+                parsers[i]->EvalFloat();
+            }
+
+            for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
+            {
+                const float_type expected = std::sin(x) * i + x * x;
+                errors[nThread] += std::abs(parsers[i]->EvalFloat() - expected) > 1e-12 * expected;
+            }
+        };
+
+        std::vector<std::thread> threads;
+        for (int i = 0; i < NUM_THREADS; ++i)
+            threads.emplace_back(run, i);
+        for (std::thread &thread : threads)
+            thread.join();
+
+        check(std::count(errors.begin(), errors.end(), 0) == NUM_THREADS, "results in several threads");
+        check(pJit->GetAlive() == NUM_THREADS * NUM_PARSERS, "number of functions in several threads");
+        parsers.clear();
+        check(pJit->GetAlive() == 0, "functions of several threads are not released");
+    }
+#endif
+#endif
+
+    *m_stream << "testing just-in-time compilers, all tests...";
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+} // namespace mup

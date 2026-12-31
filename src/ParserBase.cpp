@@ -204,6 +204,7 @@ void ParserXBase::Assign(const ParserXBase &ref)
     m_bAutoCreateVar = ref.m_bAutoCreateVar;
     m_bOptimize = ref.m_bOptimize;
     m_pLinAlg = ref.m_pLinAlg;
+    m_pJit = ref.m_pJit;
     m_eIndexStyle = ref.m_eIndexStyle;
     m_nIndexBase = ref.m_nIndexBase;
 
@@ -380,6 +381,20 @@ void ParserXBase::SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg)
 
 //---------------------------------------------------------------------------
 const ILinAlg &ParserXBase::GetLinAlg() const { return *m_pLinAlg; }
+
+//---------------------------------------------------------------------------
+/** \brief Select a just-in-time compiler for expressions containing only real numbers.
+      \param pJit The implementation to use, nullptr turns it off. This is the default.
+      \sa IJit, JitSljit
+
+    Generating the code takes some time. This pays off if an expression is evaluated
+    several hundred times. Everything that can not be translated works like before.
+      */
+void ParserXBase::SetJit(const std::shared_ptr<const IJit> &pJit)
+{
+    m_pJit = pJit;
+    ReInit();
+}
 
 //---------------------------------------------------------------------------
 /** \brief Select the syntax of the index operator.
@@ -1088,7 +1103,7 @@ const IValue &ParserXBase::ParseFromString() const
     m_pParserEngine = &ParserXBase::ParseFromRPN;
 
     // The result of an expression consisting of a single variable is the variable itself
-    if (m_bOptimize && m_real.Compile(m_rpn) && m_rpn.GetSize() > 1)
+    if (m_bOptimize && m_real.Compile(m_rpn, m_pJit.get()) && m_rpn.GetSize() > 1)
         m_pParserEngine = &ParserXBase::EvalReal;
 
     return (this->*m_pParserEngine)();

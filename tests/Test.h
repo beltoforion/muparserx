@@ -34,6 +34,7 @@
 #include <numeric> // for accumulate
 #include "muparserx/Parser.h"
 #include "muparserx/OprtBinCommon.h"
+#include "muparserx/IJit.h"
 
 namespace mup
 {
@@ -75,6 +76,8 @@ private:
     int TestMuparser();
     int TestInterface();
     int TestValueOprt();
+    int TestJit();
+    int TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinCreated, int nMaxCreated);
 
     void Assessment(int a_iNumErr) const;
     void Abort() const;
@@ -99,6 +102,7 @@ private:
     std::vector<testfun_type> m_vTestFun;
     bool m_bMatlabIndex = false; ///< Test expressions use m(1,2) instead of m[0,1]
 
+    std::shared_ptr<const IJit> m_pJit; ///< Used by TestRealProgram
     std::ostream *m_stream;
 
     void AddTest(testfun_type a_pFun);

@@ -265,23 +265,6 @@ IToken *OprtDiv::Clone() const { return new OprtDiv(*this); }
 //
 //-----------------------------------------------------------
 
-static float_type Power(float_type a, float_type b)
-{
-    if (b != std::floor(b))
-        return std::pow(a, b);
-
-    switch (ToInteger(b))
-    {
-    case 1: return a;
-    case 2: return a * a;
-    case 3: return a * a * a;
-    case 4: return a * a * a * a;
-    case 5: return a * a * a * a * a;
-    default: return std::pow(a, b);
-    }
-}
-
-//-----------------------------------------------------------
 OprtPow::OprtPow()
     : IOprtBin("^", (int)prPOW, oaRIGHT)
 {
