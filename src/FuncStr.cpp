@@ -50,6 +50,17 @@
 namespace mup
 {
 
+namespace
+{
+
+/** \brief True for the first byte of an UTF-8 character. */
+bool IsCharStart(char c) { return (c & 0xC0) != 0x80; }
+
+/** \brief Number of characters in an UTF-8 string. */
+std::size_t CountChars(const std::string &s) { return std::count_if(s.begin(), s.end(), IsCharStart); }
+
+} // namespace
+
 //------------------------------------------------------------------------------
 //
 // Strlen function
@@ -64,8 +75,7 @@ FunStrLen::FunStrLen()
 void FunStrLen::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
     std::string str = stack[0]->GetString();
-    // Count characters, not the bytes following the first one of an UTF-8 character
-    Return(stack, 0, (float_type)std::count_if(str.begin(), str.end(), [](char c) { return (c & 0xC0) != 0x80; }));
+    Return(stack, 0, (float_type)CountChars(str));
 }
 
 //------------------------------------------------------------------------------
@@ -248,10 +258,16 @@ void FunFormat::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         {
             std::string s = (val.GetType() == 's') ? val.GetString() : val.ToString();
             if (bPrecision)
-                s = s.substr(0, precision);
+            {
+                std::size_t len = 0;
+                for (int n = 0; len < s.length() && (n += IsCharStart(s[len])) <= precision; ++len)
+                    ;
+                s.resize(len);
+            }
 
-            if (s.length() < width)
-                s.insert((flags.find('-') != std::string::npos) ? s.length() : 0, width - s.length(), ' ');
+            const std::size_t count = CountChars(s);
+            if (count < width)
+                s.insert((flags.find('-') != std::string::npos) ? s.length() : 0, width - count, ' ');
 
             out += s;
             continue;

@@ -226,7 +226,7 @@ void TokenReader::SetExpr(const std::string &a_sExpr)
     if (a_sExpr.find_first_not_of(' ') == std::string::npos)
         throw ParserError("Expression is empty!", ecUNEXPECTED_EOF);
 
-    if (std::all_of(a_sExpr.begin(), a_sExpr.end(), [](char c) { return !std::isgraph(c); }))
+    if (std::all_of(a_sExpr.begin(), a_sExpr.end(), [](unsigned char c) { return c <= 32 || c == 127; }))
         throw ParserError("Non printable characters in expression found!");
 
     // Check maximum allowed expression length. An arbitrary value small enough so i can debug expressions sent to me

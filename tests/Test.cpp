@@ -947,6 +947,9 @@ int ParserTester::TestStringFun()
 
     // Strings are encoded in UTF-8
     iNumErr += EqnTest("strlen(\"Gr\u00f6\u00dfe \u20ac\U0001F600\")", 8.0, true);
+    iNumErr += EqnTest("format(\"%3s|%-3s|%.1s|%.0s|\", \"\u00e4\", \"\u00f6\", \"\u00fc\u00fc\", \"\u00fc\")",
+                       "  \u00e4|\u00f6  |\u00fc||", true);
+    iNumErr += ThrowTest("\u00f6", ecUNASSIGNABLE_TOKEN);
     iNumErr += EqnTest("toupper(\"gr\u00f6\u00dfe\")", "GR\u00f6\u00dfE", true);
     iNumErr += EqnTest("\"\u00e4\"//\"b\"==\"\u00e4b\"", true, true);
     ParserX::ResetErrorMessageProvider(new ParserMessageProviderGerman);
