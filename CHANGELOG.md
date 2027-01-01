@@ -27,6 +27,7 @@
   - Functions like `ln` and `sqrt` return the exact result of the real function if there is one: `ln(-0.0)` was `-inf+3.14159i`
   - Ranges of numbers above 1e15 had additional elements at the end: `4503599627370497:4503599627370497` has one element, not five
   - Comparing a real with a complex number ignored the imaginary part: `1==1+2i` was true
+  - Comparing a number with a boolean value is an error now. `1==true` and `1!=true` were both true, `true==1` was an error already.
   - Incomplete hex numbers were accepted: `5*0x+2` was 10
   - `DefineVar` reports an error if the pointer of the variable is null
 

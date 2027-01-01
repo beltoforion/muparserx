@@ -150,11 +150,30 @@ std::string IValue::ToString() const
 }
 
 //---------------------------------------------------------------------------
+[[noreturn]] static void ThrowTypeConflict(const IValue &a, const IValue &b, const char *ident)
+{
+    // The argument that is not a number is reported
+    const char type1 = a.GetType(), type2 = b.GetType();
+    const bool bFirst = type1 != 'f' && type1 != 'i';
+    throw ParserError(
+        ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, bFirst ? type1 : type2, bFirst ? type2 : type1, bFirst ? 1 : 2));
+}
+
+//---------------------------------------------------------------------------
+/** \brief Numbers and boolean values can't be compared. */
+static void CheckNoBoolWithNumber(const IValue &a, const IValue &b, const char *ident)
+{
+    if (a.IsScalarOrBool() && b.IsScalarOrBool() && a.IsScalar() != b.IsScalar())
+        ThrowTypeConflict(a, b, ident);
+}
+
+//---------------------------------------------------------------------------
 bool IValue::operator==(const IValue &a_Val) const
 {
+    CheckNoBoolWithNumber(*this, a_Val, "==");
     char type1 = GetType(), type2 = a_Val.GetType();
 
-    if (type1 == type2 || (IsScalarOrBool() && a_Val.IsScalarOrBool()))
+    if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
     {
         switch (GetType())
         {
@@ -183,6 +202,7 @@ bool IValue::operator==(const IValue &a_Val) const
 //---------------------------------------------------------------------------
 bool IValue::operator!=(const IValue &a_Val) const
 {
+    CheckNoBoolWithNumber(*this, a_Val, "!=");
     char type1 = GetType(), type2 = a_Val.GetType();
 
     if (type1 == type2 || (IsScalar() && a_Val.IsScalar()))
@@ -217,12 +237,7 @@ template <typename TCompare> static bool Compare(const IValue &a, const IValue &
 {
     const char type1 = a.GetType(), type2 = b.GetType();
     if (type1 != type2 && !(a.IsScalar() && b.IsScalar()))
-    {
-        // The argument that is not a number is reported
-        const bool bFirst = type1 != 'f' && type1 != 'i';
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, bFirst ? type1 : type2, bFirst ? type2 : type1,
-                                       bFirst ? 1 : 2));
-    }
+        ThrowTypeConflict(a, b, ident);
 
     switch (type1)
     {

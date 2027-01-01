@@ -2021,7 +2021,7 @@ int ParserTester::TestLogic()
         {"[a ~=b]", "true"},
         {"[a ~= b]", "true"},
         {"va~=2", "[true;false;true]"},
-        {"a~=~true", "a!=false"},
+        {"(a<b)~=~true", "true"},
         // and, or
         {"true&true", "true"},
         {"true&false", "false"},
@@ -2079,6 +2079,26 @@ int ParserTester::TestLogic()
     iNumErr += ThrowTest("all(m1==m1)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("a~b", ecUNEXPECTED_OPERATOR);
     iNumErr += ThrowTest("~=a", ecUNEXPECTED_OPERATOR);
+
+    // Numbers and boolean values can't be compared, in any order
+    for (const char *szOprt : {"==", "!=", "~=", "<", ">", "<=", ">="})
+    {
+        for (const char *szNum : {"1", "1.5", "a", "va", "[1 0]", "2*a"})
+        {
+            for (const char *szBool : {"true", "(a<b)", "[true false]"})
+            {
+                // matrices of different sizes are another error
+                if (std::string(szNum) == "va" && szBool[0] == '[')
+                    continue;
+
+                iNumErr += ThrowTest(std::string(szNum) + szOprt + szBool, ecEVAL);
+                iNumErr += ThrowTest(std::string(szBool) + szOprt + szNum, ecEVAL);
+            }
+        }
+    }
+    iNumErr += EqnTest("true==(a<b)", true, true);
+    iNumErr += EqnTest("true!=(a<b)", false, true);
+    iNumErr += PairTest("[true false]==true", "[true false]");
 
     Assessment(iNumErr);
     return iNumErr;
