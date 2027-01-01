@@ -132,8 +132,13 @@ FunCmplxPow::FunCmplxPow()
 //-----------------------------------------------------------------------
 void FunCmplxPow::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    if (!EvalElementwise(stack, argc))
-        Return(stack, 0, std::pow(stack[0]->GetComplex(), stack[1]->GetComplex()));
+    const IValue &x = *stack[0], &y = *stack[1];
+
+    // std::pow is less precise for complex numbers and returns nan for 0^0
+    if (x.IsNonComplexScalar() && y.IsNonComplexScalar() && (!(x.GetFloat() < 0) || y.IsInteger()))
+        Return(stack, 0, std::pow(x.GetFloat(), y.GetFloat()));
+    else if (!EvalElementwise(stack, argc))
+        Return(stack, 0, std::pow(x.GetComplex(), y.GetComplex()));
 }
 
 //-----------------------------------------------------------------------
