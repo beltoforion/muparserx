@@ -273,6 +273,9 @@ matrix_type GetNumbers(const IValue &val)
     if (m.GetType() == 'f' || m.GetType() == 'c')
         return m;
 
+    if (m.GetRows() == 0 || m.GetCols() == 0)
+        return matrix_type(m.GetRows(), m.GetCols());
+
     for (int i = 0;; ++i)
     {
         const Value elem = m.At(i % m.GetRows(), i / m.GetRows());
@@ -300,7 +303,9 @@ template <typename T> matrix_type Solve(const ILinAlg &linalg, const DenseMatrix
     DenseMatrix<T> X(A.GetCols(), B.GetCols());
     try
     {
-        linalg.Solve(A, B, X);
+        // Other libraries do not have to deal with empty matrices
+        if (A.GetRows() > 0 && A.GetCols() > 0 && B.GetCols() > 0)
+            linalg.Solve(A, B, X);
     }
     catch (SingularMatrixError &)
     {
@@ -387,6 +392,9 @@ Value LinDet(const ILinAlg &linalg, const IValue &A)
 {
     CheckSquare(A);
     const matrix_type a = GetNumbers(A);
+    if (a.GetRows() == 0)
+        return Value(1.0);
+
     if (a.GetType() == 'c')
         return Value(linalg.Det(ToDense<cmplx_type>(a)));
 

@@ -14,6 +14,8 @@
   - `GetType` returns `i` only for numbers that fit into an `int_type`. Numbers like `1e300` were either `i` or `f`, in the first case `GetInteger` returned a wrong number. This is an error now.
   - The product of two values was a complex number if one of them was infinite: `Value(INFINITY) * Value(2)`. Expressions were not affected.
   - The descriptions of all functions and operators have the same form: `sin(x) - Returns the sine of x.` They are always English, see [Descriptions of the functions](#descriptions-of-the-functions).
+  - Empty matrices are supported, see [Empty matrices](#empty-matrices). `[]`, `zeros(0)`, `5:1` and `v[v>5]` without a match are no errors anymore. The error `ecEMPTY_MATRIX` was removed, `ecOUT_OF_MEMORY` uses its number.
+  - Empty matrices created in C++ crashed functions like `sum` and `max`: `Value v(0, 3, 0.);`
   - `GetDim` was removed because it returned 1 for column vectors but 2 for row vectors. Use `GetRows` and `GetCols` instead.
   - `IPackage::GetPrefix` was removed because it was never used. Remove it from your own packages.
   - Without complex numbers expressions with functions are evaluated faster, especially if the result is `nan`
@@ -161,6 +163,24 @@ void MyFun::Eval(ptr_val_type *stack, int argc, int nret)
 ```
 
 Arguments and return values share the same stack positions: read all arguments before the first call to `Return` and never write to `stack[i]` directly. The maximum number of return values is the last argument of the ICallback constructor, `nret` is the number of values requested by the expression.
+
+### Empty matrices
+
+Conditions like `v[v>5]` may select nothing. The results follow MATLAB:
+
+| Expression | Result |
+|---|---|
+| `[]`, `zeros(0)`, `5:1` | an empty matrix |
+| `v[v>5]`, `find(v>5)` without a match | an empty matrix |
+| `[1 2 []]` | `[1 2]` |
+| `numel([])`, `sum([])`, `prod([])` | `0`, `0`, `1` |
+| `any([])`, `all([])` | `false`, `true` |
+| `mean([])`, `median([])`, `std([])`, `var([])` | `nan` |
+| `max([])`, `min([])`, `sort([])`, `cumsum([])` | an empty matrix |
+| `[]+1`, `sin([])` | an empty matrix |
+| `sum(zeros(0,3))` | `[0 0 0]` |
+
+Unlike in MATLAB `[] ? 1 : 2` is an error and `v[0]=[]` does not delete elements.
 
 ### Settings of the parser
 

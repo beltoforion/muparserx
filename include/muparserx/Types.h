@@ -415,7 +415,7 @@ enum class EErrorCodes
     ecINTERNAL_ERROR = 51, ///< Internal error of any kind.
 
     ecMULTI_ASSIGN = 52,    ///< Invalid right hand side of a multiple assignment
-    ecEMPTY_MATRIX = 53,    ///< The result would be an empty matrix, i.e. "3:1"
+    ecOUT_OF_MEMORY = 53,   ///< Out of memory
     ecSINGULAR_MATRIX = 54, ///< A matrix is singular or close to singular
 
     ecSTRING_NO_NUMBER = 55,       ///< A string can not be converted to a number
@@ -428,7 +428,6 @@ enum class EErrorCodes
     ecEXPRESSION_TOO_LONG = 62,    ///< The expression has too many characters
     ecNOT_PRINTABLE = 63,          ///< The expression has no printable characters
     ecINVALID_INDEX_BASE = 64,     ///< ParserOptions::indexBase is neither 0 nor 1
-    ecOUT_OF_MEMORY = 65,          ///< Out of memory
 
     // The last two are special entries
     ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes

@@ -61,7 +61,7 @@ namespace
 {
 int ToMatrixDim(int_type v)
 {
-    if (v < 1)
+    if (v < 0)
         throw MatrixError("Invalid matrix dimensions");
 
     return static_cast<int>(std::min<int_type>(v, INT_MAX));
@@ -475,11 +475,8 @@ void FunMatrixFind::Eval(ptr_val_type *stack, int /*argc*/, int nret)
         col.push_back((float_type)(base + i / rows));
     }
 
-    const int num = (int)pos.size();
-    if (num == 0)
-        throw ParserError(ErrorContext(ecEMPTY_MATRIX));
-
     // The result is a row if the argument is one
+    const int num = (int)pos.size();
     const int resRows = (rows == 1) ? 1 : num, resCols = (rows == 1) ? num : 1;
     Return(stack, 0, matrix_type(resRows, resCols, std::move(pos)));
     if (nret > 1)

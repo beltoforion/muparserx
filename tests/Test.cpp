@@ -182,6 +182,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestVectorFun);
     AddTest(&ParserTester::TestLogic);
     AddTest(&ParserTester::TestLinAlg);
+    AddTest(&ParserTester::TestEmptyMatrix);
     AddTest(&ParserTester::TestMatrixStorage);
     AddTest(&ParserTester::TestIndexStyle);
     AddTest(&ParserTester::TestOptimizer);
@@ -456,7 +457,7 @@ int ParserTester::TestMatrix()
 
     // rand
     iNumErr += ThrowTest("rand(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
-    iNumErr += ThrowTest("rand(0)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("rand(-1)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("rand(1e5,1e5)", ecEVAL);
     iNumErr += ThrowTest("rand(\"a\")", ecEVAL);
     iNumErr += EqnTest("size(rand(3))", size_3x3, true);
@@ -486,7 +487,7 @@ int ParserTester::TestMatrix()
     }
 
     // invalid dimensions and indices
-    iNumErr += ThrowTest("zeros(0)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("zeros(-1)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("eye(65537)", ecEVAL);
     iNumErr += ThrowTest("eye(4294967297)", ecEVAL);
     iNumErr += ThrowTest("zeros(3,3)(4294967297,1)", ecINDEX_OUT_OF_BOUNDS);
@@ -534,8 +535,6 @@ int ParserTester::TestMatrix()
     iNumErr += ThrowTest("zeros()", ecINVALID_NUMBER_OF_PARAMETERS);
     iNumErr += ThrowTest("eye(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
     iNumErr += ThrowTest("size(1,2,3)", ecINVALID_NUMBER_OF_PARAMETERS);
-    iNumErr += ThrowTest("1:0:5", ecEMPTY_MATRIX);
-    iNumErr += ThrowTest("5:1", ecEMPTY_MATRIX);
     iNumErr += ThrowTest("(float)[1 2]", ecEVAL);
     iNumErr += ThrowTest("(int)\"a\"", ecEVAL);
     iNumErr += ThrowTest("[1 \"a\"]*2", ecEVAL);
@@ -890,18 +889,14 @@ int ParserTester::TestErrorCodes()
     iNumErr += ThrowTest("false || 1", ecTYPE_CONFLICT);
     iNumErr += EqnTest("false && 1", false, true);
 
-    // Strings and empty matrices are not numbers
-    Value empty('m'), vec(1, 3, 2.0);
+    // Strings are not numbers, matrices must not be too large
     for (const char *szExpr :
          {"\"abc\"^2", "2^\"abc\"", "\"abc\"\\2", "sqrt(\"abc\")", "sin(\"abc\")", "exp(\"abc\")", "pow(\"abc\",2)",
-          "str2double(\"abc\")", "str2double(\"\")", "sin(idx)", "max(idx)", "min(idx)", "idx+1", "vec[idx]",
-          "vec[idx,0]", "vec[0,idx]", "ones(1,2e8)", "1:2e9", "(1:20000)'*(1:20000)"})
+          "str2double(\"abc\")", "str2double(\"\")", "ones(1,2e8)", "1:2e9", "(1:20000)'*(1:20000)"})
     {
         for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
         {
             ParserX p(Options(package));
-            p.DefineVar("idx", Variable(&empty));
-            p.DefineVar("vec", Variable(&vec));
             p.SetExpr(szExpr);
             ParserTester::c_iCount++;
             try
@@ -1473,7 +1468,6 @@ int ParserTester::TestMatrixSyntax()
     iNumErr += EqnTest("eye(1)==1", true, true);
 
     // syntax errors
-    iNumErr += ThrowTest("[]", ecUNEXPECTED_SQR_BRACKET);
     iNumErr += ThrowTest("[1,]", ecUNEXPECTED_SQR_BRACKET);
     iNumErr += ThrowTest("[1,2;]", ecUNEXPECTED_SQR_BRACKET);
     iNumErr += ThrowTest("[1,2", ecMISSING_SQR_BRACKET);
@@ -2033,10 +2027,9 @@ int ParserTester::TestVectorFun()
     iNumErr += ThrowTest("sum([1 2;3 4i])", ecEVAL);
     iNumErr += ThrowTest("norm(m1)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("cumsum([1 2i])", ecEVAL);
-    iNumErr += ThrowTest("find(va>5)", ecEMPTY_MATRIX);
     iNumErr += ThrowTest("find(\"a\")", ecEVAL);
     iNumErr += ThrowTest("linspace(1)", ecINVALID_NUMBER_OF_PARAMETERS);
-    iNumErr += ThrowTest("linspace(0,1,0)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("linspace(0,1,-1)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("linspace(0,1,2.5)", ecEVAL);
     iNumErr += ThrowTest("linspace(0,va,3)", ecEVAL);
     iNumErr += ThrowTest("nchoosek(2,3)", ecDOMAIN_ERROR);
@@ -2157,8 +2150,6 @@ int ParserTester::TestLogic()
     for (const auto &sz : szPairs)
         iNumErr += PairTest(sz[0], sz[1]);
 
-    iNumErr += ThrowTest("va(va>3)", ecEMPTY_MATRIX);
-    iNumErr += ThrowTest("a(a>2)", ecEMPTY_MATRIX);
     iNumErr += ThrowTest("va([true false])", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("va([true;1;false])", ecINDEX_OUT_OF_BOUNDS);
     iNumErr += ThrowTest("va(true)", ecTYPE_CONFLICT_IDX);
@@ -2196,6 +2187,299 @@ int ParserTester::TestLogic()
     iNumErr += EqnTest("true==(a<b)", true, true);
     iNumErr += EqnTest("true!=(a<b)", false, true);
     iNumErr += PairTest("[true false]==true", "[true false]");
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+int ParserTester::TestEmptyMatrix()
+{
+    int iNumErr = 0;
+    *m_stream << "testing empty matrices...";
+
+    // size is the dimension of an empty result
+    const struct
+    {
+        const char *expr;
+        const char *result;
+        int rows = 1;
+        int cols = 1;
+    } tests[] = {
+        // Creating them
+        {"[]", "[]", 0, 0},
+        {"[ ]", "[]", 0, 0},
+        {"[[]]", "[]", 0, 0},
+        {"[[] []]", "[]", 0, 0},
+        {"zeros(0)", "[]", 0, 0},
+        {"zeros(0,3)", "[]", 0, 3},
+        {"ones(2,0)", "[]", 2, 0},
+        {"eye(0)", "[]", 0, 0},
+        {"rand(0)", "[]", 0, 0},
+        {"randn(0,2)", "[]", 0, 2},
+        {"randi(5,0)", "[]", 0, 0},
+        {"linspace(1,2,0)", "[]", 1, 0},
+        {"5:1", "[]", 1, 0},
+        {"1:-1:5", "[]", 1, 0},
+        {"1:0:5", "[]", 1, 0},
+        {"1:-1e300", "[]", 1, 0},
+        {"x=[]\nx", "[]", 0, 0},
+
+        // Empty matrices are ignored if there are other elements
+        {"[1 2 []]", "[1, 2]", 1, 2},
+        {"[[] 1 2]", "[1, 2]", 1, 2},
+        {"[[];1 2;[];3 4;5:1]", "[1, 2; 3, 4]", 2, 2},
+        {"[[1;2] [] [3;4]]", "[1, 3; 2, 4]", 2, 2},
+        {"[true []]", "true"},
+        {"[[] \"a\"]", "\"a\""},
+        {"[zeros(0,3)]", "[]", 0, 3},
+        {"[zeros(0,3);1 2]", "[1, 2]", 1, 2},
+
+        // Selecting nothing
+        {"v(v>5)", "[]", 1, 0},
+        {"v'(v>5)", "[]", 0, 1},
+        {"v'(v'>5)", "[]", 0, 1},
+        {"v([])", "[]", 0, 0},
+        {"v(5:1)", "[]", 1, 0},
+        {"m(m>5)", "[]", 0, 1},
+        {"m(5:1)", "[]", 1, 0},
+        {"m([],:)", "[]", 0, 2},
+        {"m(:,[])", "[]", 2, 0},
+        {"m([],[])", "[]", 0, 0},
+        {"a(a>5)", "[]", 1, 0},
+        {"a([])", "[]", 0, 0},
+        {"e0(:)", "[]", 0, 1},
+        {"e0([])", "[]", 0, 0},
+        {"find(v>5)", "[]", 1, 0},
+        {"find(v'>5)", "[]", 0, 1},
+        {"v(find(v>5))", "[]", 1, 0},
+        {"sum(v(v>5))", "0"},
+        {"sum(v(v>1))", "5"},
+
+        // Changing nothing
+        {"v(v>5)=1\nv", "[1, 2, 3]", 1, 3},
+        {"v(v>5)=v(v>5)\nv", "[1, 2, 3]", 1, 3},
+        {"m([],1)=7\nm", "[1, 2; 3, 4]", 2, 2},
+
+        // Functions of vectors
+        {"numel([])", "0"},
+        {"size([])", "[0, 0]", 1, 2},
+        {"size(5:1)", "[1, 0]", 1, 2},
+        {"sum([])", "0"},
+        {"sum(5:1)", "0"},
+        {"sum((5:1)')", "0"},
+        {"sum(zeros(0,3))", "[0, 0, 0]", 1, 3},
+        {"sum(zeros(3,0))", "[]", 1, 0},
+        {"prod([])", "1"},
+        {"prod(zeros(0,2))", "[1, 1]", 1, 2},
+        {"any([])", "false"},
+        {"any(v(v>5)>1)", "false"},
+        {"any(zeros(0,2))", "[false, false]", 1, 2},
+        {"any(zeros(2,0))", "[]", 1, 0},
+        {"all([])", "true"},
+        {"all(zeros(0,2))", "[true, true]", 1, 2},
+        {"isnan(mean([]))", "true"},
+        {"isnan(median([]))", "true"},
+        {"isnan(median(5:1))", "true"},
+        {"isnan(var([]))", "true"},
+        {"isnan(std([]))", "true"},
+        {"isnan(mean(zeros(0,2)))", "[true, true]", 1, 2},
+        {"isnan(median(zeros(0,2)))", "[true, true]", 1, 2},
+        {"isnan(std(zeros(0,2)))", "[true, true]", 1, 2},
+        {"max([])", "[]", 0, 0},
+        {"min(5:1)", "[]", 1, 0},
+        {"max(zeros(0,3))", "[]", 0, 3},
+        {"max([],1)", "[]", 0, 0},
+        {"[x,y]=max([])\ny", "[]", 0, 0},
+        {"[x,y]=min(zeros(0,3))\ny", "[]", 0, 3},
+        {"sort([])", "[]", 0, 0},
+        {"[x,y]=sort(zeros(0,3))\ny", "[]", 0, 3},
+        {"sort(zeros(3,0))", "[]", 3, 0},
+        {"cumsum([])", "[]", 0, 0},
+        {"cumsum(zeros(0,3))", "[]", 0, 3},
+        {"cumsum(zeros(3,0))", "[]", 3, 0},
+        {"[x,y]=find([])\nnumel(y)", "0"},
+        {"[x,y]=size(zeros(0,3))\n[x y]", "[0, 3]", 1, 2},
+        {"norm([])", "0"},
+        {"dot([],[])", "0"},
+
+        // Operators and functions of numbers
+        {"[]+1", "[]", 0, 0},
+        {"2*[]", "[]", 0, 0},
+        {"[]/2", "[]", 0, 0},
+        {"[]+[]", "[]", 0, 0},
+        {"-[]", "[]", 0, 0},
+        {"+[]", "[]", 0, 0},
+        {"~[]", "[]", 0, 0},
+        {"[]==1", "[]", 0, 0},
+        {"(5:1).^2", "[]", 1, 0},
+        {"sin([])", "[]", 0, 0},
+        {"mod(5:1,2)", "[]", 1, 0},
+        {"(5:1)'", "[]", 0, 1},
+        {"zeros(0,3).'", "[]", 3, 0},
+        {"format(\"%s\",[])", "\"[]\""},
+
+        // Linear algebra
+        {"zeros(2,0)*zeros(0,2)", "[0, 0; 0, 0]", 2, 2},
+        {"zeros(1,0)*zeros(0,1)", "0"},
+        {"zeros(0,2)*m", "[]", 0, 2},
+        {"[]^2", "[]", 0, 0},
+        {"[]^-1", "[]", 0, 0},
+        {"det([])", "1"},
+        {"inv([])", "[]", 0, 0},
+        {"[]\\[]", "[]", 0, 0},
+        {"m\\zeros(2,0)", "[]", 2, 0},
+        {"zeros(0,2)\\zeros(0,1)", "[0; 0]", 2, 1},
+        {"zeros(2,0)\\[1;2]", "[]", 0, 1},
+    };
+
+    const struct
+    {
+        const char *expr;
+        EErrorCodes code;
+    } errors[] = {
+        {"[1 2]+[]", ecMATRIX_DIMENSION_MISMATCH},
+        {"zeros(0,2)+zeros(2,0)", ecMATRIX_DIMENSION_MISMATCH},
+        {"zeros(-1)", ecMATRIX_DIMENSION_MISMATCH},
+        {"zeros(0,2)*zeros(0,2)", ecMATRIX_DIMENSION_MISMATCH},
+        {"cross([],[])", ecMATRIX_DIMENSION_MISMATCH},
+        {"inv(zeros(0,2))", ecMATRIX_DIMENSION_MISMATCH},
+        {"v(1)=[]", ecMATRIX_DIMENSION_MISMATCH},
+        {"v(v>5)=[1 2]", ecMATRIX_DIMENSION_MISMATCH},
+        {"[](1)", ecINDEX_OUT_OF_BOUNDS},
+        {"e0(end)", ecINDEX_OUT_OF_BOUNDS},
+        {"[] ? 1 : 2", ecTYPE_CONFLICT},
+        {"[] && true", ecTYPE_CONFLICT},
+        {"[]=1", ecASSIGNMENT_TO_VALUE},
+        {"num=[]", ecEVAL},
+        {"v()", ecUNEXPECTED_PARENS},
+        {"[,]", ecUNEXPECTED_COMMA},
+        {"[;]", ecUNASSIGNABLE_TOKEN},
+        {"[1;]", ecUNEXPECTED_SQR_BRACKET},
+        {"1 []", ecUNEXPECTED_SQR_BRACKET},
+    };
+
+    for (unsigned packages : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
+    {
+        for (bool bOptimize : {false, true})
+        {
+            const auto eval = [&](const char *szExpr) {
+                ParserX p({.packages = packages, .indexStyle = idxPARENTHESES, .indexBase = 1, .optimize = bOptimize});
+                Value v(1, 3, 0.), m(2, 2, 0.), a = 1., e0(0, 0, 0.), x = 0., y = 0.;
+                for (int i = 0; i < 3; ++i)
+                    v.At(0, i) = (float_type)(i + 1);
+                for (int i = 0; i < 4; ++i)
+                    m.At(i / 2, i % 2) = (float_type)(i + 1);
+                float_type num = 0;
+                p.DefineVar("v", &v);
+                p.DefineVar("m", &m);
+                p.DefineVar("a", &a);
+                p.DefineVar("e0", &e0);
+                p.DefineVar("x", &x);
+                p.DefineVar("y", &y);
+                p.DefineVar("num", &num);
+                p.SetExpr(szExpr);
+                p.Eval();
+                return Value(p.Eval()); // the second evaluation uses the bytecode
+            };
+
+            for (const auto &test : tests)
+            {
+                ParserTester::c_iCount++;
+                std::string sResult;
+                try
+                {
+                    const Value res = eval(test.expr);
+                    sResult = res.ToString();
+                    if (sResult == test.result && res.GetRows() == test.rows && res.GetCols() == test.cols)
+                        continue;
+
+                    sResult += " (" + std::to_string(res.GetRows()) + "x" + std::to_string(res.GetCols()) + ")";
+                }
+                catch (ParserError &e)
+                {
+                    sResult = e.GetMsg();
+                }
+
+                *m_stream << "\n  " << test.expr << ": " << sResult << ", expected " << test.result;
+                iNumErr++;
+            }
+
+            for (const auto &error : errors)
+            {
+                ParserTester::c_iCount++;
+                try
+                {
+                    const std::string sResult = eval(error.expr).ToString();
+                    *m_stream << "\n  " << error.expr << ": " << sResult << ", expected an error";
+                    iNumErr++;
+                }
+                catch (ParserError &e)
+                {
+                    if (e.GetCode() != error.code)
+                    {
+                        *m_stream << "\n  " << error.expr << ": wrong error " << (int)e.GetCode() << ": " << e.GetMsg();
+                        iNumErr++;
+                    }
+                }
+            }
+        }
+    }
+
+    // An empty index is an error in both styles
+    {
+        ParserX p;
+        Value v(1, 3, 1.);
+        p.DefineVar("v", &v);
+        p.SetExpr("v[]");
+        ParserTester::c_iCount++;
+        try
+        {
+            p.Eval();
+            *m_stream << "\n  v[] is not an error";
+            iNumErr++;
+        }
+        catch (ParserError &e)
+        {
+            iNumErr += e.GetCode() != ecUNEXPECTED_SQR_BRACKET;
+        }
+    }
+
+    // All functions accept empty variables of any shape or report an error, they must not crash
+    for (const auto &[rows, cols] :
+         {std::pair(0, 0), std::pair(0, 1), std::pair(1, 0), std::pair(0, 3), std::pair(3, 0)})
+    {
+        for (const Value &elem : {Value(0.0), Value(true), Value(cmplx_type(1, 1)), Value("a")})
+        {
+            ParserX p(pckALL_COMPLEX);
+            Value q(matrix_type(rows, cols, elem)), x = 0., y = 0.;
+            p.DefineVar("q", &q);
+            p.DefineVar("x", &x);
+            p.DefineVar("y", &y);
+
+            std::vector<std::string> expressions = {"q'",  "q*q",  "q'*q", "q^2", "q^-1", "q\\q", "q/2",     "q&q",
+                                                    "q|q", "q<<1", "q(:)", "q!",  "q//q", "q:1",  "q&&true", "(int)q"};
+            for (const auto &[name, fun] : p.GetFun())
+            {
+                expressions.push_back(name + "(q)");
+                expressions.push_back(name + "(q,q)");
+                expressions.push_back(name + "(q,1)");
+                expressions.push_back("[x,y]=" + name + "(q)");
+            }
+
+            for (const std::string &sExpr : expressions)
+            {
+                ParserTester::c_iCount++;
+                try
+                {
+                    p.SetExpr(sExpr);
+                    p.Eval().ToString();
+                }
+                catch (ParserError &)
+                {}
+            }
+        }
+    }
 
     Assessment(iNumErr);
     return iNumErr;
@@ -3355,8 +3639,6 @@ int ParserTester::TestRange()
         iNumErr += PairTest(sz[0], sz[1]);
 
     iNumErr += EqnTest("a=1:3\na(2)=7\na(2)+a(end)", (float_type)10.0, true);
-    iNumErr += ThrowTest("3:1", ecEMPTY_MATRIX);
-    iNumErr += ThrowTest("1:0:3", ecEMPTY_MATRIX);
     iNumErr += ThrowTest("1:1e12", ecEVAL);
     iNumErr += ThrowTest("va:3", ecEVAL);
     iNumErr += ThrowTest("1:2:3:4", ecMISPLACED_COLON);
@@ -3948,7 +4230,7 @@ int ParserTester::TestFunctions()
                                    "randi([2 1])",
                                    "randi(3,1,2,3)",
                                    "randn(1,2,3)",
-                                   "randn(0)",
+                                   "randn(-1)",
                                    "prod()",
                                    "mod([1 2],[1 2 3])",
                                    "sizeof([1 2])"})

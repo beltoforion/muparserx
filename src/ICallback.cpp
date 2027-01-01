@@ -141,10 +141,10 @@ void ICallback::EvalElements(ptr_val_type *stack, int argc)
         cols = c;
     }
 
-    if (rows == 0 || cols == 0)
-        throw ParserError(ErrorContext(ecEMPTY_MATRIX));
-
     matrix_type out;
+    if (rows == 0 || cols == 0)
+        out = matrix_type(rows, cols);
+
     std::vector<ptr_val_type> args(std::max(argc, GetRetc()));
     for (ptr_val_type &arg : args)
         arg.Reset(CreateValue());
@@ -189,11 +189,22 @@ void ICallback::EvalColumns(ptr_val_type *stack, int nret)
     for (ptr_val_type &arg : args)
         arg.Reset(CreateValue());
 
-    Value buf;
+    if (cols == 0)
+    {
+        // An empty column tells if there is a single result for each column
+        Return(args.data(), 0, matrix_type(0, 1));
+        Eval(args.data(), 1, nret);
+        for (int i = 0; i < nret; ++i)
+            out[i] = matrix_type((args[i]->GetRows() == 0) ? rows : args[i]->GetRows(), 0);
+    }
+
+    Value buf = 0.0;
     for (int col = 0; col < cols; ++col)
     {
         // The type of the elements is kept
-        m.Get(0, col, buf);
+        if (rows > 0)
+            m.Get(0, col, buf);
+
         matrix_type column(rows, 1, buf);
         for (int row = 1; row < rows; ++row)
         {
@@ -206,6 +217,9 @@ void ICallback::EvalColumns(ptr_val_type *stack, int nret)
         for (int i = 0; i < nret; ++i)
         {
             const int num = args[i]->GetRows();
+            if (num == 0)
+                out[i] = matrix_type(0, cols);
+
             for (int row = 0; row < num; ++row)
             {
                 if (args[i]->IsMatrix())

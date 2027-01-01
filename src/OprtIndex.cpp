@@ -180,9 +180,9 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
             // in all other cases the result has the shape of the index.
             const int num = (int)vPos.size();
             outRows = num;
-            if (!m_whole[0] && num > 0)
+            if (!m_whole[0])
             {
-                const bool bMask = IsMask(idx1);
+                const bool bMask = idx1.GetType() == 'b' || IsMask(idx1);
                 bool bVectorIdx = bMask || idx1.GetRows() == 1 || idx1.GetCols() == 1;
                 if (bVectorIdx && rows == 1 && cols > 1)
                 {
@@ -192,26 +192,22 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
                 else if (!bVectorIdx || cols > 1 || rows == 1)
                 {
                     outRows = !bMask ? idx1.GetRows() : (idx1.GetRows() == 1) ? 1 : num;
-                    outCols = num / outRows;
+                    outCols = !bMask ? idx1.GetCols() : (idx1.GetRows() == 1) ? num : 1;
                 }
             }
         }
-
-        const bool bAssign = m_bAssignTarget && stack[0]->IsVariable();
-        if (vPos.empty() && !bAssign)
-            throw ParserError(ErrorContext(ecEMPTY_MATRIX));
 
         // The return value is a copy
         Value val('v');
         if (vPos.size() == 1)
             val = stack[0]->IsMatrix() ? Value(stack[0]->GetMatrix().At(vPos[0] % rows, vPos[0] / rows))
                                        : Value(*stack[0]);
-        else if (stack[0]->IsMatrix() && !vPos.empty())
+        else if (stack[0]->IsMatrix())
             val = Value(stack[0]->GetMatrix().Select(vPos, outRows, outCols));
-        else if (!vPos.empty())
+        else
             val = Value(matrix_type(outRows, outCols, Value(*stack[0])));
 
-        if (bAssign)
+        if (m_bAssignTarget && stack[0]->IsVariable())
         {
             IValue *pSource = stack[0].Get();
             Variable *pOwner = nullptr;
@@ -280,7 +276,7 @@ void IndexedValue::Store(const IValue &val)
         // The orientation of vectors does not matter
         const int num = (int)m_pos.size(), rows = val.GetRows(), cols = val.GetCols();
         const bool bVectors = (rows == 1 || cols == 1) && (GetRows() == 1 || GetCols() == 1);
-        bValid = rows * cols == num && num > 1 && (m_linear || bVectors || (rows == GetRows() && cols == GetCols()));
+        bValid = rows * cols == num && num != 1 && (m_linear || bVectors || (rows == GetRows() && cols == GetCols()));
     }
 
     if (!bValid)

@@ -61,6 +61,7 @@ private:
     int TestFunctions();
     int TestLogic();
     int TestLinAlg();
+    int TestEmptyMatrix();
     int TestMatrixStorage();
     int TestIndexStyle();
     int TestOptimizer();

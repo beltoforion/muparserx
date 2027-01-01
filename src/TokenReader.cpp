@@ -550,7 +550,10 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                     if (!bIndex && (m_nSynFlags & noVAL))
                         throw ecUNEXPECTED_SQR_BRACKET;
 
-                    m_nSynFlags = noSBC | noIO | noOPT | noPFX | noBC | noEND | noNEWLINE | noCOMMA | noIF | noELSE;
+                    m_nSynFlags = noIO | noOPT | noPFX | noBC | noEND | noNEWLINE | noCOMMA | noIF | noELSE;
+                    if (bIndex)
+                        m_nSynFlags |= noSBC;
+
                     ECmdCode eCode = bIndex ? cmIO : cmSBO;
                     OpenBracket(eCode);
                     a_Tok = ptr_tok_type(new GenericToken(eCode, pOprtDef[i]));
@@ -566,7 +569,8 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                     if (bracket.code == cmIO)
                         a_Tok = CreateIndex(bracket);
                     else
-                        a_Tok = ptr_tok_type(new OprtCreateArray(bracket.rows));
+                        a_Tok = ptr_tok_type(
+                            new OprtCreateArray((m_eLastTokCode == cmSBO) ? std::vector<int>() : bracket.rows));
 
                     m_nSynFlags = noBO | noVAR | noVAL | noFUN | noIFX;
                 }

@@ -94,24 +94,39 @@ OprtCreateArray::OprtCreateArray(const std::vector<int> &rows)
 void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
     // Determine the dimension of the result. All elements of a row must have the same height,
-    // all rows must have the same width.
+    // all rows must have the same width. Empty matrices are ignored.
     int height = 0, width = 0, idx = 0;
-    for (std::size_t r = 0; r < m_rows.size(); ++r)
+    for (int elements : m_rows)
     {
-        int rowHeight = stack[idx]->GetRows(), rowWidth = 0;
-        for (int i = 0; i < m_rows[r]; ++i, ++idx)
+        int rowHeight = 0, rowWidth = 0;
+        for (int i = 0; i < elements; ++i, ++idx)
         {
-            if (stack[idx]->GetRows() != rowHeight)
+            const int rows = stack[idx]->GetRows(), cols = stack[idx]->GetCols();
+            if (rows == 0 || cols == 0)
+                continue;
+
+            if (rowWidth > 0 && rows != rowHeight)
                 throw MatrixError("Matrix dimension mismatch");
 
-            rowWidth += stack[idx]->GetCols();
+            rowHeight = rows;
+            rowWidth += cols;
         }
 
-        if (r > 0 && rowWidth != width)
+        if (rowWidth == 0)
+            continue;
+
+        if (width > 0 && rowWidth != width)
             throw MatrixError("Matrix dimension mismatch");
 
         width = rowWidth;
         height += rowHeight;
+    }
+
+    if (width == 0)
+    {
+        // There are no elements: [], [zeros(0,3)]
+        Return(stack, 0, (idx == 0) ? matrix_type(0, 0) : matrix_type(stack[0]->GetRows(), stack[0]->GetCols()));
+        return;
     }
 
     // A single string prevents the conversion of all other elements
@@ -128,23 +143,30 @@ void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
     idx = 0;
     for (int elements : m_rows)
     {
-        int rowHeight = stack[idx]->GetRows(), col = 0;
+        int rowHeight = 0, col = 0;
         for (int i = 0; i < elements; ++i, ++idx)
         {
             const IValue &elem = *stack[idx];
             if (elem.IsMatrix())
             {
                 const matrix_type &src = elem.GetMatrix();
+                if (src.GetRows() == 0 || src.GetCols() == 0)
+                    continue;
+
                 for (int y = 0; y < src.GetRows(); ++y)
                 {
                     for (int x = 0; x < src.GetCols(); ++x)
                         m.Set(row + y, col + x, src.At(y, x));
                 }
+
+                rowHeight = src.GetRows();
+                col += src.GetCols();
             }
             else
-                m.Set(row, col, elem);
-
-            col += elem.GetCols();
+            {
+                m.Set(row, col++, elem);
+                rowHeight = 1;
+            }
         }
 
         row += rowHeight;
@@ -200,7 +222,10 @@ void OprtColon::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     const float_type num = std::floor((last - first) / step + std::min(tol / std::fabs(step), (float_type)0.25)) + 1;
 
     if (step == 0 || num < 1)
-        throw ParserError(ErrorContext(ecEMPTY_MATRIX, GetExprPos(), GetIdent()));
+    {
+        Return(stack, 0, matrix_type(1, 0));
+        return;
+    }
 
     if (std::isnan(num))
         throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
