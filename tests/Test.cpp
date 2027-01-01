@@ -2806,6 +2806,36 @@ int ParserTester::TestRealProgram()
         }
     }
 
+    // Without complex numbers Nan is the result, there is no need for the general engine
+    for (const char *szExpr : {"sqrt(-a)", "ln(-a)", "asin(a)", "(-a)^0.5", "pow(-a,0.5)", "max(a,sqrt(-a))"})
+    {
+        for (unsigned ePackages : {pckALL_NON_COMPLEX, pckALL_COMPLEX})
+        {
+            ++ParserTester::c_iCount;
+            Value a = 3.0;
+            ParserX p(Options(ePackages));
+            p.DefineVar("a", Variable(&a));
+            p.DefineFun(new FunTwice);
+            p.SetExpr(std::string("twice(a)+") + szExpr);
+            bool bGeneral = false;
+            try
+            {
+                p.EvalFloat();
+            }
+            catch (ParserError &)
+            {
+                bGeneral = true;
+            }
+
+            if (bGeneral != (ePackages == pckALL_COMPLEX))
+            {
+                *m_stream << "\n  twice(a)+" << szExpr << (bGeneral ? " used" : " did not use")
+                          << " the general engine";
+                iNumErr++;
+            }
+        }
+    }
+
     // Long sums are evaluated by the general parser engine
     ParserTester::c_iCount++;
     Value a = 1.0;

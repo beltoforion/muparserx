@@ -130,7 +130,7 @@ struct RealProgram::JitGenerator
 
             m_prog.m_jitArgs.push_back(args);
             m_comp.Call(node.pFun, m_prog.m_jitArgs.back().data());
-            if (!node.bBool)
+            if (node.bCheckNan)
                 m_invalid.push_back(m_comp.Jump(IJitCompiler::jcNAN));
             break;
         }

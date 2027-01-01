@@ -268,7 +268,7 @@ IToken *OprtDiv::Clone() const { return new OprtDiv(*this); }
 OprtPow::OprtPow()
     : IOprtBin("^", (int)prPOW, oaRIGHT)
 {
-    SetRealForm(roPOWER, [](const float_type *const *pArg) { return Power(*pArg[0], *pArg[1]); });
+    SetRealForm(roPOWER, [](const float_type *const *pArg) { return Power(*pArg[0], *pArg[1]); }, false);
 }
 
 //-----------------------------------------------------------

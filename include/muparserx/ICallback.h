@@ -81,6 +81,7 @@ struct RealForm
 {
     ERealOp eOp = roNONE;
     real_fun_type pFun = nullptr;
+    bool bCheckNan = true; ///< If the result is Nan the expression is evaluated again using Eval
 };
 
 /** \brief Interface for callback objects.
@@ -133,9 +134,13 @@ protected:
     /** \brief Allow the fast evaluation of this callback if all arguments are real numbers.
 
         The function must not have side effects and it must not throw exceptions. If it returns
-        Nan the expression is evaluated again using Eval.
+        Nan the expression is evaluated again using Eval. Set bCheckNan to false if Eval returns
+        Nan too, this is faster.
       */
-    void SetRealForm(ERealOp eOp, real_fun_type pFun = nullptr) { m_realForm = {eOp, pFun}; }
+    void SetRealForm(ERealOp eOp, real_fun_type pFun = nullptr, bool bCheckNan = true)
+    {
+        m_realForm = {eOp, pFun, bCheckNan};
+    }
 
     /** \brief Apply a callback written for scalars to each element of its matrix arguments.
           \return false if there is no matrix among the arguments. Nothing was done in this case.

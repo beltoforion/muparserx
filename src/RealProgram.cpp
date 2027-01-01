@@ -175,10 +175,11 @@ int RealProgram::AddConst(float_type val, bool bBool)
 bool RealProgram::IsConst(int n) const { return !m_nodes[n].pVar && !m_nodes[n].pReal && m_nodes[n].eOp == roVALUE; }
 
 //---------------------------------------------------------------------------
-int RealProgram::AddFunction(real_fun_type pFun, bool bBool, const int *pArg, int nArgs)
+int RealProgram::AddFunction(const RealForm &form, bool bBool, const int *pArg, int nArgs)
 {
     Node node{roFUNCTION, bBool};
-    node.pFun = pFun;
+    node.pFun = form.pFun;
+    node.bCheckNan = form.bCheckNan && !bBool;
     node.nArgs = nArgs;
     std::copy(pArg, pArg + nArgs, node.arg);
     return AddNode(node);
@@ -220,7 +221,7 @@ int RealProgram::AddCallback(const RealForm &form, const int *pArg, int nArgs)
         for (int i = 1; i < nArgs; ++i)
         {
             const int args[] = {res, pArg[i]};
-            res = AddFunction(form.pFun, false, args, 2);
+            res = AddFunction(form, false, args, 2);
         }
         return res;
 
@@ -238,11 +239,11 @@ int RealProgram::AddCallback(const RealForm &form, const int *pArg, int nArgs)
                 return res;
             }
         }
-        return AddFunction(form.pFun, false, pArg, nArgs);
+        return AddFunction(form, false, pArg, nArgs);
 
     case roFUNCTION:
     case roCOMPARE:
-    case roNOT: return (nArgs <= MAX_OPERANDS) ? AddFunction(form.pFun, form.eOp != roFUNCTION, pArg, nArgs) : -1;
+    case roNOT: return (nArgs <= MAX_OPERANDS) ? AddFunction(form, form.eOp != roFUNCTION, pArg, nArgs) : -1;
 
     default: return -1;
     }
@@ -741,7 +742,7 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
     case roFUNCTION:
         for (int i = 0; i < node.nArgs; ++i)
             pArg[i] = Emit(node.arg[i]);
-        AddInstruction(node.pFun, pArg, node.nArgs, pResult, node.bBool ? 0 : acCHECK);
+        AddInstruction(node.pFun, pArg, node.nArgs, pResult, node.bCheckNan ? acCHECK : 0);
         break;
 
     default:

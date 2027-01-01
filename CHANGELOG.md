@@ -5,6 +5,7 @@
 
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.
   - `IValue::GetArray` is now `GetMatrix`
+  - Without complex numbers expressions with functions are evaluated faster, especially if the result is `nan`
 
 ## V5.0.0 (beta 3, 20270101)
 ### Changes since beta 2

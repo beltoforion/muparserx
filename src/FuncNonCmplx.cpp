@@ -84,7 +84,7 @@ static float_type Mod(float_type x, float_type y)
     CLASS::CLASS()                                                \
         : ICallback(cmFUNC, IDENT, 1)                             \
     {                                                             \
-        SetRealForm(roFUNCTION, MUP_REAL_FUNC(FUNC));             \
+        SetRealForm(roFUNCTION, MUP_REAL_FUNC(FUNC), false);      \
     }                                                             \
                                                                   \
     void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/) \
@@ -135,21 +135,22 @@ MUP_UNARY_FUNC(FunErfc, "erfc", std::erfc, "erfc(x) - complementary error functi
 MUP_UNARY_FUNC(FunGamma, "gamma", std::tgamma, "gamma(x) - gamma function, (x-1)! for positive integers")
 #undef MUP_UNARY_FUNC
 
-#define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC)                                                                    \
-    CLASS::CLASS()                                                                                                   \
-        : ICallback(cmFUNC, IDENT, 2)                                                                                \
-    {                                                                                                                \
-        SetRealForm(roFUNCTION, [](const float_type *const *pArg) { return (float_type)FUNC(*pArg[0], *pArg[1]); }); \
-    }                                                                                                                \
-                                                                                                                     \
-    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)                                                    \
-    {                                                                                                                \
-        if (!EvalElementwise(stack, argc))                                                                           \
-            Return(stack, 0, FUNC(GetReal(*this, stack, 0), GetReal(*this, stack, 1)));                              \
-    }                                                                                                                \
-                                                                                                                     \
-    const char *CLASS::GetDesc() const { return DESC; }                                                              \
-                                                                                                                     \
+#define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC)                                                                   \
+    CLASS::CLASS()                                                                                                  \
+        : ICallback(cmFUNC, IDENT, 2)                                                                               \
+    {                                                                                                               \
+        SetRealForm(                                                                                                \
+            roFUNCTION, [](const float_type *const *pArg) { return (float_type)FUNC(*pArg[0], *pArg[1]); }, false); \
+    }                                                                                                               \
+                                                                                                                    \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/)                                                   \
+    {                                                                                                               \
+        if (!EvalElementwise(stack, argc))                                                                          \
+            Return(stack, 0, FUNC(GetReal(*this, stack, 0), GetReal(*this, stack, 1)));                             \
+    }                                                                                                               \
+                                                                                                                    \
+    const char *CLASS::GetDesc() const { return DESC; }                                                             \
+                                                                                                                    \
     IToken *CLASS::Clone() const { return new CLASS(*this); }
 
 MUP_BINARY_FUNC(FunPow, "pow", std::pow, "pow(x, y) - raise x to the power of y")

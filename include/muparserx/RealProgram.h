@@ -147,6 +147,7 @@ private:
     {
         ERealOp eOp;
         bool bBool;                       ///< The result is a boolean value
+        bool bCheckNan = false;           ///< The general parser engine must be used if the result is not a number
         bool bSeparate = false;           ///< Must not become a part of the formula using this node
         int nOperands = 1;                ///< Number of operands of the formula calculating this node
         int nCost = 1;                    ///< Effort for calculating this node and everything below
@@ -187,7 +188,7 @@ private:
     int AddNode(const Node &node);
     void UpdateCost(int n);
     int AddConst(float_type val, bool bBool = false);
-    int AddFunction(real_fun_type pFun, bool bBool, const int *pArg, int nArgs);
+    int AddFunction(const RealForm &form, bool bBool, const int *pArg, int nArgs);
     int AddArithmetic(ERealOp eOp, int a, int b);
     int AddCallback(const RealForm &form, const int *pArg, int nArgs);
     bool IsConst(int n) const;

@@ -159,7 +159,7 @@ template <typename TBetter> static float_type Extremum(const float_type *const *
 FunMax::FunMax()
     : ICallback(cmFUNC, "max", -1, 2)
 {
-    SetRealForm(roREDUCE, Extremum<std::greater<float_type>>);
+    SetRealForm(roREDUCE, Extremum<std::greater<float_type>>, false);
 }
 
 //------------------------------------------------------------------------------
@@ -196,7 +196,7 @@ IToken *FunMax::Clone() const { return new FunMax(*this); }
 FunMin::FunMin()
     : ICallback(cmFUNC, "min", -1, 2)
 {
-    SetRealForm(roREDUCE, Extremum<std::less<float_type>>);
+    SetRealForm(roREDUCE, Extremum<std::less<float_type>>, false);
 }
 
 //------------------------------------------------------------------------------
