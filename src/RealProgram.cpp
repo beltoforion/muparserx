@@ -163,11 +163,17 @@ void RealProgram::UpdateCost(int n)
 }
 
 //---------------------------------------------------------------------------
+static bool SameConstant(float_type a, float_type b) { return a == b && std::signbit(a) == std::signbit(b); }
+
+//---------------------------------------------------------------------------
 int RealProgram::AddConst(float_type val, bool bBool)
 {
-    m_values.push_back(val);
+    // During tree construction m_values contains only constants. Share their addresses so
+    // equal operands can be recognized by pointer comparison, keeping the two zeros distinct.
     Node node{roVALUE, bBool};
-    node.pVal = &m_values.back();
+    const auto end = m_values.rbegin() + std::min<std::size_t>(m_values.size(), REUSE_WINDOW);
+    const auto it = std::find_if(m_values.rbegin(), end, [val](float_type x) { return SameConstant(x, val); });
+    node.pVal = it == end ? &m_values.emplace_back(val) : &*it;
     return AddNode(node);
 }
 
@@ -336,6 +342,9 @@ int RealProgram::BuildTree(const RPN &rpn)
                 return (m_pRealTarget && m_nodes[stack[1]].bBool) ? -1 : stack[1];
             }
 
+            if (!pFun->IsFlagSet(IToken::flPURE))
+                m_bCanReuse = false;
+
             const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
             if (node < 0)
                 return -1;
@@ -418,7 +427,10 @@ bool RealProgram::IsSame(int a, int b) const
         return false;
 
     if (IsConst(a))
-        return x.bBool == y.bBool && *x.pVal == *y.pVal;
+        return x.bBool == y.bBool && SameConstant(*x.pVal, *y.pVal);
+
+    if (x.eOp == roFUNCTION && !m_bCanReuse)
+        return false;
 
     for (int i = 0; i < x.nArgs; ++i)
     {
@@ -632,12 +644,27 @@ void RealProgram::SplitIntoFormulas(int n)
 }
 
 //---------------------------------------------------------------------------
-void RealProgram::AddInstruction(real_fun_type pFun, const float_type *const *pArg, int nArgs, float_type *pResult,
-                                 int nAction)
+/** \brief Reuse a recent result in the same basic block if the destination is free.
+    Only pure callbacks can be shared. Variables are only written at the end of the program.
+  */
+const float_type *RealProgram::AddInstruction(Instruction instr)
 {
-    Instruction instr{pFun, {}, pResult, nAction, 0};
-    std::copy(pArg, pArg + nArgs, instr.pArg);
+    if (instr.pResult == nullptr && m_bCanReuse)
+    {
+        const int start = std::max(m_nBlockStart, (int)m_program.size() - REUSE_WINDOW);
+        for (int i = (int)m_program.size() - 1; i >= start; --i)
+        {
+            const Instruction &prev = m_program[i];
+            if (prev.pFun == instr.pFun && prev.nAction == instr.nAction && prev.args == instr.args)
+                return prev.pResult;
+        }
+    }
+
+    if (instr.pResult == nullptr)
+        instr.pResult = &m_values.emplace_back(0);
+
     m_program.push_back(instr);
+    return instr.pResult;
 }
 
 //---------------------------------------------------------------------------
@@ -647,22 +674,20 @@ void RealProgram::AddInstruction(real_fun_type pFun, const float_type *const *pA
 int RealProgram::AddJump(const float_type *pCondition, int nAction)
 {
     // The instruction calculating the value can jump unless it may have been skipped
-    if ((int)m_program.size() <= m_nLabel || m_program.back().pResult != pCondition)
-    {
-        m_values.push_back(0);
-        AddInstruction(GetFormula(1, 0), &pCondition, 1, &m_values.back(), 0);
-    }
+    if ((int)m_program.size() <= m_nBlockStart || m_program.back().pResult != pCondition)
+        AddInstruction({GetFormula(1, 0), {pCondition}, &m_values.emplace_back(0)});
 
     m_program.back().nAction |= nAction;
-    return (int)m_program.size() - 1;
+    m_nBlockStart = (int)m_program.size();
+    return m_nBlockStart - 1;
 }
 
 //---------------------------------------------------------------------------
 /** \brief Let a jump continue with the next instruction. */
 void RealProgram::SetJumpTarget(int nInstruction)
 {
-    m_nLabel = (int)m_program.size();
-    m_program[nInstruction].nOffset = m_nLabel - nInstruction - 1;
+    m_nBlockStart = (int)m_program.size();
+    m_program[nInstruction].nOffset = m_nBlockStart - nInstruction - 1;
 }
 
 //---------------------------------------------------------------------------
@@ -707,16 +732,13 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
         if (pResult == nullptr)
             return node.pVal;
     }
-    else if (pResult == nullptr)
-    {
-        m_values.push_back(0);
-        pResult = &m_values.back();
-    }
+    else if (pResult == nullptr && (node.eOp == roIF || node.eOp == roAND || node.eOp == roOR))
+        pResult = &m_values.emplace_back(0); // Both branches must write to the same location
 
-    const float_type *pArg[MAX_OPERANDS] = {};
+    Arguments args = {};
     switch (node.eOp)
     {
-    case roVALUE: AddInstruction(GetFormula(1, 0), &node.pVal, 1, pResult, 0); break;
+    case roVALUE: return AddInstruction({GetFormula(1, 0), {node.pVal}, pResult});
 
     case roIF:
     {
@@ -741,15 +763,14 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
 
     case roFUNCTION:
         for (int i = 0; i < node.nArgs; ++i)
-            pArg[i] = Emit(node.arg[i]);
-        AddInstruction(node.pFun, pArg, node.nArgs, pResult, node.bCheckNan ? acCHECK : 0);
-        break;
+            args[i] = Emit(node.arg[i]);
+        return AddInstruction({node.pFun, args, pResult, node.bCheckNan ? acCHECK : 0});
 
     default:
     {
         int nArgs = 0;
-        const int index = EmitFormula(n, pArg, nArgs);
-        AddInstruction(GetFormula(nArgs, index), pArg, nArgs, pResult, 0);
+        const int index = EmitFormula(n, args.data(), nArgs);
+        return AddInstruction({GetFormula(nArgs, index), args, pResult});
     }
     }
 
@@ -764,7 +785,7 @@ bool RealProgram::EvalWithActions(float_type &result)
     const Instruction *const pEnd = m_program.data() + m_program.size();
     for (const Instruction *p = m_program.data(); p < pEnd; ++p)
     {
-        val = p->pFun(p->pArg);
+        val = p->Eval();
         *p->pResult = val;
         if (p->nAction != 0)
         {
@@ -802,7 +823,8 @@ void RealProgram::Reset()
     m_values.clear();
     m_pTarget = nullptr;
     m_pRealTarget = nullptr;
-    m_nLabel = 0;
+    m_nBlockStart = 0;
+    m_bCanReuse = true;
     m_bSimple = false;
     m_bBool = false;
 }
@@ -835,7 +857,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
     if (m_pCode != nullptr)
     {
         m_program.clear();
-        AddInstruction(m_pCode.get(), nullptr, 0, &m_values.back(), m_pInvalid != nullptr ? acCHECK : 0);
+        AddInstruction({m_pCode.get(), {}, &m_values.back(), m_pInvalid != nullptr ? acCHECK : 0});
     }
 
     m_bSimple = !m_pTarget && !m_pRealTarget &&

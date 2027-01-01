@@ -93,9 +93,9 @@ public:
         const Instruction *p = m_program.data();
         const Instruction *last = &m_program.back();
         for (; p != last; ++p)
-            *p->pResult = p->pFun(p->pArg);
+            *p->pResult = p->Eval();
 
-        result = last->pFun(last->pArg);
+        result = last->Eval();
         return true;
     }
 
@@ -118,13 +118,17 @@ private:
         acJUMP_FALSE = 4 ///< Skip nOffset instructions if the result is zero
     };
 
+    using Arguments = std::array<const float_type *, MAX_OPERANDS>;
+
     struct Instruction
     {
         real_fun_type pFun;
-        const float_type *pArg[MAX_OPERANDS];
+        Arguments args;
         float_type *pResult;
-        int nAction;
-        int nOffset;
+        int nAction = 0;
+        int nOffset = 0;
+
+        float_type Eval() const { return pFun(args.data()); }
     };
 
     /** \brief A node of the expression tree. */
@@ -167,7 +171,8 @@ private:
         float_type divisor = 1;
     };
 
-    static constexpr int MAX_DEPTH = 500; ///< Limits the recursion, deeper trees use the general engine
+    static constexpr int REUSE_WINDOW = 16; ///< Limit the search for equal constants and instructions
+    static constexpr int MAX_DEPTH = 500;   ///< Limits the recursion, deeper trees use the general engine
 
     int BuildTree(const RPN &rpn);
     int AddNode(const Node &node);
@@ -189,7 +194,7 @@ private:
 
     const float_type *Emit(int n, float_type *pResult = nullptr);
     int EmitFormula(int n, const float_type **pArg, int &nArgs);
-    void AddInstruction(real_fun_type pFun, const float_type *const *pArg, int nArgs, float_type *pResult, int nAction);
+    const float_type *AddInstruction(Instruction instr);
     int AddJump(const float_type *pCondition, int nAction);
     void SetJumpTarget(int nInstruction);
 
@@ -201,7 +206,8 @@ private:
     std::deque<float_type> m_values;     ///< Constants and intermediate results
     Value *m_pTarget = nullptr;          ///< Target of an assignment
     float_type *m_pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
-    int m_nLabel = 0;                    ///< Last instruction used as the target of a jump
+    int m_nBlockStart = 0;               ///< First instruction after a jump or at its target
+    bool m_bCanReuse = true;             ///< All callbacks depend only on their arguments
     bool m_bSimple = false;              ///< No jumps, checks for Nan or assignments
     bool m_bBool = false;
 

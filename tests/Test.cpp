@@ -2580,6 +2580,11 @@ int ParserTester::TestRealProgram()
         "3-(a+4)",
         "-a-b-5",
         "sin(a+1+1)+sin(a+2)",
+        // Equal instructions, different operands and different callbacks
+        "sin(a+2)*sin(a+2)",
+        "sin(a+2)*cos(a+2)",
+        "sin(a-b)*sin(b-a)",
+        "((a+b)*(c-a))/((a+b)*(c-a))",
         "1e300*a*1e300",
         "a+1e308+1e308",
         // Functions with any number of arguments
@@ -2602,6 +2607,10 @@ int ParserTester::TestRealProgram()
         "(a>1 && b<3) ? sqrt(a) : a!=c ? c : 0",
         "a>b ? a : a>b",
         "a>b ? sqrt(b-a) : 1",
+        // An intermediate result in a skipped branch must never be reused
+        "(a>b ? sin(c+1)*a : sin(c+1)*b)+sin(c+1)",
+        "(a>b && sin(c)>0) || sin(c)<0",
+        "(a>b || sin(c)>0) && sin(c)<0",
         "a && b",
         "(a>b)+1",
         "(a>b)==(b>c)",
@@ -2612,6 +2621,7 @@ int ParserTester::TestRealProgram()
         "b=b+a",
         "b=a>c",
         "b=sqrt(a)",
+        "b=abs(b+1)*abs(b+1)",
         "b=(a<c ? 1 : sqrt(-1))",
         "(b=a)+1",
         "b+=a",
@@ -2755,19 +2765,69 @@ int ParserTester::TestRealProgram()
     }
 
     // A callback with a function for real numbers, Eval must not be called
+    static thread_local int nRealCalls;
     class FunTwice : public ICallback
     {
     public:
         FunTwice()
             : ICallback(cmFUNC, "twice", 1)
         {
-            SetRealForm(roFUNCTION, MUP_REAL_FUNC(2 *));
+            SetRealForm(roFUNCTION, [](const float_type *const *args) {
+                ++nRealCalls;
+                return 2 * *args[0];
+            });
         }
 
         void Eval(ptr_val_type * /*stack*/, int /*argc*/, int /*nret*/) override { throw ParserError("general"); }
         const char *GetDesc() const override { return ""; }
         IToken *Clone() const override { return new FunTwice(*this); }
     };
+
+    // Only pure callbacks can be shared, and only within one evaluation.
+    for (bool pure : {false, true})
+    {
+        float_type x = 1;
+        ParserX parser;
+        parser.DefineVar("x", &x);
+        auto *fun = new FunTwice;
+        if (pure)
+            fun->AddFlags(IToken::flPURE);
+        parser.DefineFun(fun);
+        for (bool product : {true, false})
+        {
+            const char *expression = product ? "twice(x+3)*twice(x+3)" : "twice(x+3)+twice(x+3)";
+            parser.SetExpr(expression);
+            nRealCalls = 0;
+            for (int i = 1; i <= 3; ++i)
+            {
+                x = i;
+                ++ParserTester::c_iCount;
+                const float_type val = 2 * (x + 3);
+                const float_type expected = product ? val * val : val + val;
+                if (parser.EvalFloat() != expected || nRealCalls != (pure ? i : 2 * i))
+                {
+                    *m_stream << "\n  unexpected result or call count for " << expression << ", pure=" << pure;
+                    ++iNumErr;
+                }
+            }
+        }
+    }
+
+    // Equal constants with opposite signs of zero have different effects on atan2.
+    {
+        float_type x = -1;
+        ParserX parser;
+        parser.DefineVar("x", &x);
+        parser.DefineConst("pos", 0.0);
+        parser.DefineConst("neg", -0.0);
+        parser.SetExpr("atan2(pos,x)+atan2(neg,x)");
+        ++ParserTester::c_iCount;
+        if (parser.EvalFloat() != 0)
+        {
+            *m_stream << "\n  atan2 lost the sign of a zero";
+            ++iNumErr;
+        }
+    }
 
     // EvalFloat returns numbers, everything else is an error
     struct
