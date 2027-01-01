@@ -100,7 +100,7 @@ Expressions with matrices, complex numbers or strings are evaluated by the slowe
 
 ## Version 4
 
-Version 4 is no longer maintained but i just published the last service release [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
+Version 4 is no longer maintained. I just published the last service release [4.0.14](https://github.com/beltoforion/muparserx/releases/tag/v4.0.14), its source code is on the branch [release/4.x](https://github.com/beltoforion/muparserx/tree/release/4.x).
 
 ## License
 
