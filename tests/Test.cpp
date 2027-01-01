@@ -4097,6 +4097,8 @@ int ParserTester::TestFunctions()
         {"1/ceil(-0.4)", std::numeric_limits<float_type>::infinity()},
         {"1/fix(-0.4)", std::numeric_limits<float_type>::infinity()},
         {"1/mod(-6,3)", std::numeric_limits<float_type>::infinity()},
+        {"1/(-1>>1)", std::numeric_limits<float_type>::infinity()},
+        {"1/(-1<<-1)", std::numeric_limits<float_type>::infinity()},
         {"1/abs(0*-1)", std::numeric_limits<float_type>::infinity()},
         {"atan2(abs(-0),-1)>0", true},
         // Powers of two are exact

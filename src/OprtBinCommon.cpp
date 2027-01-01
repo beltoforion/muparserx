@@ -332,7 +332,7 @@ void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
     }
     else
     {
-        Return(stack, 0, std::ceil(result));
+        Return(stack, 0, std::ceil(result) + 0); // Adding zero turns -0 into 0
     }
 }
 
@@ -380,7 +380,7 @@ void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
     if (result > 0)
         Return(stack, 0, std::floor(result));
     else
-        Return(stack, 0, std::ceil(result));
+        Return(stack, 0, std::ceil(result) + 0); // Adding zero turns -0 into 0
 }
 
 //-----------------------------------------------------------------------------------------------
