@@ -86,38 +86,23 @@ public:
                 return false;
         }
 
-        float_type val = 0;
-        const Instruction *const pEnd = m_program.data() + m_program.size();
-        for (const Instruction *p = m_program.data(); p < pEnd; ++p)
-        {
-            val = p->pFun(p->pArg);
-            *p->pResult = val;
-            if (p->nAction != 0)
-            {
-                if ((p->nAction & acCHECK) && std::isnan(val) && IsInvalid())
-                    return false;
+        if (!m_bSimple)
+            return EvalWithActions(result);
 
-                if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
-                    p += p->nOffset;
-            }
-        }
+        // Only intermediate results need a destination. For a single formula this is just one call.
+        const Instruction *p = m_program.data();
+        const Instruction *last = &m_program.back();
+        for (; p != last; ++p)
+            *p->pResult = p->pFun(p->pArg);
 
-        if (m_pTarget != nullptr)
-        {
-            if (m_bBool)
-                *m_pTarget = (val != 0);
-            else
-                *m_pTarget = val;
-        }
-        else if (m_pRealTarget != nullptr)
-            *m_pRealTarget = val;
-
-        result = val;
+        result = last->pFun(last->pArg);
         return true;
     }
 
 private:
     struct JitGenerator;
+
+    bool EvalWithActions(float_type &result);
 
     /** \brief Returns true if a result is Nan because a function returned Nan. */
     bool IsInvalid()
@@ -217,6 +202,7 @@ private:
     Value *m_pTarget = nullptr;          ///< Target of an assignment
     float_type *m_pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
     int m_nLabel = 0;                    ///< Last instruction used as the target of a jump
+    bool m_bSimple = false;              ///< No jumps, checks for Nan or assignments
     bool m_bBool = false;
 
     /// Machine code, m_program is a single call of it. A null pointer if there is none

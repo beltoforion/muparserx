@@ -757,6 +757,40 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
 }
 
 //---------------------------------------------------------------------------
+/** \brief Evaluate a program with jumps, checks for Nan or an assignment. */
+bool RealProgram::EvalWithActions(float_type &result)
+{
+    float_type val = 0;
+    const Instruction *const pEnd = m_program.data() + m_program.size();
+    for (const Instruction *p = m_program.data(); p < pEnd; ++p)
+    {
+        val = p->pFun(p->pArg);
+        *p->pResult = val;
+        if (p->nAction != 0)
+        {
+            if ((p->nAction & acCHECK) && std::isnan(val) && IsInvalid())
+                return false;
+
+            if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
+                p += p->nOffset;
+        }
+    }
+
+    if (m_pTarget != nullptr)
+    {
+        if (m_bBool)
+            *m_pTarget = (val != 0);
+        else
+            *m_pTarget = val;
+    }
+    else if (m_pRealTarget != nullptr)
+        *m_pRealTarget = val;
+
+    result = val;
+    return true;
+}
+
+//---------------------------------------------------------------------------
 void RealProgram::Reset()
 {
     m_nodes.clear();
@@ -769,6 +803,7 @@ void RealProgram::Reset()
     m_pTarget = nullptr;
     m_pRealTarget = nullptr;
     m_nLabel = 0;
+    m_bSimple = false;
     m_bBool = false;
 }
 
@@ -802,6 +837,9 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
         m_program.clear();
         AddInstruction(m_pCode.get(), nullptr, 0, &m_values.back(), m_pInvalid != nullptr ? acCHECK : 0);
     }
+
+    m_bSimple = !m_pTarget && !m_pRealTarget &&
+                std::none_of(m_program.begin(), m_program.end(), [](const Instruction &op) { return op.nAction != 0; });
 
     std::sort(m_types.begin(), m_types.end());
     m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
