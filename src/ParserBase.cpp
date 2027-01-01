@@ -225,15 +225,22 @@ void ParserXBase::Assign(const ParserXBase &ref)
       m_UsedVar this is reset during string parsing and accessible from the outside. Instead of making
       Calc non const GetExprVar is non const because it explicitely calls Eval() forcing this update.
       */
-const IValue &ParserXBase::Eval() const
+const IValue &ParserXBase::Eval() const { return EvalWithEngine(m_pParserEngine); }
+
+//---------------------------------------------------------------------------
+const IValue &ParserXBase::EvalWithEngine(parse_function_type engine) const
 {
     try
     {
-        return (this->*m_pParserEngine)();
+        // Call the real evaluator directly on repeated evaluations.
+        if (engine == &ParserXBase::EvalReal)
+            return EvalReal();
+
+        return (this->*engine)();
     }
     catch (const std::bad_alloc &)
     {
-        ThrowError(ErrorContext(ecOUT_OF_MEMORY));
+        ThrowOutOfMemory();
     }
     catch (ParserError &exc)
     {
@@ -327,10 +334,12 @@ void ParserXBase::InitTokenReader() { m_pTokenReader.reset(new TokenReader(this)
 float_type ParserXBase::EvalFloat() const
 {
     float_type result;
-    if (m_real.IsValid() && !m_real.IsBool() && m_real.Eval(result))
+    const bool bTryReal = m_real.IsValid() && !m_real.IsBool();
+    if (bTryReal && m_real.Eval(result))
         return result;
 
-    const IValue &val = Eval();
+    // If real evaluation failed, run the general engine directly for this call only.
+    const IValue &val = EvalWithEngine(bTryReal ? &ParserXBase::ParseFromRPN : m_pParserEngine);
     if (!val.IsNonComplexScalar())
     {
         ErrorContext err;
@@ -1293,6 +1302,10 @@ void ParserXBase::Error(EErrorCodes a_iErrc, int a_iPos, const IToken *a_pTok) c
     err.Ident = (a_pTok) ? a_pTok->GetIdent() : "";
     ThrowError(err);
 }
+
+//---------------------------------------------------------------------------
+// Keep the error context off the evaluation stack on successful calls.
+void ParserXBase::ThrowOutOfMemory() const { ThrowError(ErrorContext(ecOUT_OF_MEMORY)); }
 
 //---------------------------------------------------------------------------
 /** \brief Throw an error with a message in the language of this parser. */

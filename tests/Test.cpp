@@ -57,6 +57,7 @@
 #include <iostream>
 #include <complex>
 #include <limits>
+#include <new>
 
 #define MUP_CONST_PI 3.141592653589793238462643
 #define MUP_CONST_E 2.718281828459045235360287
@@ -2873,6 +2874,7 @@ int ParserTester::TestOptimizer()
     *m_stream << "testing the optimizer...";
 
     // A function counting its calls
+    static thread_local int nRealCalls;
     class FunCount : public ICallback
     {
     public:
@@ -2881,6 +2883,14 @@ int ParserTester::TestOptimizer()
             , m_count(count)
         {
             AddFlags(flags);
+        }
+
+        void EnableReal()
+        {
+            SetRealForm(roFUNCTION, [](const float_type *const *args) {
+                ++nRealCalls;
+                return *args[0] + 1;
+            });
         }
 
         void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override
@@ -2895,6 +2905,31 @@ int ParserTester::TestOptimizer()
     private:
         int &m_count;
     };
+
+    // A complex intermediate needs one fallback. The next call can use real numbers again.
+    {
+        int nGeneralCalls = 0;
+        nRealCalls = 0;
+        float_type x = 3;
+        ParserX p(pckALL_COMPLEX);
+        p.DefineVar("x", &x);
+        auto *fun = new FunCount("count", nGeneralCalls, IToken::flNONE);
+        fun->EnableReal();
+        p.DefineFun(fun);
+        p.SetExpr("abs(sqrt(count(x)))");
+        const float_type first = p.EvalFloat();
+        x = -5;
+        const float_type fallback = p.EvalFloat();
+        x = 8;
+        const float_type last = p.EvalFloat();
+        ++ParserTester::c_iCount;
+        if (first != 2 || fallback != 2 || last != 3 || nRealCalls != 3 || nGeneralCalls != 1)
+        {
+            *m_stream << "\n  EvalFloat fallback used " << nRealCalls << " real and " << nGeneralCalls
+                      << " general calls";
+            ++iNumErr;
+        }
+    }
 
     // Number of calls when evaluating the expression three times
     struct
@@ -4221,6 +4256,21 @@ int ParserTester::TestInterface()
         return ecNONE;
     };
     const auto eval = [&](const ParserX &p) { return error([&] { p.Eval(); }); };
+
+    // Assignments must translate allocation failures on the first and all subsequent calls.
+    {
+        struct ThrowingValue : Value
+        {
+            using Value::operator=;
+            IValue &operator=(float_type) override { throw std::bad_alloc(); }
+        } target;
+        float_type x = 1;
+        ParserX p;
+        p.DefineVar("x", &x);
+        p.DefineVar("y", &target);
+        p.SetExpr("y=x+1");
+        check(eval(p) == ecOUT_OF_MEMORY && eval(p) == ecOUT_OF_MEMORY, "allocation failure during Eval");
+    }
 
     // Names
     for (const char *szName : {"0a", "9a", "123abc", "+a", "-a", "?a", "!a", "a+", "a-", "a*", "a?", "a b", "", "end"})
