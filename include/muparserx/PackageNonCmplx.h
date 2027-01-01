@@ -31,7 +31,6 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <memory>
 #include "IPackage.h"
 #include "IOprt.h"
 
@@ -42,17 +41,12 @@ namespace mup
 /** \brief Package for installing complex functions and operators. */
 class PackageNonCmplx : public IPackage
 {
-    friend class std::unique_ptr<PackageNonCmplx>;
-
 public:
     static IPackage *Instance();
 
     void AddToParser(ParserXBase *pParser) override;
     std::string GetDesc() const override;
     std::string GetPrefix() const override;
-
-private:
-    static std::unique_ptr<PackageNonCmplx> s_pInstance;
 };
 
 } // namespace mup

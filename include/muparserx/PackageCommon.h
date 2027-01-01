@@ -31,7 +31,6 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <memory>
 #include "IPackage.h"
 #include "IOprt.h"
 
@@ -44,16 +43,11 @@ namespace mup
 */
 class PackageCommon : public IPackage
 {
-    friend class std::unique_ptr<PackageCommon>;
-
 public:
     static IPackage *Instance();
     void AddToParser(ParserXBase *pParser) override;
     std::string GetDesc() const override;
     std::string GetPrefix() const override;
-
-private:
-    static std::unique_ptr<PackageCommon> s_pInstance;
 };
 
 } // namespace mup

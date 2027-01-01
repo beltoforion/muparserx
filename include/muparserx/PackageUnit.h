@@ -31,7 +31,6 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <memory>
 #include "IPackage.h"
 #include "IValReader.h"
 
@@ -58,16 +57,11 @@ public:
 */
 class PackageUnit : public IPackage
 {
-    friend class std::unique_ptr<PackageUnit>;
-
 public:
     static IPackage *Instance();
     void AddToParser(ParserXBase *pParser) override;
     std::string GetDesc() const override;
     std::string GetPrefix() const override;
-
-private:
-    static std::unique_ptr<PackageUnit> s_pInstance;
 };
 
 } // namespace mup

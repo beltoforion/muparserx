@@ -39,11 +39,13 @@ std::unique_ptr<ParserMessageProviderBase> ParserErrorMsg::m_pInstance;
 
 const ParserMessageProviderBase &ParserErrorMsg::Instance()
 {
-    if (!m_pInstance.get())
-    {
-        m_pInstance.reset(new ParserMessageProviderEnglish);
-        m_pInstance->Init();
-    }
+    // Executed only once, other threads wait until it is done
+    static const bool bInit = [] {
+        if (!m_pInstance)
+            Reset(new ParserMessageProviderEnglish);
+        return true;
+    }();
+    (void)bInit;
 
     return *m_pInstance;
 }

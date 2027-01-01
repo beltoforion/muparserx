@@ -38,17 +38,10 @@ namespace mup
 {
 
 //------------------------------------------------------------------------------
-std::unique_ptr<PackageMatrix> PackageMatrix::s_pInstance;
-
-//------------------------------------------------------------------------------
 IPackage *PackageMatrix::Instance()
 {
-    if (s_pInstance.get() == nullptr)
-    {
-        s_pInstance.reset(new PackageMatrix);
-    }
-
-    return s_pInstance.get();
+    static PackageMatrix instance;
+    return &instance;
 }
 
 //------------------------------------------------------------------------------

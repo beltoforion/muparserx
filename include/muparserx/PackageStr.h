@@ -31,8 +31,6 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <memory>
-
 #include "IPackage.h"
 #include "IOprt.h"
 
@@ -43,16 +41,11 @@ namespace mup
 /** \brief Package for installing unit postfix operators into muParserX. */
 class PackageStr : public IPackage
 {
-    friend class std::unique_ptr<PackageStr>;
-
 public:
     static IPackage *Instance();
     void AddToParser(ParserXBase *pParser) override;
     std::string GetDesc() const override;
     std::string GetPrefix() const override;
-
-private:
-    static std::unique_ptr<PackageStr> s_pInstance;
 };
 
 } // namespace mup

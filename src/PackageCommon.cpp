@@ -49,17 +49,10 @@ namespace mup
 {
 
 //------------------------------------------------------------------------------
-std::unique_ptr<PackageCommon> PackageCommon::s_pInstance;
-
-//------------------------------------------------------------------------------
 IPackage *PackageCommon::Instance()
 {
-    if (s_pInstance.get() == nullptr)
-    {
-        s_pInstance.reset(new PackageCommon);
-    }
-
-    return s_pInstance.get();
+    static PackageCommon instance;
+    return &instance;
 }
 
 //------------------------------------------------------------------------------

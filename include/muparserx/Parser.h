@@ -56,6 +56,10 @@ public:
     /** \brief Short form for selecting only the packages. */
     ParserX(unsigned ePackages);
 
+    /** \brief Change the language of the error messages of all parsers.
+
+        Not thread safe, call it before other threads use a parser.
+        */
     static void ResetErrorMessageProvider(ParserMessageProviderBase *pProvider);
 };
 } // namespace mup

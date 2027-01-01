@@ -94,17 +94,10 @@ IValueReader *UnitValReader::Clone(TokenReader *pTokenReader) const
 }
 
 //------------------------------------------------------------------------------
-std::unique_ptr<PackageUnit> PackageUnit::s_pInstance;
-
-//------------------------------------------------------------------------------
 IPackage *PackageUnit::Instance()
 {
-    if (s_pInstance.get() == nullptr)
-    {
-        s_pInstance.reset(new PackageUnit);
-    }
-
-    return s_pInstance.get();
+    static PackageUnit instance;
+    return &instance;
 }
 
 //------------------------------------------------------------------------------
