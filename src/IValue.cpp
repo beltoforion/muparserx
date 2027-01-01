@@ -159,7 +159,7 @@ bool IValue::operator==(const IValue &a_Val) const
         switch (GetType())
         {
         case 'i':
-        case 'f': return GetFloat() == a_Val.GetFloat();
+        case 'f':
         case 'c': return GetComplex() == a_Val.GetComplex();
         case 's': return GetString() == a_Val.GetString();
         case 'b': return GetBool() == a_Val.GetBool();
@@ -191,8 +191,8 @@ bool IValue::operator!=(const IValue &a_Val) const
         {
         case 's': return GetString() != a_Val.GetString();
         case 'i':
-        case 'f': return GetFloat() != a_Val.GetFloat();
-        case 'c': return (GetFloat() != a_Val.GetFloat()) || (GetImag() != a_Val.GetImag());
+        case 'f':
+        case 'c': return GetComplex() != a_Val.GetComplex();
         case 'b': return GetBool() != a_Val.GetBool();
         case 'v': return true;
         case 'm': return !(GetArray() == a_Val.GetArray());

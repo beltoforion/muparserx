@@ -557,6 +557,16 @@ int ParserTester::TestComplex()
     // complex numbers
     // ca=1+i, cb=2+3i, cc=3+4i
     iNumErr += EqnTest("ca==1+i", true, true);
+
+    // The imaginary part counts on both sides
+    iNumErr += EqnTest("1==1+2*i", false, true);
+    iNumErr += EqnTest("1+2*i==1", false, true);
+    iNumErr += EqnTest("1!=1+2*i", true, true);
+    iNumErr += EqnTest("1+2*i!=1", true, true);
+    iNumErr += EqnTest("1==1+0*i", true, true);
+    iNumErr += EqnTest("1!=1+0*i", false, true);
+    iNumErr += EqnTest("1==ca", false, true);
+    iNumErr += EqnTest("1!=ca", true, true);
     iNumErr += EqnTest("ca==ca", true, true);
     iNumErr += EqnTest("ca!=1+i", false, true);
     iNumErr += EqnTest("ca!=ca", false, true);
@@ -982,6 +992,10 @@ int ParserTester::TestErrorCodes()
     iNumErr += ThrowTest("0x", ecUNASSIGNABLE_TOKEN);   // incomplete hex value
     iNumErr += ThrowTest("1+0x", ecUNASSIGNABLE_TOKEN); // incomplete hex value
     iNumErr += ThrowTest("a+0x", ecUNASSIGNABLE_TOKEN); // incomplete hex value
+    iNumErr += ThrowTest("5*0x+2", ecUNASSIGNABLE_TOKEN);
+    iNumErr += ThrowTest("0x-1", ecUNASSIGNABLE_TOKEN);
+    iNumErr += ThrowTest("0x 5", ecUNASSIGNABLE_TOKEN);
+    iNumErr += ThrowTest("0x0x5", ecUNASSIGNABLE_TOKEN);
 
     // index operator
     iNumErr += ThrowTest(
@@ -3833,6 +3847,14 @@ int ParserTester::TestInterface()
         p.SetExpr(std::string("2*") + szName);
         check(p.EvalFloat() == 4, std::string("variable name ") + szName);
         check(p.IsVarDefined(szName) && !p.IsConstDefined(szName), "IsVarDefined");
+    }
+
+    // Null pointers
+    for (const Variable &var : {Variable(), Variable((IValue *)nullptr), Variable((float_type *)nullptr)})
+    {
+        ParserX p;
+        check(error([&] { p.DefineVar("a", var); }) == ecINVALID_VAR_PTR, "variable without a value");
+        check(!p.IsVarDefined("a"), "IsVarDefined of a variable without a value");
     }
 
     // Names must be unique

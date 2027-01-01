@@ -474,6 +474,9 @@ void ParserXBase::DefineVar(const std::string &ident, const Variable &var)
 
     CheckForEntityExistence(ident, ecVARIABLE_DEFINED);
 
+    if (var.GetRealPtr() == nullptr && var.GetPtr() == nullptr)
+        throw ParserError(ErrorContext(ecINVALID_VAR_PTR, 0, ident));
+
     m_varDef[ident] = ptr_tok_type(var.Clone());
 }
 

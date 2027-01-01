@@ -35,6 +35,7 @@
 #include "muparserx/ValReader.h"
 #include "muparserx/Error.h"
 
+#include <charconv>
 #include <cstdlib>
 
 #include <string_view>
@@ -160,29 +161,13 @@ bool HexValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_val)
     if (a_iPos >= (int)len || a_szExpr[a_iPos + 1] != 'x' || a_szExpr[a_iPos + 1] == 0 || a_szExpr[a_iPos] != '0')
         return 0;
 
-    unsigned iVal(0);
-
-    std::stringstream::pos_type nPos(0);
-    std::stringstream ss(a_szExpr + a_iPos + 2);
-    ss >> std::hex >> iVal;
-
-    if (ss.fail())
+    // Unlike a stream from_chars accepts neither spaces nor a sign nor a second "0x"
+    unsigned iVal = 0;
+    const auto [szEnd, err] = std::from_chars(a_szExpr + a_iPos + 2, a_szExpr + len, iVal, 16);
+    if (err != std::errc())
         return false;
 
-    if (ss.eof())
-    {
-        // This part sucks but tellg will return -1 if eof is set,
-        // so i need a special treatment for those cases.
-        for (; a_szExpr[a_iPos] != 0; ++a_iPos)
-            ;
-    }
-    else
-    {
-        nPos = ss.tellg();
-        assert(nPos > 0);
-        a_iPos += (int)(2 + nPos);
-    }
-
+    a_iPos = (int)(szEnd - a_szExpr);
     a_val = (float_type)iVal;
     return true;
 }

@@ -16,6 +16,9 @@
   - Powers of real numbers with an exponent from 1 to 16 are calculated by multiplications. This is faster than `std::pow` but may change the last digits of a result.
   - Functions like `ln` and `sqrt` return the exact result of the real function if there is one: `ln(-0.0)` was `-inf+3.14159i`
   - Ranges of numbers above 1e15 had additional elements at the end: `4503599627370497:4503599627370497` has one element, not five
+  - Comparing a real with a complex number ignored the imaginary part: `1==1+2i` was true
+  - Incomplete hex numbers were accepted: `5*0x+2` was 10
+  - `DefineVar` reports an error if the pointer of the variable is null
 
 ### Changes since beta 1
 
