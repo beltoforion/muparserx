@@ -17,7 +17,7 @@ muparserx is a C++20 library for evaluating mathematical expressions with real a
 | `[w,k] = max([3 9 4])` | `w=9`, `k=1` | Multiple return values |
 | `format("%d: %.2f", 1, 2.5)` | `1: 2.50` | Formatted text |
 
-**Version 5 is a beta.** The current one is [v5.0.0-beta2](https://github.com/beltoforion/muparserx/releases/tag/v5.0.0-beta2). Is something missing, or does an expression no longer work? Please [open an issue](https://github.com/beltoforion/muparserx/issues), the syntax can still be changed before the release.
+**Version 5 is in development.** Is something missing, or does an expression no longer work? Please [open an issue](https://github.com/beltoforion/muparserx/issues), the syntax can still be changed before the release.
 
 ## Getting started
 
@@ -35,13 +35,15 @@ int main()
 }
 ```
 
+Complex numbers are turned off by default, `mup::ParserX parser(mup::pckALL_COMPLEX);` turns them on. All settings are listed in the [changelog](CHANGELOG.md#settings-of-the-parser).
+
 Add the library to your CMake project:
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(muparserx
     GIT_REPOSITORY https://github.com/beltoforion/muparserx.git
-    GIT_TAG v5.0.0-beta2)
+    GIT_TAG main)
 FetchContent_MakeAvailable(muparserx)
 
 target_link_libraries(myapp PRIVATE muparserx::muparserx)
@@ -88,7 +90,7 @@ double result = parser.Eval().GetFloat();
 
 An optional just-in-time compiler makes this about 1.6 times as fast for expressions that are evaluated many times. It uses the library [sljit](https://github.com/zherczeg/sljit), which is included, see [Using a just-in-time compiler](CHANGELOG.md#using-a-just-in-time-compiler).
 
-Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. The fast evaluation is not part of beta 2, it will be in the next release. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
+Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
 
 ## Documentation
 
