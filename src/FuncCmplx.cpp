@@ -86,8 +86,12 @@ namespace mup
 static cmplx_type ToCmplx(const IValue &val) { return cmplx_type(val.GetFloat(), val.GetImag()); }
 
 //-----------------------------------------------------------------------
+/** \brief Imaginary part of a real number, 0*x would be -0 for negative numbers. */
+static float_type RealImag(float_type) { return 0; }
+
+//-----------------------------------------------------------------------
 MUP_CMPLX_FUNC(FunCmplxReal, "real", (float_type), x.GetFloat(), "real(x) - Returns the real part of x.")
-MUP_CMPLX_FUNC(FunCmplxImag, "imag", 0 *, x.GetImag(), "imag(x) - Returns the imaginary part of x.")
+MUP_CMPLX_FUNC(FunCmplxImag, "imag", RealImag, x.GetImag(), "imag(x) - Returns the imaginary part of x.")
 MUP_CMPLX_FUNC(FunCmplxConj, "conj", (float_type), cmplx_type(x.GetFloat(), -x.GetImag()),
                "conj(x) - Returns the complex conjugate of x.")
 MUP_CMPLX_FUNC(FunCmplxArg, "angle", std::arg, std::arg(ToCmplx(x)),

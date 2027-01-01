@@ -637,6 +637,10 @@ int ParserTester::TestComplex()
     iNumErr += EqnTest("pow(-1,0.5)", cmplx_type(0, 1), true, 0);
     iNumErr += EqnTest("pow(1+i,2)", cmplx_type(0, 2), true, 0);
 
+    // The imaginary part of a negative number is not a negative zero
+    iNumErr += EqnTest("1/imag(-3)>0", true, true, 0);
+    iNumErr += EqnTest("1/imag(-a)>0", true, true, 1);
+
     Assessment(iNumErr);
     return iNumErr;
 }
