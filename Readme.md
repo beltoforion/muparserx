@@ -63,7 +63,7 @@ The option `-DMUPARSERX_LONG_DOUBLE=ON` selects `long double` instead of `double
 
 ## Speed
 
-Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 20 times as fast as version 4 and 2.1 times as fast as [muparser](https://github.com/beltoforion/muparser):
+Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 23 times as fast as version 4 and 2.4 times as fast as [muparser](https://github.com/beltoforion/muparser):
 
 ![Evaluations per second of muparserx 5 with and without just-in-time compiler, muparser and muparserx 4 for formulas of different lengths](doc/benchmark.png)
 
@@ -71,10 +71,10 @@ Each point is one formula, the lines show the trend.
 
 | Million evaluations per second (median) | 1 - 50 characters | 51 - 100 | 101 - 150 |
 |---|---|---|---|
-| **muparserx 5, `Eval()`** | **57.4** | **31.8** | **22.0** |
-| muparserx 5, `EvalFloat()` | 77.5 | 36.4 | 24.7 |
-| muparserx 5, `EvalFloat()` with just-in-time compiler | 105.6 | 54.4 | 60.9 |
-| muparser 2.4.0 (development) | 32.5 | 10.9 | 7.0 |
+| **muparserx 5, `Eval()`** | **63.0** | **38.7** | **28.5** |
+| muparserx 5, `EvalFloat()` | 92.9 | 44.8 | 31.5 |
+| muparserx 5, `EvalFloat()` with just-in-time compiler | 133.0 | 67.7 | 74.4 |
+| muparser 2.4.0 (development) | 33.7 | 10.9 | 6.9 |
 | muparserx 4.0.14 | 3.7 | 1.3 | 0.7 |
 
 Bind variables directly to a `double` to get this speed:
