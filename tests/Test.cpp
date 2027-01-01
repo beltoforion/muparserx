@@ -4926,6 +4926,12 @@ int ParserTester::TestValueOprt()
 
         check((Value(1e150) * Value(1e150)).GetType() == 'f' && (Value(1e5) * Value(1e5)).GetType() == 'i',
               "type of products");
+        check((Value(inf) * Value(-2)).ToString() == "-inf" && Value(2) * Value(inf) == Value(inf),
+              "product with infinity");
+        check((Value(nan) * Value(1)).GetType() == 'f', "product with Nan");
+        check(Value(cmplx_type(1, 2)) * Value(2) == Value(cmplx_type(2, 4)) &&
+                  Value(cmplx_type(0, 1)) * Value(cmplx_type(0, 1)) == Value(-1),
+              "product of complex numbers");
 
         for (bool bOptimize : {false, true})
         {

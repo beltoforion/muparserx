@@ -534,8 +534,11 @@ IValue &Value::operator*=(const IValue &val)
 {
     if (IsScalar() && val.IsScalar())
     {
-        // Scalar/Scalar multiplication
-        m_val *= val.GetComplex();
+        // Scalar/Scalar multiplication. The complex product of infinity and a real number has an imaginary part of Nan.
+        if (IsNonComplexScalar() && val.IsNonComplexScalar())
+            m_val = m_val.real() * val.GetFloat();
+        else
+            m_val *= val.GetComplex();
 
         m_cType = GetNumberType(m_val);
     }
