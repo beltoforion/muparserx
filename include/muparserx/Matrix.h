@@ -81,7 +81,6 @@ public:
 
     int GetRows() const { return m_nRows; }
     int GetCols() const { return m_nCols; }
-    int GetDim() const;
 
     /** \brief Returns the kind of storage: 'f' real, 'c' complex, 'b' boolean or 'm' mixed */
     char GetType() const;

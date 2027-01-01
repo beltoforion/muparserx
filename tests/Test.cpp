@@ -4859,13 +4859,12 @@ int ParserTester::TestValueOprt()
         check(fails([&] { val -= Value("def"); }), sWhat + "-= string");
         val = std::string("xyz");
         check(val.GetString() == "xyz", sWhat + "= string");
-        check(val.GetDim() == 0, sWhat + "dimension of a string");
 
         val = matrix.GetMatrix();
         val += matrix;
         check(val.GetType() == 'm' && val.At(0, 1).GetFloat() == 10, sWhat + "+= matrix");
         val -= matrix;
-        check(val == matrix && val.GetDim() == 2, sWhat + "-= matrix");
+        check(val == matrix, sWhat + "-= matrix");
         val = matrix.GetMatrix();
         check(val == matrix, sWhat + "= matrix");
         check(fails([&] { val += Value(1.); }) && fails([&] { val += Value(3, 3, 1.); }), sWhat + "+= wrong type");
@@ -4876,7 +4875,7 @@ int ParserTester::TestValueOprt()
               sWhat + "invalid index");
 
         val = static_cast<const IValue &>(Value(7.));
-        check(val.GetFloat() == 7 && val.GetDim() == 0, sWhat + "= IValue");
+        check(val.GetFloat() == 7, sWhat + "= IValue");
         check(val.At(0, 0).GetFloat() == 7 && fails([&] { val.At(0, 1); }), sWhat + "element of a number");
         check(fails([&] { val = static_cast<const IValue &>(Value()); }), sWhat + "= void");
     }

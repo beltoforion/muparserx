@@ -233,15 +233,6 @@ void Matrix::Store(std::size_t idx, const IValue &val)
 }
 
 //-----------------------------------------------------------------------------------------------
-int Matrix::GetDim() const
-{
-    if (m_nCols == 1)
-        return (m_nRows == 1) ? 0 : 1;
-
-    return 2;
-}
-
-//-----------------------------------------------------------------------------------------------
 char Matrix::GetType() const
 {
     static const char types[] = {'b', 'f', 'c', 'm'};

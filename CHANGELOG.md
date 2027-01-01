@@ -11,6 +11,7 @@
   - `GetFunDef` is now `GetFun` like `GetVar` and `GetConst`. `GetOprtDef` was removed, it returned only brackets and separators.
   - Values can be created from any type of integer: `Value v = 1;` and `parser.DefineConst("a", 1);` were ambiguous
   - New operators `+` and `-` for two values. Constant values can be converted into numbers and strings.
+  - `GetDim` was removed because it returned 1 for column vectors but 2 for row vectors. Use `GetRows` and `GetCols` instead.
   - `IPackage::GetPrefix` was removed because it was never used. Remove it from your own packages.
   - Without complex numbers expressions with functions are evaluated faster, especially if the result is `nan`
   - Expressions with real numbers are evaluated faster, especially short ones. Equal parts like `sin(a+b)` in `sin(a+b)*(c+sin(a+b))` are usually calculated only once. Your own functions need the flag `IToken::flPURE` for this.

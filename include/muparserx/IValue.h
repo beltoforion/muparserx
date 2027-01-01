@@ -91,7 +91,10 @@ public:
     virtual IValue &At(const IValue &nRows, const IValue &nCols) = 0;
 
     virtual int_type GetInteger() const = 0;
+
+    /** \brief Returns the real part of a number, the imaginary part of complex numbers is ignored. */
     virtual float_type GetFloat() const = 0;
+
     virtual float_type GetImag() const = 0;
     virtual bool GetBool() const = 0;
     virtual const cmplx_type &GetComplex() const = 0;
@@ -102,17 +105,6 @@ public:
     virtual int GetCols() const = 0;
 
     std::string ToString() const override;
-
-    /** \brief Returns the dimension of the value represented by a value object.
-
-        The value represents the dimension of the object. Possible value are:
-        <ul>
-          <li>0 - scalar</li>
-          <li>1 - vector</li>
-          <li>2 - matrix</li>
-        </ul>
-    */
-    inline int GetDim() const { return (IsMatrix()) ? GetMatrix().GetDim() : 0; }
 
     virtual bool IsVariable() const = 0;
 
@@ -125,7 +117,7 @@ public:
         return t == 'f' || t == 'i';
     }
 
-    /** \brief Returns true if the type is not a vector and not a string.
+    /** \brief Returns true if this value is a number, boolean values are not. \sa IsScalarOrBool
         \throw nothrow
     */
     inline bool IsScalar() const
