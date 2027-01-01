@@ -6,7 +6,7 @@ Create the demo as a single HTML file with [Emscripten](https://emscripten.org) 
 
 ```
 source emsdk_env.sh
-demo/build.sh
+sample/sample-wasm/build.sh
 ```
 
 Open `build-demo/muparserx-demo.html` in a browser.

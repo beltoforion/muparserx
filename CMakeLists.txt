@@ -88,7 +88,7 @@ endif()
 # Examples and tests
 ########################################################################
 if(BUILD_EXAMPLES)
-    add_executable(example sample/example.cpp)
+    add_executable(example sample/sample-cpp/example.cpp)
     target_link_libraries(example PRIVATE muparserx::muparserx muparserx_options)
 endif()
 
