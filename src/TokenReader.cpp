@@ -273,25 +273,20 @@ const ptr_tok_type &TokenReader::Store(const ptr_tok_type &t, int token_pos)
 //---------------------------------------------------------------------------
 void TokenReader::SkipCommentsAndWhitespaces()
 {
-    bool bSkip = true;
-    while (m_nPos < static_cast<int>(m_sExpr.length()) && bSkip)
+    const Dialect &dialect = m_pParser->m_options.dialect;
+    while (m_nPos < static_cast<int>(m_sExpr.length()))
     {
-        switch (m_sExpr[m_nPos])
-        {
-            // skip comments
-        case '#':
+        const char c = m_sExpr[m_nPos];
+        if (c == dialect.comment && c != 0)
         {
             std::size_t i = m_sExpr.find_first_of('\n', m_nPos + 1);
             m_nPos = static_cast<int>((i != std::string::npos) ? i : m_sExpr.length());
         }
-        break;
-
-        // skip whitespaces
-        case ' ': ++m_nPos; break;
-
-        default: bSkip = false;
-        } // switch
-    } // while comment or whitespace
+        else if (dialect.whitespace.find(c) != std::string::npos)
+            ++m_nPos;
+        else
+            break;
+    }
 }
 
 //---------------------------------------------------------------------------
@@ -512,7 +507,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                 case cmBO:
                 {
                     // An opening bracket following a value starts an index
-                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.indexStyle == idxPARENTHESES;
+                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.dialect.indexStyle == idxPARENTHESES;
                     if (!bIndex && (m_nSynFlags & noBO))
                         throw ecUNEXPECTED_PARENS;
 
@@ -546,7 +541,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 
                 case cmSBO:
                 {
-                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.indexStyle == idxBRACKETS;
+                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.dialect.indexStyle == idxBRACKETS;
                     if (!bIndex && (m_nSynFlags & noVAL))
                         throw ecUNEXPECTED_SQR_BRACKET;
 
@@ -604,8 +599,14 @@ bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
     bool bRet(false);
     try
     {
-        if (m_sExpr[m_nPos] == '\n' || (m_sExpr[m_nPos] == ';' && !IsInLiteral()))
+        // Commas and semicolons in brackets separate arguments and the rows of a matrix
+        const char c = m_sExpr[m_nPos];
+        if (m_pParser->m_options.dialect.separators.find(c) != std::string::npos && !(c == ';' && IsInLiteral()) &&
+            !(c == ',' && !m_vBrackets.empty()))
         {
+            if (c == ',' && (m_nSynFlags & noCOMMA))
+                throw ecUNEXPECTED_COMMA;
+
             // Check if all brackets were closed
             if (m_nSynFlags & noNEWLINE)
                 throw ecUNEXPECTED_NEWLINE;
@@ -1098,7 +1099,7 @@ ptr_tok_type TokenReader::CreateIndex(const Bracket &bracket) const
 /** \brief Returns true if a bracket must be closed with "]". */
 bool TokenReader::IsSquareBracket(const Bracket &bracket) const
 {
-    return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->m_options.indexStyle == idxBRACKETS);
+    return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->m_options.dialect.indexStyle == idxBRACKETS);
 }
 
 //---------------------------------------------------------------------------

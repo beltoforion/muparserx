@@ -235,7 +235,7 @@ extern const char *g_sCmdCode[];
 
 //------------------------------------------------------------------------------
 /** \brief The brackets used by the index operator.
-    \sa ParserOptions::indexStyle
+    \sa Dialect::indexStyle
 */
 enum class EIndexStyle
 {
@@ -246,7 +246,7 @@ using enum EIndexStyle;
 
 //------------------------------------------------------------------------------
 /** \brief The built-in functions and operators.
-    \sa ParserOptions::packages
+    \sa dialectStandard
 */
 enum EPackages
 {
@@ -421,7 +421,7 @@ enum class EErrorCodes
     ecMATRIX_TOO_LARGE = 61,       ///< A matrix has too many elements
     ecEXPRESSION_TOO_LONG = 62,    ///< The expression has too many characters
     ecNOT_PRINTABLE = 63,          ///< The expression has no printable characters
-    ecINVALID_INDEX_BASE = 64,     ///< ParserOptions::indexBase is neither 0 nor 1
+    ecINVALID_INDEX_BASE = 64,     ///< Dialect::indexBase is neither 0 nor 1
     ecOUT_OF_MEMORY = 65,          ///< Out of memory
 
     // The last two are special entries

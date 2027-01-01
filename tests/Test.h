@@ -78,6 +78,7 @@ private:
     int TestInterface();
     int TestValueOprt();
     int TestJit();
+    int TestDialect();
     int TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinCreated, int nMaxCreated);
 
     void Assessment(int a_iNumErr) const;

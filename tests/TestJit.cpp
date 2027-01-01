@@ -183,7 +183,7 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
 
     // The general engine is used if the result is not a real number, but only then
     {
-        ParserX p({.packages = pckALL_COMPLEX, .jit = pCounter});
+        ParserX p({.dialect = dialectStandard(pckALL_COMPLEX), .jit = pCounter});
         p.DefineVar("x", &x);
         p.SetExpr("sqrt(x)");
         for (int i = 0; i < 2; ++i)

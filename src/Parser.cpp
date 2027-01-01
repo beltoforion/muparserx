@@ -37,12 +37,6 @@
 #include <numeric>
 
 //--- Parser framework -----------------------------------------------------
-#include "muparserx/PackageUnit.h"
-#include "muparserx/PackageStr.h"
-#include "muparserx/PackageCmplx.h"
-#include "muparserx/PackageNonCmplx.h"
-#include "muparserx/PackageCommon.h"
-#include "muparserx/PackageMatrix.h"
 
 using namespace std;
 
@@ -52,7 +46,7 @@ namespace mup
 
 //---------------------------------------------------------------------------
 ParserX::ParserX(unsigned ePackages)
-    : ParserX(ParserOptions{.packages = ePackages})
+    : ParserX(ParserOptions{.dialect = dialectStandard(ePackages)})
 {}
 
 //---------------------------------------------------------------------------
@@ -64,41 +58,28 @@ ParserX::ParserX(unsigned ePackages)
 ParserX::ParserX(const ParserOptions &options)
     : ParserXBase(options)
 {
-    const unsigned ePackages = options.packages;
-
     DefineNameChars("0123456789_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
     DefineOprtChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+-*^/\\.?<>=#!$%&|~'_µ{}");
     DefineInfixOprtChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ()/+-*^?<>=#!$%&|~'_");
 
-    if (ePackages & pckUNIT)
-        AddPackage(PackageUnit::Instance());
-
-    if (ePackages & pckSTRING)
-        AddPackage(PackageStr::Instance());
-
-    if (ePackages & pckCOMPLEX)
-        AddPackage(PackageCmplx::Instance());
-
-    if (ePackages & pckNON_COMPLEX)
-        AddPackage(PackageNonCmplx::Instance());
-
-    if (ePackages & pckCOMMON)
-        AddPackage(PackageCommon::Instance());
-
-    if (ePackages & pckMATRIX)
-        AddPackage(PackageMatrix::Instance());
-
-    // The built-in callbacks have no side effects, except for rand
-    for (auto *pMap : {&m_FunDef, &m_PostOprtDef, &m_InfixOprtDef})
+    for (IPackage *pPackage : options.dialect.packages)
     {
-        for (auto &item : *pMap)
-        {
-            if (!item.second->IsFlagSet(IToken::flVOLATILE))
-                item.second->AddFlags(IToken::flPURE);
-        }
+        AddPackage(pPackage);
+
+        // Callbacks without a flag belong to this package, all others are marked already
+        const int flag = pPackage->IsPure() ? IToken::flPURE : IToken::flVOLATILE;
+        const auto mark = [flag](const auto &oprtDef) {
+            for (const auto &item : oprtDef)
+            {
+                if (!item.second->IsFlagSet(IToken::flVOLATILE) && !item.second->IsFlagSet(IToken::flPURE))
+                    item.second->AddFlags(flag);
+            }
+        };
+        mark(m_FunDef);
+        mark(m_PostOprtDef);
+        mark(m_InfixOprtDef);
+        mark(m_OprtDef);
     }
-    for (auto &item : m_OprtDef)
-        item.second->AddFlags(IToken::flPURE);
 }
 
 } // namespace mup

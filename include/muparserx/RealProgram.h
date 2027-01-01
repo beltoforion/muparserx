@@ -66,7 +66,7 @@ class RealProgram
 public:
     static constexpr int MAX_OPERANDS = 4; ///< Maximum number of operands of a precompiled formula
 
-    bool Compile(const RPN &rpn, const IJit *pJit);
+    bool Compile(const RPN &rpn, const IJit *pJit, bool bNumericBool);
     void Reset();
 
     /** \brief Returns true if the expression can be evaluated by this class. */
@@ -188,6 +188,7 @@ private:
     void UpdateCost(int n);
     int AddConst(float_type val, bool bBool = false);
     int AddFunction(real_fun_type pFun, bool bBool, const int *pArg, int nArgs);
+    int ToBool(int n);
     int AddArithmetic(ERealOp eOp, int a, int b);
     int AddCallback(const RealForm &form, const int *pArg, int nArgs);
     bool IsConst(int n) const;
@@ -217,6 +218,7 @@ private:
     float_type *m_pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
     int m_nLabel = 0;                    ///< Last instruction used as the target of a jump
     bool m_bBool = false;
+    bool m_bNumericBool = false; ///< See Dialect::numericBool
 
     /// Machine code, m_program is a single call of it. A null pointer if there is none
     std::shared_ptr<jit_fun_type> m_pCode;

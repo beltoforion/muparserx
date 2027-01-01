@@ -52,7 +52,7 @@ public:
     void Pop(int num);
     void Reset();
     void Finalize();
-    void FoldConstants();
+    void FoldConstants(bool bNumericBool);
     void AsciiDump() const;
 
     const token_vec_type &GetData() const;

@@ -110,6 +110,8 @@ public:
       */
     virtual void Eval(ptr_val_type *stack, int argc, int nret) = 0;
     virtual const char *GetDesc() const = 0;
+
+    void EvalNumericBool(ptr_val_type *stack, int argc, int nret);
     std::string AsciiDump() const override;
 
     int GetArgc() const;

@@ -125,6 +125,45 @@ int ICallback::GetRetc() const { return m_nRetc; }
 void ICallback::SetNumRetsPresent(int nret) { m_nRetsPresent = nret; }
 
 //------------------------------------------------------------------------------
+/** \brief Evaluate the callback with the numbers 0 and 1 in place of boolean values.
+    \sa Dialect::numericBool
+  */
+void ICallback::EvalNumericBool(ptr_val_type *stack, int argc, int nret)
+{
+    const ECmdCode eCode = GetCode();
+    const IPrecedence *pPrec = AsIPrecedence();
+    const bool bAssign = eCode == cmOPRT_BIN && pPrec != nullptr && pPrec->GetPri() == prASSIGN;
+
+    // A boolean matrix can select elements. It remains one if it is only stored or rearranged.
+    const bool bKeepMatrix = bAssign || eCode == cmOPRT_POSTFIX;
+    const int first = (eCode == cmIC || eCode == cmSBC) ? argc : bAssign ? argc - 1 : 0;
+    for (int i = first; i < argc; ++i)
+    {
+        if (stack[i]->GetType() == 'b')
+            Return(stack, i, stack[i]->GetFloat());
+        else if (!bKeepMatrix && stack[i]->IsMatrix() && stack[i]->GetArray().GetType() == 'b')
+        {
+            const matrix_type &m = stack[i]->GetArray();
+            std::vector<float_type> data;
+            for (int col = 0; col < m.GetCols(); ++col)
+            {
+                for (int row = 0; row < m.GetRows(); ++row)
+                    data.push_back(m.At(row, col).GetFloat());
+            }
+            Return(stack, i, matrix_type(m.GetRows(), m.GetCols(), std::move(data)));
+        }
+    }
+
+    Eval(stack, argc, nret);
+
+    for (int i = 0; i < nret; ++i)
+    {
+        if (stack[i]->GetType() == 'b' && !stack[i]->IsVariable())
+            Return(stack, i, stack[i]->GetFloat());
+    }
+}
+
+//------------------------------------------------------------------------------
 void ICallback::EvalElements(ptr_val_type *stack, int argc)
 {
     int rows = 1, cols = 1;

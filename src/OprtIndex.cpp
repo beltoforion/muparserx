@@ -124,7 +124,7 @@ static std::vector<int> GetPositions(const IValue &idx, bool whole, int size, in
 
 //-----------------------------------------------------------------------------------------------
 /** \brief Index operator implementation
-    \param stack The indexed value followed by the indices. The first index is ParserOptions::indexBase.
+    \param stack The indexed value followed by the indices. The first index is Dialect::indexBase.
     \param argc One more than the number of indices (=dimension) used in the expression. There must
             be 1 or 2 indices since three dimensional data structures are not supported by muParserX.
 
@@ -140,7 +140,7 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 
         const int rows = stack[0]->GetRows();
         const int cols = stack[0]->GetCols();
-        const int base = GetParent()->GetOptions().indexBase;
+        const int base = GetParent()->GetOptions().dialect.indexBase;
         const IValue &idx1 = *stack[1];
 
         // Shortcut for reading a single element

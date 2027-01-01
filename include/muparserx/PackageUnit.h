@@ -62,6 +62,7 @@ public:
     void AddToParser(ParserXBase *pParser) override;
     std::string GetDesc() const override;
     std::string GetPrefix() const override;
+    bool IsPure() const override { return true; }
 };
 
 } // namespace mup

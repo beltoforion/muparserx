@@ -412,7 +412,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int argc, int nret)
         if (!elem.IsNonComplexScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 
-        elems.push_back({elem.GetFloat(), i + GetParent()->GetOptions().indexBase});
+        elems.push_back({elem.GetFloat(), i + GetParent()->GetOptions().dialect.indexBase});
     }
 
     // Nan goes to the end
@@ -455,7 +455,7 @@ FunMatrixFind::FunMatrixFind()
 void FunMatrixFind::Eval(ptr_val_type *stack, int /*argc*/, int nret)
 {
     const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
-    const int base = GetParent()->GetOptions().indexBase;
+    const int base = GetParent()->GetOptions().dialect.indexBase;
 
     // Position when counting by columns or row and column
     std::vector<float_type> pos, col;

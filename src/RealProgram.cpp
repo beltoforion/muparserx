@@ -195,6 +195,16 @@ int RealProgram::AddArithmetic(ERealOp eOp, int a, int b)
 }
 
 //---------------------------------------------------------------------------
+/** \brief Turn a number into a boolean value if the dialect permits it. */
+int RealProgram::ToBool(int n)
+{
+    if (!m_bNumericBool || m_nodes[n].bBool)
+        return n;
+
+    return AddFunction([](const float_type *const *pArg) -> float_type { return *pArg[0] != 0; }, true, &n, 1);
+}
+
+//---------------------------------------------------------------------------
 /** \brief Add the node for a function or operator.
       \return Index of the node or -1 if there is no equivalent for real numbers
   */
@@ -202,7 +212,7 @@ int RealProgram::AddCallback(const RealForm &form, const int *pArg, int nArgs)
 {
     const bool bBoolArgs = form.eOp == roNOT;
     if (form.eOp == roNONE || nArgs < 1 ||
-        std::any_of(pArg, pArg + nArgs, [&](int n) { return m_nodes[n].bBool != bBoolArgs; }))
+        (!m_bNumericBool && std::any_of(pArg, pArg + nArgs, [&](int n) { return m_nodes[n].bBool != bBoolArgs; })))
         return -1;
 
     int res = pArg[0];
@@ -332,7 +342,7 @@ int RealProgram::BuildTree(const RPN &rpn)
                     return -1;
 
                 // A double can not store a boolean value
-                return (m_pRealTarget && m_nodes[stack[1]].bBool) ? -1 : stack[1];
+                return (m_pRealTarget && m_nodes[stack[1]].bBool && !m_bNumericBool) ? -1 : stack[1];
             }
 
             const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
@@ -346,8 +356,13 @@ int RealProgram::BuildTree(const RPN &rpn)
 
         case cmIF:
         case cmSHORTCUT_BEGIN:
-            if (stack.empty() || !m_nodes[stack.back()].bBool)
+            if (stack.empty())
                 return -1;
+
+            stack.back() = ToBool(stack.back());
+            if (!m_nodes[stack.back()].bBool)
+                return -1;
+
             suspend();
             break;
 
@@ -370,7 +385,12 @@ int RealProgram::BuildTree(const RPN &rpn)
             node.arg[0] = pending.back().node;
             pending.pop_back();
             if (m_nodes[node.arg[1]].bBool != node.bBool)
-                return -1;
+            {
+                if (!m_bNumericBool)
+                    return -1;
+
+                node.bBool = false;
+            }
 
             stack.back() = AddNode(node);
             break;
@@ -378,7 +398,11 @@ int RealProgram::BuildTree(const RPN &rpn)
 
         case cmSHORTCUT_END:
         {
-            if (!isComplete() || !m_nodes[stack.back()].bBool)
+            if (!isComplete())
+                return -1;
+
+            stack.back() = ToBool(stack.back());
+            if (!m_nodes[stack.back()].bBool)
                 return -1;
 
             Node node{pTok->AsIPrecedence()->GetPri() == prLOGIC_OR ? roOR : roAND, true};
@@ -774,11 +798,13 @@ void RealProgram::Reset()
 //---------------------------------------------------------------------------
 /** \brief Translate the bytecode.
       \param pJit Generates machine code if it is not a null pointer
+      \param bNumericBool See Dialect::numericBool
       \return false if the expression can not be evaluated by this class
   */
-bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
+bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool bNumericBool)
 {
     Reset();
+    m_bNumericBool = bNumericBool;
     int root = BuildTree(rpn);
     if (root < 0 || m_nodes[root].nDepth > MAX_DEPTH)
     {
@@ -791,7 +817,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
         CompileJit(root, *pJit);
 
     SplitIntoFormulas(root);
-    m_bBool = m_nodes[root].bBool;
+    m_bBool = m_nodes[root].bBool && !bNumericBool;
     m_values.push_back(0);
     Emit(root, &m_values.back());
     m_nodes.clear();

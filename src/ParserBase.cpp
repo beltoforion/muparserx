@@ -101,7 +101,7 @@ ParserXBase::ParserXBase(const ParserOptions &options)
     , m_rpn()
     , m_vStackBuffer()
 {
-    if (m_options.indexBase != 0 && m_options.indexBase != 1)
+    if (m_options.dialect.indexBase != 0 && m_options.dialect.indexBase != 1)
         ThrowError(ErrorContext(ecINVALID_INDEX_BASE));
 
     if (!m_options.linAlg)
@@ -1069,7 +1069,7 @@ const IValue &ParserXBase::ParseFromString() const
 {
     CreateRPN();
     if (m_options.optimize)
-        m_rpn.FoldConstants();
+        m_rpn.FoldConstants(m_options.dialect.numericBool);
 
     // Switch to RPN
     m_vStackBuffer.assign(m_rpn.GetRequiredStackSize(), ptr_val_type());
@@ -1089,7 +1089,8 @@ const IValue &ParserXBase::ParseFromString() const
     m_pParserEngine = &ParserXBase::ParseFromRPN;
 
     // The result of an expression consisting of a single variable is the variable itself
-    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get()) && m_rpn.GetSize() > 1)
+    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.dialect.numericBool) &&
+        m_rpn.GetSize() > 1)
         m_pParserEngine = &ParserXBase::EvalReal;
 
     return (this->*m_pParserEngine)();
@@ -1110,6 +1111,7 @@ const IValue &ParserXBase::ParseFromRPN() const
     }
 
     const ptr_tok_type *pRPN = &(m_rpn.GetData()[0]);
+    const bool bNumericBool = m_options.dialect.numericBool;
 
     int sidx = -1;
     m_vIndexedValues.clear();
@@ -1159,7 +1161,7 @@ const IValue &ParserXBase::ParseFromRPN() const
                 val.Reset(m_cache.CreateFromCache());
 
             *val = (float_type) static_cast<TokenIndexLast *>(pTok)->GetLast(*pStack[m_vIndexedValues.back()],
-                                                                             m_options.indexBase);
+                                                                             m_options.dialect.indexBase);
         }
             continue;
 
@@ -1170,7 +1172,10 @@ const IValue &ParserXBase::ParseFromRPN() const
             int nArgs = pIdxOprt->GetArgsPresent();
             sidx -= nArgs - 1;
             MUP_VERIFY(sidx >= 0);
-            pIdxOprt->Eval(&pStack[sidx], nArgs, 1);
+            if (bNumericBool)
+                pIdxOprt->EvalNumericBool(&pStack[sidx], nArgs, 1);
+            else
+                pIdxOprt->Eval(&pStack[sidx], nArgs, 1);
         }
             continue;
 
@@ -1196,7 +1201,10 @@ const IValue &ParserXBase::ParseFromRPN() const
 
             try
             {
-                pFun->Eval(&pStack[sidx], nArgs, pFun->GetRetsPresent());
+                if (bNumericBool)
+                    pFun->EvalNumericBool(&pStack[sidx], nArgs, pFun->GetRetsPresent());
+                else
+                    pFun->Eval(&pStack[sidx], nArgs, pFun->GetRetsPresent());
             }
             catch (ParserError &exc)
             {
@@ -1235,7 +1243,7 @@ const IValue &ParserXBase::ParseFromRPN() const
 
         case cmIF:
             MUP_VERIFY(sidx >= 0);
-            if (pStack[sidx--]->GetBool() == false)
+            if (!IsTrue(*pStack[sidx--]))
                 i += static_cast<TokenIfThenElse *>(pTok)->GetOffset();
             continue;
 
@@ -1247,8 +1255,10 @@ const IValue &ParserXBase::ParseFromRPN() const
             if (pTok->AsIPrecedence()->GetPri() == prLOGIC_OR)
             {
                 // occur short circuit feature
-                if (pStack[sidx]->GetBool() == true)
+                if (IsTrue(*pStack[sidx]))
                 {
+                    if (bNumericBool)
+                        SetNumber(pStack[sidx], 1);
                     i += static_cast<IOprtBinShortcut *>(pTok)->GetOffset();
                 }
                 else
@@ -1260,8 +1270,10 @@ const IValue &ParserXBase::ParseFromRPN() const
             else // logic and
             {
                 // occur short circuit feature
-                if (pStack[sidx]->GetBool() == false)
+                if (!IsTrue(*pStack[sidx]))
                 {
+                    if (bNumericBool)
+                        SetNumber(pStack[sidx], 0);
                     i += static_cast<IOprtBinShortcut *>(pTok)->GetOffset();
                 }
                 else
@@ -1273,14 +1285,41 @@ const IValue &ParserXBase::ParseFromRPN() const
             continue;
 
         case cmSHORTCUT_END:
-            pStack[sidx]->GetBool(); // the second operand must be boolean too
+        {
+            const bool bTrue = IsTrue(*pStack[sidx]); // the second operand must be boolean too
+            if (bNumericBool)
+                SetNumber(pStack[sidx], bTrue);
+        }
             continue;
 
         default: Error(ecINTERNAL_ERROR);
         } // switch token
     } // for all RPN tokens
 
+    if (bNumericBool && pStack[0]->GetType() == 'b' && !pStack[0]->IsVariable())
+        SetNumber(pStack[0], pStack[0]->GetFloat());
+
     return *pStack[0];
+}
+
+//---------------------------------------------------------------------------
+/** \brief Evaluate a condition. */
+bool ParserXBase::IsTrue(const IValue &val) const
+{
+    if (m_options.dialect.numericBool && val.IsNonComplexScalar())
+        return val.GetFloat() != 0;
+
+    return val.GetBool();
+}
+
+//---------------------------------------------------------------------------
+/** \brief Replace a value on the stack. A variable located there is not changed. */
+void ParserXBase::SetNumber(ptr_val_type &val, float_type num) const
+{
+    if (val->IsVariable())
+        val.Reset(m_cache.CreateFromCache());
+
+    *val = num;
 }
 
 //---------------------------------------------------------------------------

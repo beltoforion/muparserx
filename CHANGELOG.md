@@ -1,5 +1,12 @@
 # Changelog
 
+## V5.0.0 (beta 4, in development)
+### Changes since beta 3
+
+  - The language of the expressions is a setting: `ParserX p({.dialect = dialectMuparser()});` reads expressions like muparser, `dialectMatlab()` like MATLAB. See [Dialects](#dialects).
+  - The settings `packages`, `indexStyle` and `indexBase` belong to the dialect now: `{.packages = pckALL_COMPLEX}` is `{.dialect = dialectStandard(pckALL_COMPLEX)}`, `{.indexBase = 1}` is `{.dialect = {.indexBase = 1}}`. The short form `ParserX p(pckALL_COMPLEX);` did not change.
+  - Names starting with `inf` or `nan` can be used for variables: `info`, `nano`. This was an error.
+
 ## V5.0.0 (beta 3, 20270101)
 ### Changes since beta 2
 
@@ -61,7 +68,7 @@
     - Matrix literals use square brackets, rows are separated by semicolons: `[1,2;3,4]` or `[1 2;3 4]`
     - Matrices can be combined: `[A,B]` and `[A;B]`
     - The index operator is still `A[0,1]`. `A[k]` counts the elements column by column.
-    - The syntax of the index can be changed: `ParserX p({.indexStyle = idxPARENTHESES, .indexBase = 1});` selects `m(1,2)` like in MATLAB. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
+    - The syntax of the index can be changed: `ParserX p({.dialect = {.indexStyle = idxPARENTHESES, .indexBase = 1}});` selects `m(1,2)` like in MATLAB. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
     - Ranges: `1:5`, `0:0.1:1`. They can be used as an index: `v[1:3]`, `A[0,:]`, `v[1:end]`
     - New element-wise operators `.*`, `./` and `.^`
     - Scalars can be added to, subtracted from and multiplied with matrices: `A+1`, `1-A`, `2*A`, `A/2`
@@ -145,16 +152,14 @@ Settings are passed to the constructor and can not be changed later. Everything 
 ```cpp
 ParserX a;                                                   // default
 ParserX b(pckALL_COMPLEX);                                   // short form, selects only the packages
-ParserX c({.indexStyle = idxPARENTHESES, .indexBase = 1});   // m(1,2) like in MATLAB
+ParserX c({.dialect = dialectMatlab(), .optimize = false});
 
-int base = c.GetOptions().indexBase;
+int base = c.GetOptions().dialect.indexBase;
 ```
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `packages` | `pckALL_NON_COMPLEX` | The built-in functions and operators. `pckALL_COMPLEX` calculates with complex numbers. |
-| `indexStyle` | `idxBRACKETS` | `m[0,1]`. Use `idxPARENTHESES` for `m(0,1)`. |
-| `indexBase` | 0 | Index of the first element, 0 or 1. Everything else is an error. |
+| `dialect` | `dialectStandard()` | [The language of the expressions](#dialects): functions, operators and syntax |
 | `autoCreateVar` | `false` | Create unknown variables automatically |
 | `optimize` | `true` | Calculate constant parts only once and evaluate real numbers the fast way |
 | `seed` | - | Start value of the random numbers, without one they are different for each run |
@@ -163,6 +168,55 @@ int base = c.GetOptions().indexBase;
 | `messages` | `messagesEnglish()` | [Language of the error messages](#language-of-the-error-messages) |
 
 C++ requires the order of this table.
+
+### Dialects
+
+A dialect contains everything that decides how an expression is written and what it means:
+
+```cpp
+ParserX a({.dialect = dialectStandard(pckALL_COMPLEX)});             // same as ParserX a(pckALL_COMPLEX)
+ParserX b({.dialect = dialectMuparser()});
+ParserX c({.dialect = dialectMatlab(), .autoCreateVar = true});      // assignments create variables like in MATLAB
+```
+
+| | `dialectStandard()` | `dialectMuparser()` | `dialectMatlab()` |
+|---|---|---|---|
+| Functions and constants | all of muparserx | only those of muparser, i.e. `avg`, `rint`, `_pi` | named like in MATLAB, no others |
+| Numbers | real, `pckALL_COMPLEX`: complex | real | complex |
+| First element of a matrix | `m[0,0]` | `m[0,0]` | `m(1,1)` |
+| `(1<2)*3` | error | 3 | 3 |
+| `5 && 1` | error | 1 | 1 |
+| `2^3^2` | 512 | 512 | 64 |
+| `3 & 5` | 1, bitwise | error | 1, logical |
+| Separators of statements | `;` and line break | `,` | `;` `,` and line break |
+| Comments | `#` | none | `%` |
+| Strings | `"text"` | `"text"`, for your own functions | `'text'` and `"text"` |
+
+Matrices and ranges are a part of all dialects, `dialectMuparser()` accepts expressions that are errors in muparser. `dialectMatlab()` covers expressions, not programs: there is no `if`, `for` or `function`. Empty matrices, assignments to elements that do not exist and sums of a matrix and a vector are errors, `i` can not be used as a variable.
+
+Each member can be changed, this is the syntax of MATLAB for the index with everything else unchanged:
+
+```cpp
+ParserX p({.dialect = {.indexStyle = idxPARENTHESES, .indexBase = 1}});
+```
+
+| Member | Default | Meaning |
+|---|---|---|
+| `packages` | `builtInPackages(pckALL_NON_COMPLEX)` | The functions, operators, constants and formats of values |
+| `indexStyle` | `idxBRACKETS` | `m[0,1]`. Use `idxPARENTHESES` for `m(0,1)`. |
+| `indexBase` | 0 | Index of the first element, 0 or 1. Everything else is an error. |
+| `numericBool` | `false` | Boolean values are the numbers 0 and 1, all numbers except 0 are true |
+| `separators` | `"\n;"` | Characters separating statements: line break, semicolon or comma |
+| `whitespace` | `" "` | Characters without a meaning |
+| `comment` | `'#'` | Starts a comment, 0 if there are none |
+
+Your own functions are a class derived from `IPackage`. Add it to the packages of an existing dialect:
+
+```cpp
+Dialect dialect = dialectMatlab();
+dialect.packages.push_back(&myPackage);
+ParserX p({.dialect = dialect});
+```
 
 ### Language of the error messages
 

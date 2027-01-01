@@ -44,6 +44,7 @@
 #include <optional>
 #include <random>
 
+#include "Dialect.h"
 #include "IJit.h"
 #include "ILinAlg.h"
 #include "IOprt.h"
@@ -68,22 +69,16 @@ namespace mup
     They are passed to the constructor and can not be changed later:
 
     \code
-      ParserX p({.packages = pckALL_COMPLEX, .indexStyle = idxPARENTHESES, .indexBase = 1});
+      ParserX p({.dialect = dialectMatlab(), .autoCreateVar = true});
     \endcode
   */
 struct ParserOptions
 {
-    /** \brief The built-in functions and operators, a combination of EPackages. */
-    unsigned packages = pckALL_NON_COMPLEX;
+    /** \brief The language of the expressions: syntax, functions and operators.
 
-    /** \brief The brackets of the index operator: m[1,2] or m(1,2). The other form is an error. */
-    EIndexStyle indexStyle = idxBRACKETS;
-
-    /** \brief Index of the first element, either 0 or 1. MATLAB uses idxPARENTHESES and 1.
-
-        The keyword "end" and the positions returned by max, min and sort depend on it too.
+        i.e. dialectMuparser(), dialectMatlab() or dialectStandard(pckALL_COMPLEX)
       */
-    int indexBase = 0;
+    Dialect dialect = {};
 
     /** \brief Create unknown variables automatically. */
     bool autoCreateVar = false;
@@ -234,6 +229,8 @@ private:
     void ApplyOprtShortcut(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyIfElse(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyRemainingOprt(Stack<ptr_tok_type> &a_stOpt) const;
+    bool IsTrue(const IValue &val) const;
+    void SetNumber(ptr_val_type &val, float_type num) const;
     const IValue &ParseFromString() const;
     const IValue &ParseFromRPN() const;
     const IValue &EvalReal() const;

@@ -94,7 +94,7 @@ endif()
 
 if(BUILD_TESTS)
     enable_testing()
-    add_executable(muparserx_test tests/main.cpp tests/Test.cpp tests/TestJit.cpp)
+    add_executable(muparserx_test tests/main.cpp tests/Test.cpp tests/TestJit.cpp tests/TestDialect.cpp)
     target_link_libraries(muparserx_test PRIVATE muparserx::muparserx muparserx_options)
     add_test(NAME muparserx_test COMMAND muparserx_test)
     if(MUPARSERX_SLJIT)

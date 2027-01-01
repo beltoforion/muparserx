@@ -49,6 +49,13 @@ public:
     virtual std::string GetDesc() const = 0;
     virtual std::string GetPrefix() const = 0;
 
+    /** \brief Returns true if the callbacks of this package have no side effects.
+
+        Dialect::packages only: They are calculated in advance if their arguments are constant, like
+        callbacks with the flag IToken::flPURE. Those with the flag IToken::flVOLATILE are not.
+      */
+    virtual bool IsPure() const { return false; }
+
 protected:
     IPackage();
     virtual ~IPackage();

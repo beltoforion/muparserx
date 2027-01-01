@@ -64,6 +64,7 @@ static float_type GetReal(const ICallback &fun, const ptr_val_type *stack, int a
 //------------------------------------------------------------------------------
 // Adding zero turns -0 into 0
 static float_type Round(float_type x) { return std::round(x) + 0; }
+static float_type Rint(float_type x) { return std::floor(x + (float_type)0.5) + 0; }
 static float_type Floor(float_type x) { return std::floor(x) + 0; }
 static float_type Ceil(float_type x) { return std::ceil(x) + 0; }
 static float_type Fix(float_type x) { return std::trunc(x) + 0; }
@@ -101,6 +102,7 @@ static float_type Mod(float_type x, float_type y)
 MUP_UNARY_FUNC(FunSin, "sin", std::sin, "sine function")
 MUP_UNARY_FUNC(FunCos, "cos", std::cos, "cosine function")
 MUP_UNARY_FUNC(FunTan, "tan", std::tan, "tangens function")
+MUP_UNARY_FUNC(FunCot, "cot", 1 / std::tan, "cotangens function")
 // arcus functions
 MUP_UNARY_FUNC(FunASin, "asin", std::asin, "arcus sine")
 MUP_UNARY_FUNC(FunACos, "acos", std::acos, "arcus cosine")
@@ -109,6 +111,7 @@ MUP_UNARY_FUNC(FunATan, "atan", std::atan, "arcus tangens")
 MUP_UNARY_FUNC(FunSinH, "sinh", std::sinh, "hyperbolic sine")
 MUP_UNARY_FUNC(FunCosH, "cosh", std::cosh, "hyperbolic cosine")
 MUP_UNARY_FUNC(FunTanH, "tanh", std::tanh, "hyperbolic tangens")
+MUP_UNARY_FUNC(FunCotH, "coth", 1 / std::tanh, "hyperbolic cotangens")
 // hyperbolic arcus functions
 MUP_UNARY_FUNC(FunASinH, "asinh", std::asinh, "hyperbolic arcus sine")
 MUP_UNARY_FUNC(FunACosH, "acosh", std::acosh, "hyperbolic arcus cosine")
@@ -125,6 +128,7 @@ MUP_UNARY_FUNC(FunExp, "exp", std::exp, "exp(x) - e to the power of x")
 MUP_UNARY_FUNC(FunAbs, "abs", std::fabs, "abs(x) - absolute value of x")
 // rounding
 MUP_UNARY_FUNC(FunRound, "round", Round, "round(x) - Rounds to the nearest integer, 0.5 is rounded away from zero.")
+MUP_UNARY_FUNC(FunRint, "rint", Rint, "rint(x) - Rounds to the nearest integer, 0.5 is rounded up.")
 MUP_UNARY_FUNC(FunFloor, "floor", Floor, "floor(x) - Rounds towards negative infinity.")
 MUP_UNARY_FUNC(FunCeil, "ceil", Ceil, "ceil(x) - Rounds towards positive infinity.")
 MUP_UNARY_FUNC(FunFix, "fix", Fix, "fix(x) - Rounds towards zero.")

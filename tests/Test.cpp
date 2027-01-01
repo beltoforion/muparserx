@@ -193,6 +193,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestValueOprt);
     AddTest(&ParserTester::TestFunctions);
     AddTest(&ParserTester::TestJit);
+    AddTest(&ParserTester::TestDialect);
 
     ParserTester::c_iCount = 0;
 }
@@ -2294,7 +2295,7 @@ int ParserTester::TestLinAlg()
 
     std::unique_ptr<ParserX> p1(new ParserX(pckALL_COMPLEX));
     Check(*p1, "det([2 0;0 4])", (float_type)8);
-    p1.reset(new ParserX({.packages = pckALL_COMPLEX, .linAlg = std::make_shared<TestAlg>()}));
+    p1.reset(new ParserX({.dialect = dialectStandard(pckALL_COMPLEX), .linAlg = std::make_shared<TestAlg>()}));
     Check(*p1, "det([2 0;0 4])", (float_type)42);
     Check(*p1, "det([1i 1;1 1])", (float_type)43);
     Check(*p1, "([1 2;3 4]\\[5;6])[1]", (float_type)3);
@@ -2631,7 +2632,7 @@ int ParserTester::TestRealProgram()
         {
             Value a, b, c;
             ParserX p(Options(ePackages));
-            ParserX pGeneral({.packages = ePackages, .optimize = false});
+            ParserX pGeneral({.dialect = dialectStandard(ePackages), .optimize = false});
             for (ParserX *pParser : {&p, &pGeneral})
             {
                 pParser->DefineVar("a", Variable(&a));
@@ -2673,7 +2674,7 @@ int ParserTester::TestRealProgram()
                 {
                     ParserTester::c_iCount++;
                     float_type fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
-                    ParserX pReal({.packages = ePackages, .optimize = bOptimize, .jit = m_pJit});
+                    ParserX pReal({.dialect = dialectStandard(ePackages), .optimize = bOptimize, .jit = m_pJit});
                     pReal.DefineVar("a", &fa);
                     pReal.DefineVar("b", &fb);
                     pReal.DefineVar("c", &fc);
@@ -2826,7 +2827,7 @@ int ParserTester::TestRealProgram()
         const float_type values[] = {0, -0.0, 1, -1, 1.1, -0.7, 3, 10, -123.456, 1e30, 1e-30, inf, -inf, nan};
         float_type a = 0, b = 0;
         ParserX p(Options(ePackages));
-        ParserX pGeneral({.packages = ePackages, .optimize = false});
+        ParserX pGeneral({.dialect = dialectStandard(ePackages), .optimize = false});
         for (ParserX *pParser : {&p, &pGeneral})
         {
             pParser->DefineVar("a", &a);
@@ -2928,7 +2929,7 @@ int ParserTester::TestOptimizer()
         try
         {
             Value x = 2.0;
-            ParserX p({.packages = pckALL_COMPLEX, .autoCreateVar = true, .optimize = test.bOptimize});
+            ParserX p({.dialect = dialectStandard(pckALL_COMPLEX), .autoCreateVar = true, .optimize = test.bOptimize});
             p.DefineVar("x", Variable(&x));
             p.DefineFun(new FunCount("count", nCalls, IToken::flNONE));
             p.DefineFun(new FunCount("pure", nPureCalls, IToken::flPURE));
@@ -2963,7 +2964,7 @@ int ParserTester::TestOptimizer()
         std::string sMsg[2];
         for (int i = 0; i < 2; ++i)
         {
-            ParserX p({.packages = pckALL_COMPLEX, .optimize = i == 0});
+            ParserX p({.dialect = dialectStandard(pckALL_COMPLEX), .optimize = i == 0});
             p.SetExpr(szExpr);
             for (int n = 0; n < 2; ++n)
             {
@@ -3079,7 +3080,8 @@ int ParserTester::TestIndexStyle()
             Value a((float_type)0), b((float_type)0), v(matrix_type(1, 3, std::vector<float_type>{10, 20, 30})),
                 mat(matrix_type(2, 3, std::vector<float_type>{1, 4, 2, 5, 3, 6}));
 
-            ParserX parser({.packages = package, .indexStyle = test.style, .indexBase = test.base});
+            ParserX parser(
+                {.dialect = {.packages = builtInPackages(package), .indexStyle = test.style, .indexBase = test.base}});
             parser.DefineVar("a", Variable(&a));
             parser.DefineVar("b", Variable(&b));
             parser.DefineVar("v", Variable(&v));
@@ -3122,7 +3124,7 @@ int ParserTester::TestIndexStyle()
         ParserTester::c_iCount++;
         try
         {
-            ParserX p({.indexBase = base});
+            ParserX p({.dialect = {.indexBase = base}});
             *m_stream << "\n  first index " << base << " accepted";
             iNumErr++;
         }
@@ -3744,7 +3746,7 @@ int ParserTester::TestFunctions()
             ParserTester::c_iCount++;
             try
             {
-                ParserX p(Options(package)), pGeneral({.packages = package, .optimize = false});
+                ParserX p(Options(package)), pGeneral({.dialect = dialectStandard(package), .optimize = false});
                 for (ParserX *pParser : {&p, &pGeneral})
                 {
                     define(*pParser);
@@ -4097,7 +4099,7 @@ int ParserTester::TestMuparser()
                 Value value[] = {1., 2., 3.};
                 const char *szName[] = {"a", "b", "c"};
 
-                ParserX p({.packages = (unsigned)((mode & 1) ? pckALL_COMPLEX : pckALL_NON_COMPLEX),
+                ParserX p({.dialect = dialectStandard((mode & 1) ? pckALL_COMPLEX : pckALL_NON_COMPLEX),
                            .optimize = (mode & 2) != 0});
                 for (int i = 0; i < 3; ++i)
                     p.DefineVar(szName[i], (mode & 4) ? Variable(&real[i]) : Variable(&value[i]));
@@ -4246,18 +4248,20 @@ int ParserTester::TestInterface()
     {
         const ParserX p;
         const ParserOptions &opt = p.GetOptions();
-        check(opt.packages == pckALL_NON_COMPLEX && p.IsFunDefined("atan2") && !p.IsConstDefined("i"),
+        check(opt.dialect.packages == builtInPackages(pckALL_NON_COMPLEX) && p.IsFunDefined("atan2") &&
+                  !p.IsConstDefined("i"),
               "real numbers are the default");
-        check(opt.indexStyle == idxBRACKETS && opt.indexBase == 0, "default of the index operator");
+        check(opt.dialect.indexStyle == idxBRACKETS && opt.dialect.indexBase == 0, "default of the index operator");
         check(!opt.autoCreateVar && opt.optimize && opt.linAlg && !opt.jit, "other defaults");
 
-        ParserX pOther({.packages = pckALL_COMPLEX, .indexBase = 1, .autoCreateVar = true});
+        ParserX pOther(
+            {.dialect = {.packages = builtInPackages(pckALL_COMPLEX), .indexBase = 1}, .autoCreateVar = true});
         check(pOther.IsConstDefined("i"), "packages");
         const ParserX pCopy(pOther);
-        check(pCopy.GetOptions().indexBase == 1 && pCopy.GetOptions().autoCreateVar, "options of a copy");
+        check(pCopy.GetOptions().dialect.indexBase == 1 && pCopy.GetOptions().autoCreateVar, "options of a copy");
         pOther = p;
-        check(pOther.GetOptions().indexBase == 0 && !pOther.IsConstDefined("i"), "options after an assignment");
-        check(ParserX(pckALL_COMPLEX).GetOptions().packages == pckALL_COMPLEX, "short form");
+        check(pOther.GetOptions().dialect.indexBase == 0 && !pOther.IsConstDefined("i"), "options after an assignment");
+        check(ParserX(pckALL_COMPLEX).GetOptions().dialect.packages == builtInPackages(pckALL_COMPLEX), "short form");
     }
 
     // Null pointers
@@ -4496,7 +4500,7 @@ int ParserTester::TestInterface()
         std::streambuf *pBuffer = console().rdbuf(output.rdbuf());
         ParserXBase::EnableDebugDump(true, true);
         const EErrorCodes code = error([] {
-            ParserX p({.indexStyle = idxPARENTHESES, .indexBase = 1});
+            ParserX p({.dialect = {.indexStyle = idxPARENTHESES, .indexBase = 1}});
             float_type a = 1;
             p.DefineVar("a", &a);
             p.SetExpr("a>0 && true ? sin(a)+[1 2](1) : -a!\n2");
@@ -4573,7 +4577,7 @@ int ParserTester::TestInterface()
               "german message of GetExprVar");
         p.SetExpr("\"a\"");
         check(message([&] { p.EvalFloat(); }).starts_with("Der Wert "), "german message of EvalFloat");
-        check(message([] { ParserX q({.indexBase = 2, .messages = messagesGerman()}); }) ==
+        check(message([] { ParserX q({.dialect = {.indexBase = 2}, .messages = messagesGerman()}); }) ==
                   "Der erste Index muss 0 oder 1 sein.",
               "german message of the constructor");
 
@@ -4823,9 +4827,10 @@ int ParserTester::Run()
 ParserOptions ParserTester::Options(unsigned packages) const
 {
     if (m_bMatlabIndex)
-        return {.packages = packages, .indexStyle = idxPARENTHESES, .indexBase = 1, .jit = m_pJit};
+        return {.dialect = {.packages = builtInPackages(packages), .indexStyle = idxPARENTHESES, .indexBase = 1},
+                .jit = m_pJit};
 
-    return {.packages = packages, .jit = m_pJit};
+    return {.dialect = dialectStandard(packages), .jit = m_pJit};
 }
 
 //---------------------------------------------------------------------------

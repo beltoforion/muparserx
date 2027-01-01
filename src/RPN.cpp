@@ -165,9 +165,10 @@ void RPN::Finalize()
 /** \brief Evaluate a callback in advance.
       \param pFun The callback
       \param pArgs Pointer to its first argument
+      \param bNumericBool See Dialect::numericBool
       \return The result or a null pointer if the callback must be evaluated at runtime
 */
-static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs)
+static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs, bool bNumericBool)
 {
     const int argc = pFun->GetArgsPresent();
     std::vector<ptr_val_type> stack(std::max({argc, pFun->GetRetc(), 1}));
@@ -180,7 +181,10 @@ static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs)
 
     try
     {
-        pFun->Eval(&stack[0], argc, 1);
+        if (bNumericBool)
+            pFun->EvalNumericBool(&stack[0], argc, 1);
+        else
+            pFun->Eval(&stack[0], argc, 1);
     }
     catch (ParserError &)
     {
@@ -202,7 +206,7 @@ static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs)
 
     The order of the calculation does not change, "a*2*3" is still (a*2)*3.
 */
-void RPN::FoldConstants()
+void RPN::FoldConstants(bool bNumericBool)
 {
     token_vec_type vRPN;
     vRPN.reserve(m_vRPN.size());
@@ -217,7 +221,7 @@ void RPN::FoldConstants()
                 return arg->GetCode() == cmVAL && !arg->AsIValue()->IsVariable();
             });
 
-            Value *pResult = bConst ? Precalculate(pFun, vRPN.data() + (args - vRPN.begin())) : nullptr;
+            Value *pResult = bConst ? Precalculate(pFun, vRPN.data() + (args - vRPN.begin()), bNumericBool) : nullptr;
             if (pResult != nullptr)
             {
                 vRPN.erase(args, vRPN.end());
