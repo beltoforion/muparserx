@@ -107,6 +107,9 @@ ParserXBase::ParserXBase(const ParserOptions &options)
     if (!m_options.linAlg)
         m_options.linAlg = std::make_shared<LinAlg>();
 
+    if (m_options.seed)
+        m_pRandom = std::make_unique<std::mt19937_64>(*m_options.seed);
+
     InitTokenReader();
 }
 
@@ -199,6 +202,7 @@ void ParserXBase::Assign(const ParserXBase &ref)
     m_sInfixOprtChars = ref.m_sInfixOprtChars;
 
     m_options = ref.m_options;
+    m_pRandom = m_options.seed ? std::make_unique<std::mt19937_64>(*m_options.seed) : nullptr;
 
     // Things that should not be copied:
     // - m_vStackBuffer
@@ -363,6 +367,18 @@ void ParserXBase::ReInit() const
 //---------------------------------------------------------------------------
 /** \brief The settings passed to the constructor, linAlg is never a null pointer. */
 const ParserOptions &ParserXBase::GetOptions() const { return m_options; }
+
+//---------------------------------------------------------------------------
+/** \brief The random number generator used by rand, randn and randi. */
+std::mt19937_64 &ParserXBase::GetRandomGenerator()
+{
+    if (m_pRandom)
+        return *m_pRandom;
+
+    // One generator per thread, parsers can be used in several threads
+    static thread_local std::mt19937_64 gen(std::random_device{}());
+    return gen;
+}
 
 //---------------------------------------------------------------------------
 /** \brief Adds a new package to the parser.

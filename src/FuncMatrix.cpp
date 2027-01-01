@@ -43,6 +43,7 @@
 #include <cassert>
 #include <complex>
 #include <iostream>
+#include <numbers>
 #include <random>
 #include <utility>
 #include <vector>
@@ -66,35 +67,32 @@ int ToMatrixDim(int_type v)
     return static_cast<int>(std::min<int_type>(v, INT_MAX));
 }
 
-/** \brief The random number generator. One per thread, parsers can be used in several threads. */
-std::mt19937_64 &Generator()
-{
-    static thread_local std::mt19937_64 gen(std::random_device{}());
-    return gen;
-}
-
 /** \brief Returns a random number, 0 is included and 1 is not. */
-float_type Random() { return (float_type)(Generator()() >> 11) * 0x1p-53; }
+float_type Random(std::mt19937_64 &gen) { return (float_type)(gen() >> 11) * 0x1p-53; }
 
-/** \brief Returns a normally distributed random number. */
-float_type RandomNormal()
+/** \brief Returns a normally distributed random number.
+
+    std::normal_distribution depends on the standard library and has a state.
+  */
+float_type RandomNormal(std::mt19937_64 &gen)
 {
-    static thread_local std::normal_distribution<float_type> dist;
-    return dist(Generator());
+    const float_type radius = std::sqrt(-2 * std::log(1 - Random(gen)));
+    return radius * std::cos(2 * std::numbers::pi_v<float_type> * Random(gen));
 }
 
 /** \brief Create a matrix of random numbers.
       \param stack The dimensions of the matrix
   */
 template <typename TRandom>
-matrix_type RandomMatrix(const ICallback &fun, const ptr_val_type *stack, int argc, TRandom random)
+matrix_type RandomMatrix(const ICallback &fun, const ptr_val_type *stack, int argc, std::mt19937_64 &gen,
+                         TRandom random)
 {
     if (argc > 2)
         throw ParserError(ErrorContext(ecINVALID_NUMBER_OF_PARAMETERS, fun.GetExprPos(), fun.GetIdent()));
 
     const int_type m = (argc == 0) ? 1 : stack[0]->GetInteger(), n = (argc < 2) ? m : stack[1]->GetInteger();
     matrix_type mat(ToMatrixDim(m), ToMatrixDim(n), 0.0);
-    std::generate_n(mat.GetData<float_type>(), mat.GetRows() * mat.GetCols(), random);
+    std::generate_n(mat.GetData<float_type>(), mat.GetRows() * mat.GetCols(), [&]() { return random(gen); });
     return mat;
 }
 } // namespace
@@ -248,9 +246,9 @@ FunMatrixRand::FunMatrixRand()
 void FunMatrixRand::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc == 0)
-        Return(stack, 0, Random());
+        Return(stack, 0, Random(GetParent()->GetRandomGenerator()));
     else
-        Return(stack, 0, RandomMatrix(*this, stack, argc, Random));
+        Return(stack, 0, RandomMatrix(*this, stack, argc, GetParent()->GetRandomGenerator(), Random));
 }
 
 //-----------------------------------------------------------------------
@@ -278,9 +276,9 @@ FunMatrixRandn::FunMatrixRandn()
 void FunMatrixRandn::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc == 0)
-        Return(stack, 0, RandomNormal());
+        Return(stack, 0, RandomNormal(GetParent()->GetRandomGenerator()));
     else
-        Return(stack, 0, RandomMatrix(*this, stack, argc, RandomNormal));
+        Return(stack, 0, RandomMatrix(*this, stack, argc, GetParent()->GetRandomGenerator(), RandomNormal));
 }
 
 //-----------------------------------------------------------------------
@@ -328,8 +326,10 @@ void FunMatrixRandi::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     if (first > last)
         throw ParserError(ErrorContext(ecINVALID_PARAMETER, GetExprPos(), GetIdent(), 'i', 'i', 1));
 
-    std::uniform_int_distribution<int_type> dist(first, last);
-    Return(stack, 0, RandomMatrix(*this, stack + 1, argc - 1, [&]() { return (float_type)dist(Generator()); }));
+    const auto random = [first, num = (float_type)last - first + 1](std::mt19937_64 &gen) {
+        return first + std::floor(Random(gen) * num);
+    };
+    Return(stack, 0, RandomMatrix(*this, stack + 1, argc - 1, GetParent()->GetRandomGenerator(), random));
 }
 
 //-----------------------------------------------------------------------

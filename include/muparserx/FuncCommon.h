@@ -170,6 +170,32 @@ public:
 }; // class FunNorm
 
 //------------------------------------------------------------------------------
+/** \brief Scalar product of two vectors.
+      \ingroup functions
+  */
+class FunDot : public ICallback
+{
+public:
+    FunDot();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunDot
+
+//------------------------------------------------------------------------------
+/** \brief Cross product of two vectors with three elements.
+      \ingroup functions
+  */
+class FunCross : public ICallback
+{
+public:
+    FunCross();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunCross
+
+//------------------------------------------------------------------------------
 /** \brief Parser function callback for determining the number of elements of an array.
       \ingroup functions
   */

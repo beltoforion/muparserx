@@ -456,6 +456,99 @@ const char *FunNorm::GetDesc() const { return "norm(v) - Returns the length of a
 IToken *FunNorm::Clone() const { return new FunNorm(*this); }
 
 //------------------------------------------------------------------------------
+/** \brief Product of two numbers. Real ones are treated separately, the complex product of inf and 0 is different. */
+static cmplx_type Multiply(const cmplx_type &a, const cmplx_type &b)
+{
+    return (a.imag() == 0 && b.imag() == 0) ? cmplx_type(a.real() * b.real()) : a * b;
+}
+
+//------------------------------------------------------------------------------
+static Value ToValue(const cmplx_type &val) { return (val.imag() == 0) ? Value(val.real()) : Value(val); }
+
+//------------------------------------------------------------------------------
+/** \brief Get the elements of two vectors of the same length, rows and columns can be combined. */
+static std::vector<cmplx_type> GetVector(ptr_val_type *stack, int arg)
+{
+    const int num = GetElementCount(stack + arg, 1);
+    if (num != GetElementCount(stack, 1))
+        throw MatrixError("Matrix dimension mismatch");
+
+    Value buf;
+    std::vector<cmplx_type> res(num);
+    for (int i = 0; i < num; ++i)
+        res[i] = GetElement(stack + arg, 1, i, buf).GetComplex();
+
+    return res;
+}
+
+//------------------------------------------------------------------------------
+//
+// class FunDot
+//
+//------------------------------------------------------------------------------
+
+FunDot::FunDot()
+    : ICallback(cmFUNC, "dot", 2)
+{}
+
+//------------------------------------------------------------------------------
+void FunDot::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    const std::vector<cmplx_type> a = GetVector(stack, 0), b = GetVector(stack, 1);
+    cmplx_type res = 0;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        res += Multiply(std::conj(a[i]), b[i]);
+
+    if (res.imag() == 0)
+        Return(stack, 0, res.real());
+    else
+        Return(stack, 0, res);
+}
+
+//------------------------------------------------------------------------------
+const char *FunDot::GetDesc() const { return "dot(a,b) - Returns the scalar product of two vectors."; }
+
+//------------------------------------------------------------------------------
+IToken *FunDot::Clone() const { return new FunDot(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunCross
+//
+//------------------------------------------------------------------------------
+
+FunCross::FunCross()
+    : ICallback(cmFUNC, "cross", 2)
+{}
+
+//------------------------------------------------------------------------------
+void FunCross::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    const std::vector<cmplx_type> a = GetVector(stack, 0), b = GetVector(stack, 1);
+    if (a.size() != 3)
+        throw MatrixError("Vectors with three elements expected");
+
+    // The result has the shape of the first argument
+    matrix_type res(stack[0]->GetRows(), stack[0]->GetCols(), 0.0);
+    for (int i = 0; i < 3; ++i)
+    {
+        const int j = (i + 1) % 3, k = (i + 2) % 3;
+        res.Set(i % res.GetRows(), i / res.GetRows(), ToValue(Multiply(a[j], b[k]) - Multiply(a[k], b[j])));
+    }
+
+    Return(stack, 0, res);
+}
+
+//------------------------------------------------------------------------------
+const char *FunCross::GetDesc() const
+{
+    return "cross(a,b) - Returns the cross product of two vectors with three elements.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunCross::Clone() const { return new FunCross(*this); }
+
+//------------------------------------------------------------------------------
 //
 // class FunNumel
 //

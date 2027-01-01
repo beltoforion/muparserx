@@ -39,7 +39,10 @@
 #include <string>
 #include <iostream>
 #include <map>
+#include <cstdint>
 #include <memory>
+#include <optional>
+#include <random>
 
 #include "IJit.h"
 #include "ILinAlg.h"
@@ -91,6 +94,12 @@ struct ParserOptions
       */
     bool optimize = true;
 
+    /** \brief Start value of the random numbers, without one they are different for each run.
+
+        The same value always creates the same numbers. A copy of the parser starts again.
+      */
+    std::optional<std::uint64_t> seed = std::nullopt;
+
     /** \brief Used by A\b, inv, det and A^-1, nullptr selects the built-in implementation. */
     std::shared_ptr<const ILinAlg> linAlg = nullptr;
 
@@ -138,6 +147,7 @@ public:
     void AddPackage(IPackage *p);
 
     const ParserOptions &GetOptions() const;
+    std::mt19937_64 &GetRandomGenerator();
 
     void DefineConst(const std::string &ident, const Value &val);
     void DefineVar(const std::string &ident, const Variable &var);
@@ -256,7 +266,8 @@ private:
     */
     mutable bool m_bIsQueryingExprVar = false;
 
-    ParserOptions m_options; ///< Copies of the parser share linAlg and jit
+    ParserOptions m_options;                    ///< Copies of the parser share linAlg and jit
+    std::unique_ptr<std::mt19937_64> m_pRandom; ///< Only used if there is a start value
 
     mutable RPN m_rpn;          ///< reverse polish notation
     mutable RealProgram m_real; ///< Used instead of m_rpn if all values are real numbers

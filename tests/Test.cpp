@@ -3602,6 +3602,16 @@ int ParserTester::TestFunctions()
         {"normcdf(1,0,0)", nan},
         {"normpdf(1,0,-1)", nan},
         {"sum(normcdf([0 0],[0 0],1))", 1.0},
+        {"dot([1 2 3],[4 5 6])", 32.0},
+        {"dot([1;2;3],[4 5 6])", 32.0},
+        {"dot(a,2)", 5.0},
+        {"dot([1/0 1],[1 0])", std::numeric_limits<float_type>::infinity()},
+        {"dot([z 1],[z 2])", 27.0},
+        {"dot([z 1],[1 2])", cmplx_type(5, -4)},
+        {"all(cross([1 2 3],[4 5 6])==[-3 6 -3])", true},
+        {"all(cross([1;2;3],[4 5 6])==[-3;6;-3])", true},
+        {"dot(cross([1 2 a],[4 5 6]),[1 2 a])", 0.0},
+        {"all(cross([z 0 0],[0 1 0])==[0 0 z])", true},
         {"norm([3 4])", 5.0},
         {"norm([3;4])", 5.0},
         {"norm(-a)", 2.5},
@@ -3657,16 +3667,53 @@ int ParserTester::TestFunctions()
         }
 
         // The imaginary part must not be lost, only vectors are supported
-        for (const char *szExpr : {"round(z)",        "floor(z)",          "ceil(z)",         "fix(z)",
-                                   "sign(z)",         "mod(z,2)",          "mod(2,z)",        "hypot(z,1)",
-                                   "atan2(1,z)",      "cbrt(z)",           "mean(z)",         "prod(z)",
-                                   "round(\"a\")",    "isnan(\"a\")",      "mean([1 2;3 4])", "prod([1 2;3 4])",
-                                   "norm([1 2;3 4])", "norm(\"a\")",       "mean()",          "median()",
-                                   "median(z)",       "median([1 2;3 4])", "var(z)",          "var(1,2)",
-                                   "var([1 2;3 4])",  "std(\"a\")",        "erf(z)",          "normcdf(z)",
-                                   "normpdf()",       "normpdf(1,2,3,4)",  "randi()",         "randi(0)",
-                                   "randi(1.5)",      "randi([1 2 3])",    "randi([2 1])",    "randi(3,1,2,3)",
-                                   "randn(1,2,3)",    "randn(0)",          "prod()",          "mod([1 2],[1 2 3])",
+        for (const char *szExpr : {"round(z)",
+                                   "floor(z)",
+                                   "ceil(z)",
+                                   "fix(z)",
+                                   "sign(z)",
+                                   "mod(z,2)",
+                                   "mod(2,z)",
+                                   "hypot(z,1)",
+                                   "atan2(1,z)",
+                                   "cbrt(z)",
+                                   "mean(z)",
+                                   "prod(z)",
+                                   "round(\"a\")",
+                                   "isnan(\"a\")",
+                                   "mean([1 2;3 4])",
+                                   "prod([1 2;3 4])",
+                                   "norm([1 2;3 4])",
+                                   "norm(\"a\")",
+                                   "mean()",
+                                   "median()",
+                                   "median(z)",
+                                   "median([1 2;3 4])",
+                                   "var(z)",
+                                   "var(1,2)",
+                                   "var([1 2;3 4])",
+                                   "std(\"a\")",
+                                   "erf(z)",
+                                   "normcdf(z)",
+                                   "normpdf()",
+                                   "normpdf(1,2,3,4)",
+                                   "randi()",
+                                   "dot([1 2],[1 2 3])",
+                                   "dot([1 2;3 4],[1 2;3 4])",
+                                   "dot([1 2],\"a\")",
+                                   "dot([1 2])",
+                                   "cross([1 2],[3 4])",
+                                   "cross([1 2 3],[1 2])",
+                                   "cross(1,2)",
+                                   "randi(0)",
+                                   "randi(1.5)",
+                                   "randi([1 2 3])",
+                                   "randi([2 1])",
+                                   "randi(3,1,2,3)",
+                                   "randn(1,2,3)",
+                                   "randn(0)",
+                                   "prod()",
+                                   "mod([1 2],[1 2 3])",
                                    "sizeof([1 2])"})
         {
             ParserTester::c_iCount++;
@@ -3681,6 +3728,50 @@ int ParserTester::TestFunctions()
             }
             catch (ParserError &)
             {}
+        }
+    }
+
+    // The start value of the random numbers
+    for (const char *szExpr : {"rand()", "randn()", "randi(1000000)", "sum(rand(1,3))", "rand()+randn()*randi(9)"})
+    {
+        ParserTester::c_iCount++;
+        const auto values = [szExpr](ParserX p) {
+            p.SetExpr(szExpr);
+            std::vector<float_type> res(20);
+            for (float_type &val : res)
+                val = p.Eval().GetFloat();
+            return res;
+        };
+
+        ParserX p({.seed = 42});
+        const std::vector<float_type> res = values(p);
+        p.SetExpr("randn(3)+rand(3)");
+        p.Eval();
+        ParserX pOther;
+        const bool bRandom = values(ParserX()) != values(ParserX()) && values(pOther = p) == res;
+        if (!bRandom || values(p) != res || values(ParserX({.seed = 42})) != res ||
+            values(ParserX({.optimize = false, .seed = 42})) != res || values(ParserX({.seed = 43})) == res ||
+            res[0] == res[1])
+        {
+            *m_stream << "\n  start value of " << szExpr;
+            iNumErr++;
+        }
+    }
+
+    // The same numbers on all platforms
+    {
+        ParserTester::c_iCount++;
+        ParserX p({.seed = 1});
+        p.SetExpr("[rand() randi(100) randn()]");
+        Value res = p.Eval();
+        const double expected[] = {0.13387664401253263, 14, 1.0859449105047105};
+        for (int i = 0; i < 3; ++i)
+        {
+            if (std::abs(res.At(0, i).GetFloat() - expected[i]) > 1e-14)
+            {
+                *m_stream << "\n  random number " << i << " is " << res.At(0, i) << " instead of " << expected[i];
+                iNumErr++;
+            }
         }
     }
 

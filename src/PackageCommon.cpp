@@ -80,6 +80,8 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     // Vector
     pParser->DefineFun(new FunNumel());
     pParser->DefineFun(new FunNorm());
+    pParser->DefineFun(new FunDot());
+    pParser->DefineFun(new FunCross());
 
     // Generic functions
     pParser->DefineFun(new FunMax());

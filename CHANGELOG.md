@@ -6,7 +6,8 @@
   - All settings are passed to the constructor, see [Settings of the parser](#settings-of-the-parser). `SetIndexStyle`, `SetLinAlg`, `EnableOptimizer` and `EnableAutoCreateVar` were removed.
   - Statements can be separated by a semicolon: `a=10; b=20; a+b`. The result is the one of the last statement.
   - New functions named like in MATLAB: `round`, `floor`, `ceil`, `fix`, `sign`, `mod`, `mean`, `prod` and `isnan`
-  - New functions for statistics: `median`, `var`, `std`, `erf`, `erfc`, `normpdf` and `normcdf`. `randn` returns normally distributed random numbers, `randi` returns random integers.
+  - New functions for statistics: `median`, `var`, `std`, `erf`, `erfc`, `normpdf` and `normcdf`. `randn` returns normally distributed random numbers, `randi` returns random integers. `ParserX p({.seed = 42});` always creates the same random numbers.
+  - New functions for vectors: `dot` returns the scalar product, `cross` the cross product
   - `norm` returns the length of a vector: `norm([3 4])` is 5. It was the squared absolute value of a complex number, use `abs(x)^2` instead. This does not raise an error!
   - `sizeof` is now `numel` and counts all elements, `sizeof` returned only the number of rows
   - `asin`, `acos`, `atan`, `asinh`, `acosh`, `atanh`, `atan2`, `hypot`, `cbrt`, `fmod` and `remainder` are available with complex numbers too. The last five require real arguments.
@@ -101,7 +102,7 @@
   - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
   - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.
   - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
-  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn and randi.
+  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn, randi, dot and cross.
   - Results with a single element are always scalars.
   - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetArray().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
   - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.
@@ -143,6 +144,7 @@ int base = c.GetOptions().indexBase;
 | `indexBase` | 0 | Index of the first element, 0 or 1. Everything else is an error. |
 | `autoCreateVar` | `false` | Create unknown variables automatically |
 | `optimize` | `true` | Calculate constant parts only once and evaluate real numbers the fast way |
+| `seed` | - | Start value of the random numbers, without one they are different for each run |
 | `linAlg` | `nullptr` | [Another linear algebra library](#using-another-linear-algebra-library) |
 | `jit` | `nullptr` | [A just-in-time compiler](#using-a-just-in-time-compiler) |
 
