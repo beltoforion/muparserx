@@ -5,9 +5,10 @@ Shows a formula as a surface made of up to several million points. Every point i
 Create the demo as a single HTML file with [Emscripten](https://emscripten.org) and Python:
 
 ```
-source emsdk_env.sh
 sample/sample-wasm/build.sh
 ```
+
+The script looks for Emscripten in the path, in `$EMSDK` and in `~/emsdk`.
 
 Open `build-demo/muparserx-demo.html` in a browser.
 

@@ -1,8 +1,20 @@
 #!/bin/sh
-# Creates the demo as a single HTML file. Needs Emscripten (emsdk_env.sh) and Python.
+# Creates the demo as a single HTML file. Needs Python and Emscripten, installed in ~/emsdk, $EMSDK or the path.
 # Usage: sample/sample-wasm/build.sh [output directory]
 set -e
 cd "$(dirname "$0")/../.."
+
+if ! command -v em++ >/dev/null; then
+    export EMSDK="${EMSDK:-$HOME/emsdk}"
+    if [ ! -f "$EMSDK/emsdk_env.sh" ]; then
+        echo "Emscripten not found in $EMSDK, see https://emscripten.org" >&2
+        exit 1
+    fi
+    cd "$EMSDK"
+    . ./emsdk_env.sh >/dev/null 2>&1
+    cd - >/dev/null
+fi
+
 OUT=${1:-build-demo}
 mkdir -p "$OUT/obj"
 
