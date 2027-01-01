@@ -35,6 +35,7 @@
 #include "muparserx/ValReader.h"
 #include "muparserx/Error.h"
 
+#include <cctype>
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
@@ -63,6 +64,11 @@ bool DblValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
     int parsedLen = (int)(szEnd - (a_szExpr + a_iPos));
 
     if (parsedLen == 0)
+        return false;
+
+    // "info" is a name, it does not start with the number "inf"
+    const auto isNameChar = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
+    if (std::isalpha(static_cast<unsigned char>(a_szExpr[a_iPos])) && isNameChar(szEnd[*szEnd == 'i' ? 1 : 0]))
         return false;
 
     // The dot belongs to the operator in "2.*A", "2./A" and "2.^A"
