@@ -379,7 +379,7 @@ void Matrix::SetElements(const std::vector<int> &pos, const IValue &val)
         return;
 
     // val may refer to this matrix: v([3 1 2]) = v
-    const Matrix src = val.IsMatrix() ? val.GetArray().Pack() : Matrix(1, 1, Value(val));
+    const Matrix src = val.IsMatrix() ? val.GetMatrix().Pack() : Matrix(1, 1, Value(val));
     const std::size_t size = CheckedSize(src.m_nRows, src.m_nCols);
     if (size != 1 && size != pos.size())
         throw MatrixError("Matrix dimension mismatch");

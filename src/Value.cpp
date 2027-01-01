@@ -198,9 +198,9 @@ Value::Value(const IValue &a_Val)
 
     case 'm':
         if (!m_pvVal)
-            m_pvVal = new matrix_type(a_Val.GetArray());
+            m_pvVal = new matrix_type(a_Val.GetMatrix());
         else
-            *m_pvVal = a_Val.GetArray();
+            *m_pvVal = a_Val.GetMatrix();
         break;
 
     case 'v': break;
@@ -487,7 +487,7 @@ IValue &Value::operator+=(const IValue &val)
     {
         // Matrix/Matrix addition
         assert(m_pvVal);
-        *m_pvVal += val.GetArray();
+        *m_pvVal += val.GetMatrix();
     }
     else if (IsString() && val.IsString())
     {
@@ -518,7 +518,7 @@ IValue &Value::operator-=(const IValue &val)
     {
         // Matrix/Matrix addition
         assert(m_pvVal);
-        *m_pvVal -= val.GetArray();
+        *m_pvVal -= val.GetMatrix();
     }
     else
     {
@@ -551,7 +551,7 @@ IValue &Value::operator*=(const IValue &val)
     {
         // Matrix/Matrix addition
         assert(m_pvVal);
-        *m_pvVal *= val.GetArray();
+        *m_pvVal *= val.GetMatrix();
 
         // The result may actually be a scalar value, i.e. the scalar product of
         // two vectors.
@@ -689,7 +689,7 @@ bool Value::GetBool() const
 }
 
 //---------------------------------------------------------------------------
-const matrix_type &Value::GetArray() const
+const matrix_type &Value::GetMatrix() const
 {
     CheckType('m');
     assert(m_pvVal != nullptr);
@@ -697,10 +697,10 @@ const matrix_type &Value::GetArray() const
 }
 
 //---------------------------------------------------------------------------
-int Value::GetRows() const { return (GetType() != 'm') ? 1 : GetArray().GetRows(); }
+int Value::GetRows() const { return (GetType() != 'm') ? 1 : GetMatrix().GetRows(); }
 
 //---------------------------------------------------------------------------
-int Value::GetCols() const { return (GetType() != 'm') ? 1 : GetArray().GetCols(); }
+int Value::GetCols() const { return (GetType() != 'm') ? 1 : GetMatrix().GetCols(); }
 
 //---------------------------------------------------------------------------
 void Value::CheckType(char a_cType) const

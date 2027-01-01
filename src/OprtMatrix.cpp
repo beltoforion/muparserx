@@ -56,7 +56,7 @@ void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 {
     if (stack[0]->IsMatrix())
     {
-        matrix_type matrix = stack[0]->GetArray();
+        matrix_type matrix = stack[0]->GetMatrix();
         matrix.Transpose();
         if (m_bConjugate)
             matrix.Conjugate();
@@ -117,7 +117,7 @@ void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
     Value first(false);
     for (int i = 0; i < idx; ++i)
     {
-        const char type = stack[i]->IsMatrix() ? stack[i]->GetArray().Pack().GetType() : stack[i]->GetType();
+        const char type = stack[i]->IsMatrix() ? stack[i]->GetMatrix().Pack().GetType() : stack[i]->GetType();
         if (type == 'm' || type == 's' || type == 'v')
             first = "";
     }
@@ -133,7 +133,7 @@ void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
             const IValue &elem = *stack[idx];
             if (elem.IsMatrix())
             {
-                const matrix_type &src = elem.GetArray();
+                const matrix_type &src = elem.GetMatrix();
                 for (int y = 0; y < src.GetRows(); ++y)
                 {
                     for (int x = 0; x < src.GetCols(); ++x)

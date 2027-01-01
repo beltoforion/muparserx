@@ -74,7 +74,7 @@ static int ToMatrixPos(const IValue &idx, int size, int base)
                positions of the true values. */
 static bool IsMask(const IValue &idx)
 {
-    return idx.IsMatrix() && idx.GetRows() > 0 && idx.GetCols() > 0 && idx.GetArray().At(0, 0).GetType() == 'b';
+    return idx.IsMatrix() && idx.GetRows() > 0 && idx.GetCols() > 0 && idx.GetMatrix().At(0, 0).GetType() == 'b';
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -94,7 +94,7 @@ static std::vector<int> GetPositions(const IValue &idx, bool whole, int size, in
     }
     else if (idx.IsMatrix())
     {
-        const matrix_type &m = idx.GetArray();
+        const matrix_type &m = idx.GetMatrix();
         const bool bMask = IsMask(idx);
         if (bMask && m.GetRows() * m.GetCols() != size)
             throw MatrixError("Matrix dimension mismatch");
@@ -150,7 +150,7 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
             const int pos = ToMatrixPos(idx1, (argc == 3) ? rows : rows * cols, base);
             const int row = (argc == 3) ? pos : pos % rows;
             const int col = (argc == 3) ? ToMatrixPos(*stack[2], cols, base) : pos / rows;
-            const Value elem = stack[0]->GetArray().At(row, col);
+            const Value elem = stack[0]->GetMatrix().At(row, col);
             Return(stack, 0, elem);
             return;
         }
@@ -204,10 +204,10 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         // The return value is a copy
         Value val('v');
         if (vPos.size() == 1)
-            val = stack[0]->IsMatrix() ? Value(stack[0]->GetArray().At(vPos[0] % rows, vPos[0] / rows))
+            val = stack[0]->IsMatrix() ? Value(stack[0]->GetMatrix().At(vPos[0] % rows, vPos[0] / rows))
                                        : Value(*stack[0]);
         else if (stack[0]->IsMatrix() && !vPos.empty())
-            val = Value(stack[0]->GetArray().Select(vPos, outRows, outCols));
+            val = Value(stack[0]->GetMatrix().Select(vPos, outRows, outCols));
         else if (!vPos.empty())
             val = Value(matrix_type(outRows, outCols, Value(*stack[0])));
 

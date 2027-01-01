@@ -128,7 +128,7 @@ static void CheckBool(const IValue &val, const std::string &ident, int arg)
     {
         for (int j = 0; j < val.GetCols(); ++j)
         {
-            const char type = val.IsMatrix() ? val.GetArray().At(i, j).GetType() : val.GetType();
+            const char type = val.IsMatrix() ? val.GetMatrix().At(i, j).GetType() : val.GetType();
             if (type != 'b')
                 throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, type, 'b', arg));
         }

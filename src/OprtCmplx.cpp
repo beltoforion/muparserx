@@ -148,7 +148,7 @@ void OprtAddCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
     else if (arg1->GetType() == 'm' && arg2->GetType() == 'm')
     {
         // Matrix + Matrix
-        Return(stack, 0, arg1->GetArray() + arg2->GetArray());
+        Return(stack, 0, arg1->GetMatrix() + arg2->GetMatrix());
     }
     else if (!EvalElementwise(stack, num))
     {
@@ -194,7 +194,7 @@ void OprtSubCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
     else if (stack[0]->GetType() == 'm' && stack[1]->GetType() == 'm')
     {
         // Matrix + Matrix
-        Return(stack, 0, arg1->GetArray() - arg2->GetArray());
+        Return(stack, 0, arg1->GetMatrix() - arg2->GetMatrix());
     }
     else if (!EvalElementwise(stack, num))
     {
@@ -313,7 +313,7 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nr
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
         const float_type n = stack[1]->GetFloat();
-        matrix_type m = (n < 0) ? LinInverse(*GetParent()->GetOptions().linAlg, *stack[0]) : stack[0]->GetArray();
+        matrix_type m = (n < 0) ? LinInverse(*GetParent()->GetOptions().linAlg, *stack[0]) : stack[0]->GetMatrix();
         Return(stack, 0, m.Pow(static_cast<unsigned long long>(std::abs(n))));
         return;
     }

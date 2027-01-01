@@ -269,7 +269,7 @@ template <typename T> void SolveAny(const DenseMatrix<T> &A, const DenseMatrix<T
 /** \brief Returns a matrix consisting of either real or complex numbers. */
 matrix_type GetNumbers(const IValue &val)
 {
-    const matrix_type m = val.IsMatrix() ? val.GetArray().Pack() : matrix_type(1, 1, Value(val));
+    const matrix_type m = val.IsMatrix() ? val.GetMatrix().Pack() : matrix_type(1, 1, Value(val));
     if (m.GetType() == 'f' || m.GetType() == 'c')
         return m;
 

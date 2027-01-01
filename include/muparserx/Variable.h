@@ -87,7 +87,7 @@ public:
     bool GetBool() const override;
     const cmplx_type &GetComplex() const override;
     const std::string &GetString() const override;
-    const matrix_type &GetArray() const override;
+    const matrix_type &GetMatrix() const override;
     int GetRows() const override;
     int GetCols() const override;
 

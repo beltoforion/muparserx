@@ -68,7 +68,7 @@ std::size_t CountChars(const std::string &s) { return std::count_if(s.begin(), s
 //------------------------------------------------------------------------------
 
 FunStrLen::FunStrLen()
-    : ICallback(cmFUNC, "strlen", 1)
+    : ICallback(cmFUNC, "strlength", 1)
 {}
 
 //------------------------------------------------------------------------------
@@ -79,7 +79,7 @@ void FunStrLen::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunStrLen::GetDesc() const { return "strlen(s) - Returns the number of characters of the string s."; }
+const char *FunStrLen::GetDesc() const { return "strlength(s) - Returns the number of characters of the string s."; }
 
 //------------------------------------------------------------------------------
 IToken *FunStrLen::Clone() const { return new FunStrLen(*this); }
@@ -91,7 +91,7 @@ IToken *FunStrLen::Clone() const { return new FunStrLen(*this); }
 //------------------------------------------------------------------------------
 
 FunStrToUpper::FunStrToUpper()
-    : ICallback(cmFUNC, "toupper", 1)
+    : ICallback(cmFUNC, "upper", 1)
 {}
 
 //------------------------------------------------------------------------------
@@ -106,7 +106,7 @@ void FunStrToUpper::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunStrToUpper::GetDesc() const { return "toupper(s) - Converts the string s to uppercase characters."; }
+const char *FunStrToUpper::GetDesc() const { return "upper(s) - Converts the string s to uppercase characters."; }
 
 //------------------------------------------------------------------------------
 IToken *FunStrToUpper::Clone() const { return new FunStrToUpper(*this); }
@@ -118,7 +118,7 @@ IToken *FunStrToUpper::Clone() const { return new FunStrToUpper(*this); }
 //------------------------------------------------------------------------------
 
 FunStrToLower::FunStrToLower()
-    : ICallback(cmFUNC, "tolower", 1)
+    : ICallback(cmFUNC, "lower", 1)
 {}
 
 //------------------------------------------------------------------------------
@@ -133,7 +133,7 @@ void FunStrToLower::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunStrToLower::GetDesc() const { return "tolower(s) - Converts the string s to lowercase characters."; }
+const char *FunStrToLower::GetDesc() const { return "lower(s) - Converts the string s to lowercase characters."; }
 
 //------------------------------------------------------------------------------
 IToken *FunStrToLower::Clone() const { return new FunStrToLower(*this); }
@@ -145,7 +145,7 @@ IToken *FunStrToLower::Clone() const { return new FunStrToLower(*this); }
 //------------------------------------------------------------------------------
 
 FunStrToDbl::FunStrToDbl()
-    : ICallback(cmFUNC, "str2dbl", 1)
+    : ICallback(cmFUNC, "str2double", 1)
 {}
 
 //------------------------------------------------------------------------------
@@ -169,7 +169,7 @@ void FunStrToDbl::Eval(ptr_val_type *stack, [[maybe_unused]] int a_iArgc, int /*
 //------------------------------------------------------------------------------
 const char *FunStrToDbl::GetDesc() const
 {
-    return "str2dbl(s) - Converts the string stored in s into a floating foint value.";
+    return "str2double(s) - Converts the string stored in s into a floating point value.";
 }
 
 //------------------------------------------------------------------------------

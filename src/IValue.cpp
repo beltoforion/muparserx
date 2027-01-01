@@ -97,7 +97,7 @@ std::string IValue::ToString() const
     {
     case 'm':
     {
-        const matrix_type &arr(GetArray());
+        const matrix_type &arr(GetMatrix());
 
         ss << "[";
         for (int i = 0; i < arr.GetRows(); ++i)
@@ -183,7 +183,7 @@ bool IValue::operator==(const IValue &a_Val) const
         case 's': return GetString() == a_Val.GetString();
         case 'b': return GetBool() == a_Val.GetBool();
         case 'v': return false;
-        case 'm': return GetArray() == a_Val.GetArray();
+        case 'm': return GetMatrix() == a_Val.GetMatrix();
         default:
             ErrorContext err;
             err.Errc = ecINTERNAL_ERROR;
@@ -215,7 +215,7 @@ bool IValue::operator!=(const IValue &a_Val) const
         case 'c': return GetComplex() != a_Val.GetComplex();
         case 'b': return GetBool() != a_Val.GetBool();
         case 'v': return true;
-        case 'm': return !(GetArray() == a_Val.GetArray());
+        case 'm': return !(GetMatrix() == a_Val.GetMatrix());
         default:
             ErrorContext err;
             err.Errc = ecINTERNAL_ERROR;
@@ -274,7 +274,7 @@ IValue &IValue::operator=(const IValue &ref)
     case 'f':
     case 'c': return *this = cmplx_type(ref.GetFloat(), ref.GetImag());
     case 's': return *this = ref.GetString();
-    case 'm': return *this = ref.GetArray();
+    case 'm': return *this = ref.GetMatrix();
     case 'b': return *this = ref.GetBool();
     case 'v': throw ParserError("Assignment from void type is not possible");
 

@@ -161,7 +161,7 @@ void ICallback::EvalElements(ptr_val_type *stack, int argc)
                     continue;
                 }
 
-                const matrix_type &m = stack[i]->GetArray();
+                const matrix_type &m = stack[i]->GetMatrix();
                 m.Get(row % m.GetRows(), col % m.GetCols(), *args[i]);
                 if (args[i]->IsMatrix())
                     throw MatrixError("A matrix can not be an element of another matrix");
@@ -181,7 +181,7 @@ void ICallback::EvalElements(ptr_val_type *stack, int argc)
 //------------------------------------------------------------------------------
 void ICallback::EvalColumns(ptr_val_type *stack, int nret)
 {
-    const matrix_type &m = stack[0]->GetArray();
+    const matrix_type &m = stack[0]->GetMatrix();
     const int rows = m.GetRows(), cols = m.GetCols();
 
     std::vector<matrix_type> out(nret);
@@ -209,7 +209,7 @@ void ICallback::EvalColumns(ptr_val_type *stack, int nret)
             for (int row = 0; row < num; ++row)
             {
                 if (args[i]->IsMatrix())
-                    args[i]->GetArray().Get(row, 0, buf);
+                    args[i]->GetMatrix().Get(row, 0, buf);
                 else
                     buf = *args[i];
 
@@ -229,7 +229,7 @@ void ICallback::EvalColumns(ptr_val_type *stack, int nret)
 void ICallback::Assign(IValue &target, const IValue &val)
 {
     if (val.IsMatrix())
-        Assign(target, val.GetArray());
+        Assign(target, val.GetMatrix());
     else
         target = val;
 }

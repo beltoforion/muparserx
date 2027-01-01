@@ -273,9 +273,9 @@ bool Variable::GetBool() const
 {
     return Get([](const IValue &val) -> decltype(auto) { return val.GetBool(); });
 }
-const matrix_type &Variable::GetArray() const
+const matrix_type &Variable::GetMatrix() const
 {
-    return Get([](const IValue &val) -> decltype(auto) { return val.GetArray(); });
+    return Get([](const IValue &val) -> decltype(auto) { return val.GetMatrix(); });
 }
 int Variable::GetRows() const
 {

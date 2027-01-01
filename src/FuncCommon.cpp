@@ -81,7 +81,7 @@ static const IValue &GetElement(ptr_val_type *stack, int argc, int i, Value &buf
 {
     if (argc == 1 && stack[0]->IsMatrix())
     {
-        const matrix_type &m = stack[0]->GetArray();
+        const matrix_type &m = stack[0]->GetMatrix();
         m.Get(i % m.GetRows(), i / m.GetRows(), buf);
         return buf;
     }

@@ -91,8 +91,9 @@ MUP_CMPLX_FUNC(FunCmplxReal, "real", (float_type), x.GetFloat(),
 MUP_CMPLX_FUNC(FunCmplxImag, "imag", 0 *, x.GetImag(), "imag(x) - Returns the imaginary part of the complex number x.")
 MUP_CMPLX_FUNC(FunCmplxConj, "conj", (float_type), cmplx_type(x.GetFloat(), -x.GetImag()),
                "conj(x) - Returns the complex conjugate of the complex number x.")
-MUP_CMPLX_FUNC(FunCmplxArg, "arg", std::arg, std::arg(ToCmplx(x)),
-               "arg(x) - Returns the phase angle (or angular component) of the complex number x, expressed in radians.")
+MUP_CMPLX_FUNC(
+    FunCmplxArg, "angle", std::arg, std::arg(ToCmplx(x)),
+    "angle(x) - Returns the phase angle (or angular component) of the complex number x, expressed in radians.")
 MUP_CMPLX_FUNC(FunCmplxAbs, "abs", std::abs, std::abs(ToCmplx(x)), "abs(x) - Returns the absolute value of x.")
 MUP_CMPLX_FUNC(FunCmplxCos, "cos", std::cos, std::cos(ToCmplx(x)), "cos(x) - Returns the cosine of the number x.")
 MUP_CMPLX_FUNC(FunCmplxSin, "sin", std::sin, std::sin(ToCmplx(x)), "sin(x) - Returns the sine of the number x.")

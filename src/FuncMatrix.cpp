@@ -313,7 +313,7 @@ void FunMatrixRandi::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     int_type first = 1, last;
     if (stack[0]->IsMatrix())
     {
-        const matrix_type &limits = stack[0]->GetArray();
+        const matrix_type &limits = stack[0]->GetMatrix();
         if (limits.GetRows() * limits.GetCols() != 2)
             throw ParserError(ErrorContext(ecINVALID_PARAMETER, GetExprPos(), GetIdent(), 'm', 'i', 1));
 
@@ -408,7 +408,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int argc, int nret)
     std::vector<std::pair<float_type, int>> elems;
     for (int i = 0; i < rows * cols; ++i)
     {
-        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetArray().At(i % rows, i / rows);
+        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetMatrix().At(i % rows, i / rows);
         if (!elem.IsNonComplexScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 
@@ -461,7 +461,7 @@ void FunMatrixFind::Eval(ptr_val_type *stack, int /*argc*/, int nret)
     std::vector<float_type> pos, col;
     for (int i = 0; i < rows * cols; ++i)
     {
-        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetArray().At(i % rows, i / rows);
+        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetMatrix().At(i % rows, i / rows);
         if (!elem.IsScalarOrBool())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 

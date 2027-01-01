@@ -754,65 +754,65 @@ int ParserTester::TestParserValue()
     VALUE_THROWCHECK(fVal, false, GetImag)
     VALUE_THROWCHECK(fVal, true, GetBool)
     VALUE_THROWCHECK(fVal, true, GetString)
-    VALUE_THROWCHECK(fVal, true, GetArray)
+    VALUE_THROWCHECK(fVal, true, GetMatrix)
     // for variables
     VALUE_THROWCHECK(fVar, false, GetFloat)
     VALUE_THROWCHECK(fVar, false, GetImag)
     VALUE_THROWCHECK(fVar, true, GetBool)
     VALUE_THROWCHECK(fVar, true, GetString)
-    VALUE_THROWCHECK(fVar, true, GetArray)
+    VALUE_THROWCHECK(fVar, true, GetMatrix)
 
     // Case 2:  test bool values
     VALUE_THROWCHECK(bVal, false, GetFloat)
     VALUE_THROWCHECK(bVal, true, GetImag)
     VALUE_THROWCHECK(bVal, false, GetBool)
     VALUE_THROWCHECK(bVal, true, GetString)
-    VALUE_THROWCHECK(bVal, true, GetArray)
+    VALUE_THROWCHECK(bVal, true, GetMatrix)
     // for variables
     VALUE_THROWCHECK(bVar, false, GetFloat)
     VALUE_THROWCHECK(bVar, true, GetImag)
     VALUE_THROWCHECK(bVar, false, GetBool)
     VALUE_THROWCHECK(bVar, true, GetString)
-    VALUE_THROWCHECK(bVar, true, GetArray)
+    VALUE_THROWCHECK(bVar, true, GetMatrix)
 
     // Case 3:  test string values
     //    VALUE_THROWCHECK(sVal, true,  GetFloat)
     VALUE_THROWCHECK(sVal, true, GetImag)
     VALUE_THROWCHECK(sVal, true, GetBool)
     VALUE_THROWCHECK(sVal, false, GetString)
-    VALUE_THROWCHECK(sVal, true, GetArray)
+    VALUE_THROWCHECK(sVal, true, GetMatrix)
     // for variables
     //    VALUE_THROWCHECK(sVar, true,  GetFloat)
     VALUE_THROWCHECK(sVar, true, GetImag)
     VALUE_THROWCHECK(sVar, true, GetBool)
     VALUE_THROWCHECK(sVar, false, GetString)
-    VALUE_THROWCHECK(sVar, true, GetArray)
+    VALUE_THROWCHECK(sVar, true, GetMatrix)
 
     // Case 4:  test array values
     //    VALUE_THROWCHECK(aVal, true,  GetFloat)
     VALUE_THROWCHECK(aVal, true, GetImag)
     VALUE_THROWCHECK(aVal, true, GetBool)
     VALUE_THROWCHECK(aVal, true, GetString)
-    VALUE_THROWCHECK(aVal, false, GetArray)
+    VALUE_THROWCHECK(aVal, false, GetMatrix)
     // for variables
     //    VALUE_THROWCHECK(aVar, true,  GetFloat)
     VALUE_THROWCHECK(aVar, true, GetImag)
     VALUE_THROWCHECK(aVar, true, GetBool)
     VALUE_THROWCHECK(aVar, true, GetString)
-    VALUE_THROWCHECK(aVar, false, GetArray)
+    VALUE_THROWCHECK(aVar, false, GetMatrix)
 
     // Case 5:  test complex values
     //    VALUE_THROWCHECK(cVal, false,  GetFloat)
     VALUE_THROWCHECK(cVal, false, GetImag)
     VALUE_THROWCHECK(cVal, true, GetBool)
     VALUE_THROWCHECK(cVal, true, GetString)
-    VALUE_THROWCHECK(cVal, true, GetArray)
+    VALUE_THROWCHECK(cVal, true, GetMatrix)
     // for variables
     //    VALUE_THROWCHECK(cVar, false,  GetFloat)
     VALUE_THROWCHECK(cVar, false, GetImag)
     VALUE_THROWCHECK(cVar, true, GetBool)
     VALUE_THROWCHECK(cVar, true, GetString)
-    VALUE_THROWCHECK(cVar, true, GetArray)
+    VALUE_THROWCHECK(cVar, true, GetMatrix)
 #undef VALUE_THROWCHECK
 
     Assessment(iNumErr);
@@ -841,7 +841,7 @@ int ParserTester::TestErrorCodes()
     iNumErr += ThrowTest("sin(\"test\")", ecEVAL, 0);
     iNumErr += ThrowTest("max(1, \"test\")", ecEVAL, 0);
     iNumErr += ThrowTest("max(1,sin(8), \"t\")", ecEVAL, 0);
-    iNumErr += ThrowTest("str2dbl(sin(3.14))", ecEVAL, 0);
+    iNumErr += ThrowTest("str2double(sin(3.14))", ecEVAL, 0);
 
     // Invalid unary operator argument types
     iNumErr += ThrowTest("\"test\"!", ecEVAL, 6); // (the factorial can only be applied to integers)
@@ -893,8 +893,8 @@ int ParserTester::TestErrorCodes()
     Value empty('m'), vec(1, 3, 2.0);
     for (const char *szExpr :
          {"\"abc\"^2", "2^\"abc\"", "\"abc\"\\2", "sqrt(\"abc\")", "sin(\"abc\")", "exp(\"abc\")", "pow(\"abc\",2)",
-          "str2dbl(\"abc\")", "str2dbl(\"\")", "sin(idx)", "max(idx)", "min(idx)", "idx+1", "vec[idx]", "vec[idx,0]",
-          "vec[0,idx]", "ones(1,2e8)", "1:2e9", "(1:20000)'*(1:20000)"})
+          "str2double(\"abc\")", "str2double(\"\")", "sin(idx)", "max(idx)", "min(idx)", "idx+1", "vec[idx]",
+          "vec[idx,0]", "vec[0,idx]", "ones(1,2e8)", "1:2e9", "(1:20000)'*(1:20000)"})
     {
         for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
         {
@@ -957,7 +957,7 @@ int ParserTester::TestErrorCodes()
     iNumErr += ThrowTest("(-1e19)!", ecDOMAIN_ERROR);
     iNumErr += EqnTest("170! < 1/0", true, true);
     iNumErr += EqnTest("0b11k+0x10k", (float_type)19000.0, true);
-    iNumErr += EqnTest("str2dbl(\"2.5\")", (float_type)2.5, true);
+    iNumErr += EqnTest("str2double(\"2.5\")", (float_type)2.5, true);
 
     // The behaviour in the next function depends on whether
     // implicit variable creation is allowed or not. (momentarily its active)
@@ -1031,26 +1031,26 @@ int ParserTester::TestStringFun()
     iNumErr += EqnTest("\"\\\\\"", "\\", true); // "\\"                -> \     (single backslash)
 
     // String functions
-    iNumErr += EqnTest("strlen(\"12345\")", 5.0, true);
+    iNumErr += EqnTest("strlength(\"12345\")", 5.0, true);
 
     // Strings are encoded in UTF-8
-    iNumErr += EqnTest("strlen(\"Gr\u00f6\u00dfe \u20ac\U0001F600\")", 8.0, true);
+    iNumErr += EqnTest("strlength(\"Gr\u00f6\u00dfe \u20ac\U0001F600\")", 8.0, true);
     iNumErr += EqnTest("format(\"%3s|%-3s|%.1s|%.0s|\", \"\u00e4\", \"\u00f6\", \"\u00fc\u00fc\", \"\u00fc\")",
                        "  \u00e4|\u00f6  |\u00fc||", true);
     iNumErr += ThrowTest("\u00f6", ecUNASSIGNABLE_TOKEN);
-    iNumErr += EqnTest("toupper(\"gr\u00f6\u00dfe\")", "GR\u00f6\u00dfE", true);
+    iNumErr += EqnTest("upper(\"gr\u00f6\u00dfe\")", "GR\u00f6\u00dfE", true);
     iNumErr += EqnTest("\"\u00e4\"//\"b\"==\"\u00e4b\"", true, true);
-    iNumErr += EqnTest("strlen(toupper(\"abcde\"))", 5.0, true);
+    iNumErr += EqnTest("strlength(upper(\"abcde\"))", 5.0, true);
     // Numbers beyond 64 bit
     iNumErr += EqnTest("(int)1e300", 1e300, true);
     iNumErr += EqnTest("(int)-1e300", -1e300, true);
     iNumErr += EqnTest("(int)-2.7", -2.0, true);
 
-    iNumErr += EqnTest("sin(0)+(float)strlen(\"12345\")", (float_type)5.0, true);
-    iNumErr += EqnTest("10*(float)strlen(toupper(\"12345\"))", (float_type)50.0, true);
+    iNumErr += EqnTest("sin(0)+(float)strlength(\"12345\")", (float_type)5.0, true);
+    iNumErr += EqnTest("10*(float)strlength(upper(\"12345\"))", (float_type)50.0, true);
     iNumErr += EqnTest("\"hello \"//\"world\"", std::string("hello world"), true);
-    iNumErr += EqnTest("toupper(\"hello \")//\"world\"", std::string("HELLO world"), true);
-    iNumErr += EqnTest("\"hello \"//toupper(\"world\")//\" !!!\"", std::string("hello WORLD !!!"), true);
+    iNumErr += EqnTest("upper(\"hello \")//\"world\"", std::string("HELLO world"), true);
+    iNumErr += EqnTest("\"hello \"//upper(\"world\")//\" !!!\"", std::string("hello WORLD !!!"), true);
 
     // Formatted output
     const char *szFormat[][2] = {
@@ -1069,13 +1069,13 @@ int ParserTester::TestStringFun()
         {"format(\"%s\", \"%d %n\")", "%d %n"},
         {"format(\"%d\", 2^53)", "9007199254740992"},
         {"format(\"%d\\n\", 5)", "5\n"},
-        {"toupper(format(\"%x\", 171))//\"h\"", "ABh"},
+        {"upper(format(\"%x\", 171))//\"h\"", "ABh"},
     };
 
     for (const auto &sz : szFormat)
         iNumErr += EqnTest(sz[0], std::string(sz[1]), true);
 
-    iNumErr += EqnTest("strlen(format(\"%999.999f\", 1e300))", (float_type)1301.0, true);
+    iNumErr += EqnTest("strlength(format(\"%999.999f\", 1e300))", (float_type)1301.0, true);
     iNumErr += ThrowTest("format()", ecTOO_FEW_PARAMS);
     for (const char *szExpr : {"format(5)",
                                "format(\"%d\")",
@@ -1101,10 +1101,10 @@ int ParserTester::TestStringFun()
         iNumErr += ThrowTest(szExpr, ecEVAL);
 
     // Escape sequences and conversion of the case
-    iNumErr += EqnTest("tolower(\"ABc\")", "abc", true);
+    iNumErr += EqnTest("lower(\"ABc\")", "abc", true);
     iNumErr += EqnTest(R"("a\tb\r")", "a\tb\r", true);
     iNumErr += ThrowTest(R"("a\xb")", ecUNKNOWN_ESCAPE_SEQUENCE);
-    iNumErr += ThrowTest(R"(strlen("abc\"))", ecUNTERMINATED_STRING);
+    iNumErr += ThrowTest(R"(strlength("abc\"))", ecUNTERMINATED_STRING);
     iNumErr += ThrowTest("\"abc", ecUNTERMINATED_STRING);
 
     Assessment(iNumErr);
@@ -1853,7 +1853,7 @@ int ParserTester::TestElementwise()
     iNumErr += EqnTest("real([1+2i 3])(1)", (float_type)1.0, true);
     iNumErr += EqnTest("imag([1+2i 3])(1)", (float_type)2.0, true);
     iNumErr += EqnTest("conj([1+2i 3])(1)", cmplx_type(1, -2), true);
-    iNumErr += EqnTest("arg([1 1i])(1)", (float_type)0.0, true);
+    iNumErr += EqnTest("angle([1 1i])(1)", (float_type)0.0, true);
     iNumErr += EqnTest("sqrt([-4 4])(1)", cmplx_type(0, 2), true);
     iNumErr += EqnTest("sqrt(-[4 4])(1)", cmplx_type(0, 2), true);
     iNumErr += EqnTest("([1 2]+1i)(1)", cmplx_type(1, 1), true);
@@ -2459,7 +2459,7 @@ int ParserTester::TestMatrixStorage()
         try
         {
             p.SetExpr(item.szExpr);
-            const char type = p.Eval().GetArray().GetType();
+            const char type = p.Eval().GetMatrix().GetType();
             if (type == item.type)
                 continue;
 
@@ -2483,9 +2483,9 @@ int ParserTester::TestMatrixStorage()
     };
 
     Value m(matrix_type(2, 2, std::vector<float_type>{1, 3, 2, 4}));
-    const float_type *pData = m.GetArray().GetData<float_type>();
+    const float_type *pData = m.GetMatrix().GetData<float_type>();
     Check(pData && pData[1] == 3 && pData[2] == 2, "elements must be stored column by column");
-    Check(m.GetArray().GetData<cmplx_type>() == nullptr, "no complex data expected");
+    Check(m.GetMatrix().GetData<cmplx_type>() == nullptr, "no complex data expected");
 
     // Expressions do not invalidate references to elements
     Value x;
@@ -3524,7 +3524,7 @@ int ParserTester::TestEqn()
     iNumErr += EqnTest("2*(a=9)*3", 54., true);
 
     // Functions
-    iNumErr += EqnTest("10*strlen(toupper(\"12345\"))", 50., true);
+    iNumErr += EqnTest("10*strlength(upper(\"12345\"))", 50., true);
 
     // hex value recognition
     iNumErr += EqnTest("0xff", 255., true);
@@ -3668,7 +3668,7 @@ int ParserTester::TestFunctions()
         {"mod(-5,-3)", -2.0},
         {"mod(a,2)", 0.5},
         {"mod(a,0)", 2.5},
-        {"fmod(-5,3)", -2.0},
+        {"rem(-5,3)", -2.0},
         {"sum(mod(1:6,3))", 6.0},
         {"sum(round([1.5 a]))", 5.0},
         {"sum(hypot([3 6],[4 8]))", 15.0},
@@ -4033,7 +4033,7 @@ int ParserTester::TestMuparser()
         {"1+2 # comment", 3},
         {"# comment\n1+2", 3},
         {"1 # first\n+2 # second", 2},
-        {"(a+b)^5+strlen(\"a\")", 244},
+        {"(a+b)^5+strlength(\"a\")", 244},
         // Brackets
         {"(1+ 2*a)", 3},
         {"sqrt((2)+2)", 2},
@@ -4360,7 +4360,7 @@ int ParserTester::TestInterface()
     {
         ParserX p;
         p.DefineConst("s1", "hello");
-        p.SetExpr("strlen(s1)");
+        p.SetExpr("strlength(s1)");
         check(p.EvalFloat() == 5, "string constant");
         p.ClearConst();
         p.DefineConst("s1", "hi");
@@ -4373,8 +4373,8 @@ int ParserTester::TestInterface()
              {"e", (float_type)2.718281828459045235360287L},
              {"0.1", (float_type)0.1L},
              {"1m", (float_type)1e-3L},
-             {"str2dbl(\"0.1\")", (float_type)0.1L},
-             {"str2dbl(format(\"%.25e\",pi))", (float_type)3.141592653589793238462643L}})
+             {"str2double(\"0.1\")", (float_type)0.1L},
+             {"str2double(format(\"%.25e\",pi))", (float_type)3.141592653589793238462643L}})
     {
         ParserX p;
         p.SetExpr(szExpr);
@@ -4555,8 +4555,9 @@ int ParserTester::TestInterface()
         check(evalMessage(de, "sin()") == "Der Funktion \"sin\" wurden nicht genug Argumente \u00fcbergeben.",
               "german message");
         check(evalMessage(en, "sin()") == "Too few parameters passed to function \"sin\".", "two languages");
-        check(evalMessage(de, "str2dbl(\"a\")") == "Die Funktion bzw. der Operator \"str2dbl\" kann nicht berechnet "
-                                                   "werden: Die Zeichenkette ist keine Zahl.",
+        check(evalMessage(de, "str2double(\"a\")") ==
+                  "Die Funktion bzw. der Operator \"str2double\" kann nicht berechnet "
+                  "werden: Die Zeichenkette ist keine Zahl.",
               "nested german message");
         check(evalMessage(de, "") == "Unerwartetes Formelende an Position 0.", "german message of SetExpr");
         check(evalMessage(de, "0b100000000000000000000000000000000") == "Die Bin\u00e4rzahl ist zu gro\u00df.",
@@ -4566,7 +4567,7 @@ int ParserTester::TestInterface()
         check(message([&] { p.DefineConst("pi", 3.0); }) == "Die Konstante \"pi\" ist bereits definiert.",
               "german message of DefineConst");
         check(message([&] { p.DefineFun(new FunStrLen); }) ==
-                  "Ein Element mit der Bezeichnung \"strlen\" ist bereits definiert.",
+                  "Ein Element mit der Bezeichnung \"strlength\" ist bereits definiert.",
               "german message of DefineFun");
         p.SetExpr("1+");
         check(message([&] { p.GetExprVar(); }) == "Unerwartetes Formelende an Position 2.",
@@ -4579,8 +4580,9 @@ int ParserTester::TestInterface()
 
         const ParserX es({.messages = messagesSpanish()});
         check(evalMessage(es, "1+") == "Fin inesperado de la expresi\u00f3n en la posici\u00f3n 2.", "spanish message");
-        check(evalMessage(es, "str2dbl(\"a\")") == "No se puede evaluar la funci\u00f3n o el operador \"str2dbl\": "
-                                                   "La cadena de texto no es un n\u00famero.",
+        check(evalMessage(es, "str2double(\"a\")") ==
+                  "No se puede evaluar la funci\u00f3n o el operador \"str2double\": "
+                  "La cadena de texto no es un n\u00famero.",
               "nested spanish message");
 
         // Your own table, missing texts are English
@@ -4674,12 +4676,12 @@ int ParserTester::TestValueOprt()
         check(val.GetString() == "xyz", sWhat + "= string");
         check(val.GetDim() == 0, sWhat + "dimension of a string");
 
-        val = matrix.GetArray();
+        val = matrix.GetMatrix();
         val += matrix;
         check(val.GetType() == 'm' && val.At(0, 1).GetFloat() == 10, sWhat + "+= matrix");
         val -= matrix;
         check(val == matrix && val.GetDim() == 2, sWhat + "-= matrix");
-        val = matrix.GetArray();
+        val = matrix.GetMatrix();
         check(val == matrix, sWhat + "= matrix");
         check(fails([&] { val += Value(1.); }) && fails([&] { val += Value(3, 3, 1.); }), sWhat + "+= wrong type");
         check(val.At(Value(0.), Value(1.)).GetFloat() == 5, sWhat + "element");

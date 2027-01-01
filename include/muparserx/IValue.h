@@ -83,7 +83,7 @@ public:
     /** \brief Returns a reference to a matrix element, row and column are zero based.
 
         The reference permits to modify the element. For this reason the matrix can no longer use
-        packed storage. If you just need the value use GetArray().At(row, col), large matrices
+        packed storage. If you just need the value use GetMatrix().At(row, col), large matrices
         should be created with matrix_type and assigned as a whole.
     */
     virtual IValue &At(int nRow, int nCol = 0) = 0;
@@ -95,7 +95,7 @@ public:
     virtual bool GetBool() const = 0;
     virtual const cmplx_type &GetComplex() const = 0;
     virtual const std::string &GetString() const = 0;
-    virtual const matrix_type &GetArray() const = 0;
+    virtual const matrix_type &GetMatrix() const = 0;
     virtual char GetType() const = 0;
     virtual int GetRows() const = 0;
     virtual int GetCols() const = 0;
@@ -111,7 +111,7 @@ public:
           <li>2 - matrix</li>
         </ul>
     */
-    inline int GetDim() const { return (IsMatrix()) ? GetArray().GetDim() : 0; }
+    inline int GetDim() const { return (IsMatrix()) ? GetMatrix().GetDim() : 0; }
 
     virtual bool IsVariable() const = 0;
 
