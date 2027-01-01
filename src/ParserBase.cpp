@@ -104,6 +104,10 @@ ParserXBase::ParserXBase(const ParserOptions &options)
     if (m_options.dialect.indexBase != 0 && m_options.dialect.indexBase != 1)
         ThrowError(ErrorContext(ecINVALID_INDEX_BASE));
 
+    const std::string &types = m_options.dialect.types;
+    if (types.find('f') == std::string::npos || types.find_first_not_of("fcsbm") != std::string::npos)
+        ThrowError(ErrorContext(ecINVALID_TYPE_LIST));
+
     if (!m_options.linAlg)
         m_options.linAlg = std::make_shared<LinAlg>();
 
@@ -1069,7 +1073,7 @@ const IValue &ParserXBase::ParseFromString() const
 {
     CreateRPN();
     if (m_options.optimize)
-        m_rpn.FoldConstants(m_options.dialect.numericBool);
+        m_rpn.FoldConstants(m_options.dialect);
 
     // Switch to RPN
     m_vStackBuffer.assign(m_rpn.GetRequiredStackSize(), ptr_val_type());
@@ -1089,8 +1093,10 @@ const IValue &ParserXBase::ParseFromString() const
     m_pParserEngine = &ParserXBase::ParseFromRPN;
 
     // The result of an expression consisting of a single variable is the variable itself
-    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.dialect.numericBool) &&
-        m_rpn.GetSize() > 1)
+    // and the types of intermediate results are only checked by the general engine.
+    const Dialect &dialect = m_options.dialect;
+    if (m_options.optimize && (dialect.numericBool || dialect.IsTypeAllowed('b')) &&
+        m_real.Compile(m_rpn, m_options.jit.get(), dialect.numericBool) && m_rpn.GetSize() > 1)
         m_pParserEngine = &ParserXBase::EvalReal;
 
     return (this->*m_pParserEngine)();
@@ -1133,6 +1139,7 @@ const IValue &ParserXBase::ParseFromRPN() const
             MUP_VERIFY(sidx < (int)m_vStackBuffer.size());
             if (pVal->IsVariable())
             {
+                CheckType(pVal->GetType(), pTok->GetExprPos());
                 pStack[sidx].Reset(pVal);
             }
             else
@@ -1238,6 +1245,9 @@ const IValue &ParserXBase::ParseFromRPN() const
                 err.Pos = pFun->GetExprPos();
                 throw ParserError(err);
             }
+
+            for (int n = 0; n < pFun->GetRetsPresent(); ++n)
+                CheckType(pStack[sidx + n]->GetType(), pFun->GetExprPos());
         }
             continue;
 
@@ -1310,6 +1320,19 @@ bool ParserXBase::IsTrue(const IValue &val) const
         return val.GetFloat() != 0;
 
     return val.GetBool();
+}
+
+//---------------------------------------------------------------------------
+/** \brief Throw an error if the dialect does not support a type. */
+void ParserXBase::CheckType(char type, int nPos) const
+{
+    if (m_options.dialect.IsTypeAllowed(type))
+        return;
+
+    ErrorContext err(ecTYPE_NOT_SUPPORTED, nPos);
+    err.Expr = m_pTokenReader->GetExpr();
+    err.Type1 = type;
+    ThrowError(err);
 }
 
 //---------------------------------------------------------------------------

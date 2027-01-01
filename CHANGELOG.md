@@ -183,7 +183,7 @@ ParserX c({.dialect = dialectMatlab(), .autoCreateVar = true});      // assignme
 |---|---|---|---|
 | Functions and constants | all of muparserx | only those of muparser, i.e. `avg`, `rint`, `_pi` | named like in MATLAB, no others |
 | Numbers | real, `pckALL_COMPLEX`: complex | real | complex |
-| First element of a matrix | `m[0,0]` | `m[0,0]` | `m(1,1)` |
+| First element of a matrix | `m[0,0]` | - | `m(1,1)` |
 | `(1<2)*3` | error | 3 | 3 |
 | `5 && 1` | error | 1 | 1 |
 | `2^3^2` | 512 | 512 | 64 |
@@ -191,8 +191,9 @@ ParserX c({.dialect = dialectMatlab(), .autoCreateVar = true});      // assignme
 | Separators of statements | `;` and line break | `,` | `;` `,` and line break |
 | Comments | `#` | none | `%` |
 | Strings | `"text"` | `"text"`, for your own functions | `'text'` and `"text"` |
+| Matrices, boolean values | yes | error | yes |
 
-Matrices and ranges are a part of all dialects, `dialectMuparser()` accepts expressions that are errors in muparser. `dialectMatlab()` covers expressions, not programs: there is no `if`, `for` or `function`. Empty matrices, assignments to elements that do not exist and sums of a matrix and a vector are errors, `i` can not be used as a variable.
+`dialectMatlab()` covers expressions, not programs: there is no `if`, `for` or `function`. Empty matrices, assignments to elements that do not exist and sums of a matrix and a vector are errors, `i` can not be used as a variable.
 
 Each member can be changed, this is the syntax of MATLAB for the index with everything else unchanged:
 
@@ -206,6 +207,7 @@ ParserX p({.dialect = {.indexStyle = idxPARENTHESES, .indexBase = 1}});
 | `indexStyle` | `idxBRACKETS` | `m[0,1]`. Use `idxPARENTHESES` for `m(0,1)`. |
 | `indexBase` | 0 | Index of the first element, 0 or 1. Everything else is an error. |
 | `numericBool` | `false` | Boolean values are the numbers 0 and 1, all numbers except 0 are true |
+| `types` | `"fcsbm"` | Types of values that may occur, all others are an error: `f` real, `c` complex, `s` string, `b` boolean, `m` matrix. `f` is mandatory. |
 | `separators` | `"\n;"` | Characters separating statements: line break, semicolon or comma |
 | `whitespace` | `" "` | Characters without a meaning |
 | `comment` | `'#'` | Starts a comment, 0 if there are none |

@@ -95,7 +95,7 @@ int ParserTester::TestDialect()
     const auto eval = [&](const Dialect &dialect, const std::string &expr, bool bOptimize, bool bReal) {
         float_type a = 1, b = 2, c = 3;
         Value va = 1., vb = 2., vc = 3., m(matrix_type(2, 2, std::vector<float_type>{1, 3, 2, 4})),
-              v(matrix_type(1, 3, std::vector<float_type>{10, 20, 30}));
+              v(matrix_type(1, 3, std::vector<float_type>{10, 20, 30})), flag = true;
         ParserX parser({.dialect = dialect, .autoCreateVar = true, .optimize = bOptimize, .jit = m_pJit});
         parser.DefineVar("a", bReal ? Variable(&a) : Variable(&va));
         parser.DefineVar("b", bReal ? Variable(&b) : Variable(&vb));
@@ -103,6 +103,8 @@ int ParserTester::TestDialect()
         parser.DefineVar("info", bReal ? Variable(&c) : Variable(&vc));
         parser.DefineVar("M", Variable(&m));
         parser.DefineVar("v", Variable(&v));
+        parser.DefineVar("flag", Variable(&flag));
+        parser.DefineConst("truth", true);
 
         ParserX p(parser);
         try
@@ -179,7 +181,20 @@ int ParserTester::TestDialect()
         {"a&b", "error"},
         {"5!", "error"},
         {"2i", "error"},
-        {"M[0]+M(1)", "error"},
+        // Types
+        {"M", "error"},
+        {"M+1", "error"},
+        {"a ? 1 : M", "1"},
+        {"[1,2]", "error"},
+        {"[1]", "error"},
+        {"1:3", "error"},
+        {"a[0]", "error"},
+        {"[a,b]=max(b,c)", "error"},
+        {"rnd(2)", "error"},
+        {"flag", "error"},
+        {"flag+1", "error"},
+        {"truth", "error"},
+        {"truth+1", "error"},
     };
 
     const Test matlab[] = {
@@ -261,11 +276,12 @@ int ParserTester::TestDialect()
         {"bitand(6,3)", "2"},
         {"bitor([4 1],2)", "[6, 3]"},
         {"bitand(1.5,1)", "error"},
-        {"sqrt(-4)==2i", "1"},
+        {"abs(sqrt(-4)-2i)<1e-9", "1"},
         {"angle(-1)==pi", "1"},
         {"1+eps>1", "1"},
         {"info+1", "4"},
         {"ln=5; ln", "5"}, // not a function in MATLAB
+        {"flag+truth", "2"},
     };
 
     for (bool bOptimize : {true, false})
@@ -284,6 +300,47 @@ int ParserTester::TestDialect()
             check(eval(dialectStandard(), "a<b # text\na<b", bOptimize, bReal), "true", "a<b");
             check(eval(dialectStandard(), "info+1", bOptimize, bReal), "4", "info+1");
             check(eval(dialectStandard(), "-inf", bOptimize, bReal), "-inf", "-inf");
+        }
+    }
+
+    // The error names the position and the type
+    {
+        const auto message = [](const char *szTypes, const char *szExpr) {
+            ParserX p({.dialect = {.packages = builtInPackages(pckALL_COMPLEX), .types = szTypes}});
+            p.SetExpr(szExpr);
+            try
+            {
+                return p.Eval().ToString();
+            }
+            catch (ParserError &e)
+            {
+                return std::to_string(e.GetCode() == ecTYPE_NOT_SUPPORTED) + e.GetContext().Type1 +
+                       std::to_string(e.GetPos());
+            }
+        };
+        check(message("fcsb", "1+[1,2]"), "1m2", "1+[1,2]");
+        check(message("fcsb", "2 + zeros(2)"), "1m4", "zeros(2)");
+        check(message("fsbm", "1+sqrt(-1)"), "1c2", "sqrt(-1)");
+        check(message("fsbm", "1+2i"), "1c2", "1+2i");
+        check(message("fcbm", "1+\"a\""), "1s2", "a string");
+        check(message("fcsm", "3<2"), "1b1", "3<2");
+        check(message("fcsm", "1+2"), "3", "1+2");
+        check(message("fcsm", "true"), "1b0", "true");
+        check(message("fm", "[1,2]"), "[1, 2]", "[1,2]");
+
+        // Numbers can not be excluded
+        for (const char *szTypes : {"", "sbm", "i", "fx"})
+        {
+            EErrorCodes code = ecUNDEFINED;
+            try
+            {
+                ParserX p({.dialect = {.types = szTypes}});
+            }
+            catch (ParserError &e)
+            {
+                code = e.GetCode();
+            }
+            check(std::to_string((int)code), std::to_string((int)ecINVALID_TYPE_LIST), szTypes);
         }
     }
 

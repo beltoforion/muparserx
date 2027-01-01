@@ -262,6 +262,11 @@ const ptr_tok_type &TokenReader::Store(const ptr_tok_type &t, int token_pos)
     m_eLastTokCode = t->GetCode();
     t->SetExprPos(token_pos);
 
+    // The type of a variable is known when it is used
+    const IValue *pVal = t->AsIValue();
+    if (pVal != nullptr && !pVal->IsVariable())
+        m_pParser->CheckType(pVal->GetType(), token_pos);
+
     // Tokens are clones of objects that may have been defined in another parser
     if (ICallback *pCallback = t->AsICallback())
         pCallback->SetParent(m_pParser);
@@ -484,6 +489,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                         if (m_bHasIfElse)
                             throw ecMISPLACED_COLON;
 
+                        m_pParser->CheckType('m', m_nPos);
                         m_nSynFlags = noBC | noIO | noSBC | noOPT | noCOMMA | noEND | noNEWLINE | noPFX | noIF | noELSE;
                         a_Tok = ptr_tok_type(new OprtColon());
                         break;
@@ -510,6 +516,9 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                     bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.dialect.indexStyle == idxPARENTHESES;
                     if (!bIndex && (m_nSynFlags & noBO))
                         throw ecUNEXPECTED_PARENS;
+
+                    if (bIndex)
+                        m_pParser->CheckType('m', m_nPos);
 
                     if (m_eLastTokCode == cmFUNC)
                         CheckSpaceInLiteral(ecUNEXPECTED_PARENS);
@@ -541,6 +550,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 
                 case cmSBO:
                 {
+                    m_pParser->CheckType('m', m_nPos);
                     bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.dialect.indexStyle == idxBRACKETS;
                     if (!bIndex && (m_nSynFlags & noVAL))
                         throw ecUNEXPECTED_SQR_BRACKET;
@@ -1181,6 +1191,8 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
     // Only allowed at the beginning of a statement
     if (m_sExpr[m_nPos] != '[' || (m_eLastTokCode != cmUNKNOWN && m_eLastTokCode != cmNEWLINE))
         return false;
+
+    m_pParser->CheckType('m', m_nPos);
 
     // Find the end of the bracket. There must be an assignment operator next to it, otherwise
     // this is a matrix literal. Quotes may only occur in literals.

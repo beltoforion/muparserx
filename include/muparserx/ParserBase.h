@@ -230,6 +230,7 @@ private:
     void ApplyIfElse(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyRemainingOprt(Stack<ptr_tok_type> &a_stOpt) const;
     bool IsTrue(const IValue &val) const;
+    void CheckType(char type, int nPos) const;
     void SetNumber(ptr_val_type &val, float_type num) const;
     const IValue &ParseFromString() const;
     const IValue &ParseFromRPN() const;

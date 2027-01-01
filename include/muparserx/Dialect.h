@@ -80,6 +80,13 @@ struct Dialect
       */
     bool numericBool = false;
 
+    /** \brief Types of values that may occur, all others are an error.
+
+        'f' real number, 'c' complex number, 's' string, 'b' boolean, 'm' matrix. 'f' is mandatory.
+        With numericBool the result of a comparison is a number, this does not require 'b'.
+      */
+    std::string types = "fcsbm";
+
     /** \brief Characters separating statements. Possible are newline, semicolon and comma.
 
         Commas in brackets separate arguments, semicolons in square brackets the rows of a matrix.
@@ -91,6 +98,11 @@ struct Dialect
 
     /** \brief Starts a comment, which ends at the end of the line. 0 if there are no comments. */
     char comment = '#';
+
+    /** \brief Returns true if values of a type may occur, integers are real numbers.
+          \param type Result of IValue::GetType, 'v' is a variable without a value
+      */
+    bool IsTypeAllowed(char type) const { return type == 'i' || type == 'v' || types.find(type) != std::string::npos; }
 };
 
 Dialect dialectStandard(unsigned ePackages = pckALL_NON_COMPLEX);

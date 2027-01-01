@@ -149,12 +149,17 @@ public:
 /** \brief Expressions are written like in muparser.
 
     Comparisons return 0 or 1, "a=1, b=2" are two expressions, a line break has no meaning and there are
-    only the functions of muparser. The result is the one of the last expression.
+    only the functions of muparser. Matrices and boolean values are errors. The result is the one of the last expression.
   */
 Dialect dialectMuparser()
 {
     static PackageMuparser package;
-    return {.packages = {&package}, .numericBool = true, .separators = ",", .whitespace = " \t\n\v\f\r", .comment = 0};
+    return {.packages = {&package},
+            .numericBool = true,
+            .types = "fs",
+            .separators = ",",
+            .whitespace = " \t\n\v\f\r",
+            .comment = 0};
 }
 
 } // namespace mup

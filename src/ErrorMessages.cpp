@@ -103,6 +103,8 @@ static constexpr ErrorMessage g_english[] = {
     {ecNOT_PRINTABLE, "Non-printable characters found in expression!"},
     {ecINVALID_INDEX_BASE, "The first index must be either 0 or 1."},
     {ecOUT_OF_MEMORY, "Out of memory."},
+    {ecTYPE_NOT_SUPPORTED, "Values of type '$TYPE1$' are not supported by this dialect."},
+    {ecINVALID_TYPE_LIST, "The list of types must contain 'f'. Further types are 'b', 'c', 'm' and 's'."},
 };
 
 static_assert(IsComplete(g_english));
@@ -181,6 +183,8 @@ static constexpr ErrorMessage g_german[] = {
     {ecNOT_PRINTABLE, "Die Formel enthält keine druckbaren Zeichen."},
     {ecINVALID_INDEX_BASE, "Der erste Index muss 0 oder 1 sein."},
     {ecOUT_OF_MEMORY, "Nicht genug Speicher."},
+    {ecTYPE_NOT_SUPPORTED, "Werte vom Typ '$TYPE1$' werden von diesem Dialekt nicht unterstützt."},
+    {ecINVALID_TYPE_LIST, "Die Liste der Typen muss 'f' enthalten. Weitere Typen sind 'b', 'c', 'm' und 's'."},
 };
 
 static_assert(IsComplete(g_german));
@@ -257,6 +261,8 @@ static constexpr ErrorMessage g_spanish[] = {
     {ecNOT_PRINTABLE, "La expresión no contiene caracteres imprimibles."},
     {ecINVALID_INDEX_BASE, "El primer índice debe ser 0 o 1."},
     {ecOUT_OF_MEMORY, "Memoria insuficiente."},
+    {ecTYPE_NOT_SUPPORTED, "Este dialecto no admite valores del tipo '$TYPE1$'."},
+    {ecINVALID_TYPE_LIST, "La lista de tipos debe contener 'f'. Otros tipos son 'b', 'c', 'm' y 's'."},
 };
 
 static_assert(IsComplete(g_spanish));

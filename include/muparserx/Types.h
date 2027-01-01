@@ -423,6 +423,8 @@ enum class EErrorCodes
     ecNOT_PRINTABLE = 63,          ///< The expression has no printable characters
     ecINVALID_INDEX_BASE = 64,     ///< Dialect::indexBase is neither 0 nor 1
     ecOUT_OF_MEMORY = 65,          ///< Out of memory
+    ecTYPE_NOT_SUPPORTED = 66,     ///< The type is an error in this dialect, see Dialect::types
+    ecINVALID_TYPE_LIST = 67,      ///< Dialect::types does not contain 'f' or contains an unknown type
 
     // The last two are special entries
     ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes

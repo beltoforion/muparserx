@@ -42,6 +42,7 @@
 #include "muparserx/IfThenElse.h"
 #include "muparserx/ScriptTokens.h"
 #include "muparserx/Value.h"
+#include "muparserx/Dialect.h"
 
 namespace mup
 {
@@ -165,10 +166,9 @@ void RPN::Finalize()
 /** \brief Evaluate a callback in advance.
       \param pFun The callback
       \param pArgs Pointer to its first argument
-      \param bNumericBool See Dialect::numericBool
       \return The result or a null pointer if the callback must be evaluated at runtime
 */
-static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs, bool bNumericBool)
+static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs, const Dialect &dialect)
 {
     const int argc = pFun->GetArgsPresent();
     std::vector<ptr_val_type> stack(std::max({argc, pFun->GetRetc(), 1}));
@@ -181,7 +181,7 @@ static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs, bool bNum
 
     try
     {
-        if (bNumericBool)
+        if (dialect.numericBool)
             pFun->EvalNumericBool(&stack[0], argc, 1);
         else
             pFun->Eval(&stack[0], argc, 1);
@@ -195,6 +195,9 @@ static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs, bool bNum
         return nullptr;
     }
 
+    if (!dialect.IsTypeAllowed(stack[0]->GetType()))
+        return nullptr;
+
     Value *pResult = new Value;
     *pResult = *stack[0];
     pResult->SetExprPos(pFun->GetExprPos());
@@ -206,7 +209,7 @@ static Value *Precalculate(ICallback *pFun, const ptr_tok_type *pArgs, bool bNum
 
     The order of the calculation does not change, "a*2*3" is still (a*2)*3.
 */
-void RPN::FoldConstants(bool bNumericBool)
+void RPN::FoldConstants(const Dialect &dialect)
 {
     token_vec_type vRPN;
     vRPN.reserve(m_vRPN.size());
@@ -221,7 +224,7 @@ void RPN::FoldConstants(bool bNumericBool)
                 return arg->GetCode() == cmVAL && !arg->AsIValue()->IsVariable();
             });
 
-            Value *pResult = bConst ? Precalculate(pFun, vRPN.data() + (args - vRPN.begin()), bNumericBool) : nullptr;
+            Value *pResult = bConst ? Precalculate(pFun, vRPN.data() + (args - vRPN.begin()), dialect) : nullptr;
             if (pResult != nullptr)
             {
                 vRPN.erase(args, vRPN.end());
