@@ -129,7 +129,7 @@ std::size_t Matrix::CheckedSize(int rows, int cols)
         throw MatrixError("Invalid matrix dimensions");
 
     if (cols > 0 && rows > MAX_ELEMENTS / cols)
-        throw ParserError("The matrix is too large.");
+        throw ParserError(ErrorContext(ecMATRIX_TOO_LARGE));
 
     return static_cast<std::size_t>(rows) * static_cast<std::size_t>(cols);
 }

@@ -48,7 +48,7 @@ static void CheckTarget(const IValue &target, const std::string &ident)
         ErrorContext err;
         err.Arg = 1;
         err.Ident = ident;
-        err.Errc = ecASSIGNEMENT_TO_VALUE;
+        err.Errc = ecASSIGNMENT_TO_VALUE;
         throw ParserError(err);
     }
 }

@@ -220,18 +220,15 @@ const var_maptype &TokenReader::GetUsedVar() const { return m_UsedVar; }
     */
 void TokenReader::SetExpr(const std::string &a_sExpr)
 {
-    if (a_sExpr.empty())
-        throw ParserError("Expression is empty!", ecUNEXPECTED_EOF);
-
     if (a_sExpr.find_first_not_of(' ') == std::string::npos)
-        throw ParserError("Expression is empty!", ecUNEXPECTED_EOF);
+        throw ParserError(ErrorContext(ecUNEXPECTED_EOF, 0));
 
     if (std::all_of(a_sExpr.begin(), a_sExpr.end(), [](unsigned char c) { return c <= 32 || c == 127; }))
-        throw ParserError("Non printable characters in expression found!");
+        throw ParserError(ErrorContext(ecNOT_PRINTABLE));
 
     // Check maximum allowed expression length. An arbitrary value small enough so i can debug expressions sent to me
     if (a_sExpr.length() >= 10000)
-        throw ParserError("Expression longer than 10000 characters!");
+        throw ParserError(ErrorContext(ecEXPRESSION_TOO_LONG));
 
     m_sExpr = a_sExpr;
     ReInit();
@@ -1221,7 +1218,7 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
         if (!bFound || !pTok->AsIValue()->IsVariable() ||
             (m_nPos == nTargetEnd && m_sExpr[m_nPos] != ',' && m_sExpr[m_nPos] != ']'))
         {
-            ErrorContext err(ecASSIGNEMENT_TO_VALUE, nStart, "=");
+            ErrorContext err(ecASSIGNMENT_TO_VALUE, nStart, "=");
             err.Expr = m_sExpr;
             throw ParserError(err);
         }

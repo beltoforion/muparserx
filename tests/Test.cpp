@@ -36,6 +36,7 @@
 #include "muparserx/Value.h"
 #include "muparserx/OprtBinShortcut.h"
 #include "muparserx/OprtPostfixCommon.h"
+#include "muparserx/FuncStr.h"
 #include "muparserx/IfThenElse.h"
 #include "muparserx/MatrixError.h"
 #include "muparserx/OprtBinAssign.h"
@@ -519,7 +520,7 @@ int ParserTester::TestMatrix()
     iNumErr += EqnTest("[a,2,3]'", va, true); // that was an actual bug: variable a was overwritten
 
     // assignment to element:
-    iNumErr += ThrowTest("va'(1)=123", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("va'(1)=123", ecASSIGNMENT_TO_VALUE);
 
     // Matrices with a single element are numbers
     iNumErr += EqnTest("zeros(1,1)+zeros(1)", 0., true);
@@ -1039,24 +1040,6 @@ int ParserTester::TestStringFun()
     iNumErr += ThrowTest("\u00f6", ecUNASSIGNABLE_TOKEN);
     iNumErr += EqnTest("toupper(\"gr\u00f6\u00dfe\")", "GR\u00f6\u00dfE", true);
     iNumErr += EqnTest("\"\u00e4\"//\"b\"==\"\u00e4b\"", true, true);
-    ParserX::ResetErrorMessageProvider(new ParserMessageProviderGerman);
-    try
-    {
-        ParserTester::c_iCount++;
-        ParserX p;
-        p.SetExpr("sin()");
-        p.Eval();
-        iNumErr++;
-    }
-    catch (ParserError &e)
-    {
-        if (e.GetMsg() != "Der Funktion \"sin\" wurden nicht genug Argumente \u00fcbergeben.")
-        {
-            *m_stream << "\n  wrong german error message: " << e.GetMsg();
-            iNumErr++;
-        }
-    }
-    ParserX::ResetErrorMessageProvider(new ParserMessageProviderEnglish);
     iNumErr += EqnTest("strlen(toupper(\"abcde\"))", 5.0, true);
     // Numbers beyond 64 bit
     iNumErr += EqnTest("(int)1e300", 1e300, true);
@@ -1680,12 +1663,12 @@ int ParserTester::TestMultiAssign()
     iNumErr += ThrowTest("[a,b]=c", ecMULTI_ASSIGN);
     iNumErr += ThrowTest("[a,b]=c=size(m1)", ecMULTI_ASSIGN);
     iNumErr += ThrowTest("[a,b]=", ecUNEXPECTED_EOF);
-    iNumErr += ThrowTest("[a,1]=size(m1)", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("[a,m1(1,1)]=size(m1)", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("[a;b]=size(m1)", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("[a,sin]=size(m1)", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("[a,x]=size(m1)", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("[]=size(m1)", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("[a,1]=size(m1)", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("[a,m1(1,1)]=size(m1)", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("[a;b]=size(m1)", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("[a,sin]=size(m1)", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("[a,x]=size(m1)", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("[]=size(m1)", ecASSIGNMENT_TO_VALUE);
 
     // Unknown targets are created on demand
     ParserX p({.autoCreateVar = true});
@@ -2340,8 +2323,8 @@ int ParserTester::TestMatrixStorage()
     iNumErr += ThrowTest("va(va>5)=[1 2]", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("va(4)=1", ecINDEX_OUT_OF_BOUNDS);
     iNumErr += ThrowTest("va(3)=(va=1)", ecMATRIX_DIMENSION_MISMATCH);
-    iNumErr += ThrowTest("(va+1)(1)=2", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("va(1)+1=2", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("(va+1)(1)=2", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("va(1)+1=2", ecASSIGNMENT_TO_VALUE);
     iNumErr += ThrowTest("va(1:2)+=1", ecEVAL);
 
     // The kind of storage
@@ -3877,7 +3860,7 @@ int ParserTester::TestValReader()
     iNumErr += EqnTest("0b10000000000000000000000000000000", 2147483648., true);
     iNumErr += EqnTest("0b11111111111111111111111111111111", 4294967295., true);
     iNumErr += EqnTest("0b11111111111111111111111111111111==0xffffffff", true, true);
-    iNumErr += ThrowTest("0b100000000000000000000000000000000", ecUNDEFINED);
+    iNumErr += ThrowTest("0b100000000000000000000000000000000", ecBINARY_OVERFLOW);
 
     // string value reader
     iNumErr += EqnTest("\"hallo\"", "hallo", true);
@@ -4059,10 +4042,10 @@ int ParserTester::TestMuparser()
     iNumErr += ThrowTest(":3", ecMISPLACED_COLON, 0);
     iNumErr += ThrowTest("(a<b) ? 1 : 2 : 3", ecMISPLACED_COLON);
     iNumErr += ThrowTest("(a<b) ? (b<c) ? 1 : 2", ecMISSING_ELSE_CLAUSE);
-    iNumErr += ThrowTest("a+b+c=10", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("a=b=3", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("3=4", ecASSIGNEMENT_TO_VALUE);
-    iNumErr += ThrowTest("sin(8)=4", ecASSIGNEMENT_TO_VALUE);
+    iNumErr += ThrowTest("a+b+c=10", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("a=b=3", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("3=4", ecASSIGNMENT_TO_VALUE);
+    iNumErr += ThrowTest("sin(8)=4", ecASSIGNMENT_TO_VALUE);
     iNumErr += ThrowTest("\"abcd\"+100", ecEVAL);
 
     iNumErr += ThrowTest("1:0/0", ecDOMAIN_ERROR);
@@ -4303,8 +4286,8 @@ int ParserTester::TestInterface()
     {
         ParserX p;
         check(error([&] { p.SetExpr(""); }) == ecUNEXPECTED_EOF, "empty expression");
-        check(error([&] { p.SetExpr("\t\n"); }) != ecNONE, "expression without printable characters");
-        check(error([&] { p.SetExpr(std::string(10000, '1')); }) != ecNONE, "too long expression");
+        check(error([&] { p.SetExpr("\t\n"); }) == ecNOT_PRINTABLE, "expression without printable characters");
+        check(error([&] { p.SetExpr(std::string(10000, '1')); }) == ecEXPRESSION_TOO_LONG, "too long expression");
         check(error([&] { p.SetExpr("1+" + std::string(9000, ' ') + "1"); }) == ecNONE && p.EvalFloat() == 2,
               "long expression");
         check(eval(ParserX()) == ecUNEXPECTED_EOF, "Eval without an expression");
@@ -4445,6 +4428,81 @@ int ParserTester::TestInterface()
         check(err.GetCode() == ecUNASSIGNABLE_TOKEN && err.GetToken() == "undef" && err.GetExpr() == "1+undef" &&
                   err.GetPos() == 2 && err.GetMsg().find("\"undef\"") != std::string::npos,
               "copied error");
+    }
+
+    // Language of the error messages
+    {
+        const auto message = [](auto fun) {
+            try
+            {
+                fun();
+            }
+            catch (ParserError &e)
+            {
+                return e.GetMsg();
+            }
+            return std::string();
+        };
+        const auto evalMessage = [&](const ParserX &parser, const char *szExpr) {
+            ParserX p(parser);
+            return message([&] {
+                p.SetExpr(szExpr);
+                p.Eval();
+            });
+        };
+
+        const ParserX en, de({.messages = messagesGerman()});
+        check(evalMessage(en, "sin()") == "Too few parameters passed to function \"sin\".", "english message");
+        check(evalMessage(de, "sin()") == "Der Funktion \"sin\" wurden nicht genug Argumente \u00fcbergeben.",
+              "german message");
+        check(evalMessage(en, "sin()") == "Too few parameters passed to function \"sin\".", "two languages");
+        check(evalMessage(de, "str2dbl(\"a\")") == "Die Funktion bzw. der Operator \"str2dbl\" kann nicht berechnet "
+                                                   "werden: Die Zeichenkette ist keine Zahl.",
+              "nested german message");
+        check(evalMessage(de, "") == "Unerwartetes Formelende an Position 0.", "german message of SetExpr");
+        check(evalMessage(de, "0b100000000000000000000000000000000") == "Die Bin\u00e4rzahl ist zu gro\u00df.",
+              "german message of a value reader");
+
+        ParserX p(de);
+        check(message([&] { p.DefineConst("pi", 3.0); }) == "Die Konstante \"pi\" ist bereits definiert.",
+              "german message of DefineConst");
+        check(message([&] { p.DefineFun(new FunStrLen); }) ==
+                  "Ein Element mit der Bezeichnung \"strlen\" ist bereits definiert.",
+              "german message of DefineFun");
+        p.SetExpr("1+");
+        check(message([&] { p.GetExprVar(); }) == "Unerwartetes Formelende an Position 2.",
+              "german message of GetExprVar");
+        p.SetExpr("\"a\"");
+        check(message([&] { p.EvalFloat(); }).starts_with("Der Wert "), "german message of EvalFloat");
+        check(message([] { ParserX q({.indexBase = 2, .messages = messagesGerman()}); }) ==
+                  "Der erste Index muss 0 oder 1 sein.",
+              "german message of the constructor");
+
+        const ParserX es({.messages = messagesSpanish()});
+        check(evalMessage(es, "1+") == "Fin inesperado de la expresi\u00f3n en la posici\u00f3n 2.", "spanish message");
+        check(evalMessage(es, "str2dbl(\"a\")") == "No se puede evaluar la funci\u00f3n o el operador \"str2dbl\": "
+                                                   "La cadena de texto no es un n\u00famero.",
+              "nested spanish message");
+
+        // Your own table, missing texts are English
+        static constexpr ErrorMessage messages[] = {{ecMISSING_PARENS, "Parenth\u00e8se manquante."}};
+        static_assert(!IsComplete(messages));
+        const ParserX fr({.messages = messages});
+        check(evalMessage(fr, "(1") == "Parenth\u00e8se manquante.", "own message");
+        check(evalMessage(fr, "sin()") == "Too few parameters passed to function \"sin\".", "missing translation");
+
+        // The operator is named, not its operand
+        for (const std::string op : {"&", "|", "<<", ">>"})
+        {
+            const std::string msg = "of function/operator \"" + op + "\" is of type 'f' whereas type 'i' was expected.";
+            check(evalMessage(en, ("2.5" + op + "1").c_str()).find("Argument 1 " + msg) != std::string::npos,
+                  "first operand of " + op);
+            check(evalMessage(en, ("1" + op + "2.5").c_str()).find("Argument 2 " + msg) != std::string::npos,
+                  "second operand of " + op);
+        }
+
+        // A message of your own callback is not replaced
+        check(ParserError("my text").GetMsg() == "my text", "own text");
     }
 
     Assessment(iNumErr);

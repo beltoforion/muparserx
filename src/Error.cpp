@@ -30,46 +30,11 @@
                */
 #include "muparserx/Error.h"
 #include "muparserx/IToken.h"
-#include "muparserx/ParserMessageProvider.h"
+
+#include <algorithm>
 
 namespace mup
 {
-
-std::unique_ptr<ParserMessageProviderBase> ParserErrorMsg::m_pInstance;
-
-const ParserMessageProviderBase &ParserErrorMsg::Instance()
-{
-    // Executed only once, other threads wait until it is done
-    static const bool bInit = [] {
-        if (!m_pInstance)
-            Reset(new ParserMessageProviderEnglish);
-        return true;
-    }();
-    (void)bInit;
-
-    return *m_pInstance;
-}
-
-void ParserErrorMsg::Reset(ParserMessageProviderBase *pProvider)
-{
-    if (pProvider != nullptr)
-    {
-        m_pInstance.reset(pProvider);
-        m_pInstance->Init();
-    }
-}
-
-std::string ParserErrorMsg::GetErrorMsg(EErrorCodes eError) const
-{
-    if (!m_pInstance.get())
-        return std::string();
-    else
-        return m_pInstance->GetErrorMsg(eError);
-}
-
-ParserErrorMsg::~ParserErrorMsg() {}
-
-ParserErrorMsg::ParserErrorMsg() {}
 
 //---------------------------------------------------------------------------
 //
@@ -109,13 +74,11 @@ ErrorContext::ErrorContext(EErrorCodes iErrc, int iPos, std::string sIdent, char
 ParserError::ParserError()
     : m_Err()
     , m_sMsg()
-    , m_ErrMsg(ParserErrorMsg::Instance())
 {}
 
 ParserError::ParserError(const std::string &sMsg, EErrorCodes ec)
     : m_Err()
     , m_sMsg(sMsg)
-    , m_ErrMsg(ParserErrorMsg::Instance())
 {
     m_Err.Errc = ec;
 }
@@ -123,26 +86,7 @@ ParserError::ParserError(const std::string &sMsg, EErrorCodes ec)
 ParserError::ParserError(const ErrorContext &a_Err)
     : m_Err(a_Err)
     , m_sMsg()
-    , m_ErrMsg(ParserErrorMsg::Instance())
-{
-    m_sMsg = m_ErrMsg.GetErrorMsg(a_Err.Errc);
-}
-
-ParserError::ParserError(const ParserError &a_Obj)
-    : m_Err(a_Obj.m_Err)
-    , m_sMsg(a_Obj.m_sMsg)
-    , m_ErrMsg(ParserErrorMsg::Instance())
 {}
-
-ParserError &ParserError::operator=(const ParserError &a_Obj)
-{
-    if (this == &a_Obj)
-        return *this;
-
-    m_sMsg = a_Obj.m_sMsg;
-    m_Err = a_Obj.m_Err;
-    return *this;
-}
 
 /** \brief Replace all occurences of a substring with another string. */
 void ParserError::ReplaceSubString(std::string &sSource, const std::string &sFind,
@@ -190,9 +134,24 @@ void ParserError::Reset()
 
 const std::string &ParserError::GetExpr() const { return m_Err.Expr; }
 
+void ParserError::SetMessages(std::span<const ErrorMessage> messages) { m_messages = messages; }
+
+/** \brief Return the text of an error code, it is empty if there is none. */
+static std::string_view FindText(std::span<const ErrorMessage> messages, EErrorCodes code)
+{
+    const auto item = std::find_if(messages.begin(), messages.end(),
+                                   [&](const ErrorMessage &message) { return message.code == code; });
+    return item != messages.end() ? item->text : std::string_view();
+}
+
 std::string ParserError::GetMsg() const
 {
     std::string sMsg(m_sMsg);
+    if (sMsg.empty())
+        sMsg = FindText(m_messages, m_Err.Errc);
+    if (sMsg.empty())
+        sMsg = FindText(messagesEnglish(), m_Err.Errc);
+
     ReplaceSubString(sMsg, "$EXPR$", m_Err.Expr);
     ReplaceSubString(sMsg, "$IDENT$", m_Err.Ident);
     ReplaceSubString(sMsg, "$POS$", m_Err.Pos);

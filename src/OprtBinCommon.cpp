@@ -173,10 +173,10 @@ void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
     float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != ToInteger(a))
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != ToInteger(b))
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
 
     Return(stack, 0, (float_type)(ToInteger(a) & ToInteger(b)));
 }
@@ -225,10 +225,10 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
     float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != ToInteger(a))
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != ToInteger(b))
-        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
 
     Return(stack, 0, (float_type)(ToInteger(a) | ToInteger(b)));
 }
@@ -309,12 +309,10 @@ void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
     float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != ToInteger(a))
-        throw ParserError(
-            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != ToInteger(b))
-        throw ParserError(
-            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
     float_type result = a * std::pow(2, b);
     int numDigits = std::numeric_limits<float_type>::digits10;
@@ -362,12 +360,10 @@ void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
     float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
 
     if (a != ToInteger(a))
-        throw ParserError(
-            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[0]->GetIdent(), stack[0]->GetType(), 'i', 1));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
 
     if (b != ToInteger(b))
-        throw ParserError(
-            ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), stack[1]->GetIdent(), stack[1]->GetType(), 'i', 2));
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
     float_type result = a * std::pow(2, -b);
     int numDigits = std::numeric_limits<float_type>::digits10;

@@ -210,7 +210,7 @@ bool BinValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 
     if (szExpr[i + 2] == '0' || szExpr[i + 2] == '1')
     {
-        throw ParserError("Binary to integer conversion error (overflow).");
+        throw ParserError(ErrorContext(ecBINARY_OVERFLOW));
     }
 
     a_Val = (float_type)(iVal >> (iBits - i));

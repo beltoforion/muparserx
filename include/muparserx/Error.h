@@ -35,31 +35,13 @@
 #include <string>
 #include <sstream>
 #include <vector>
-#include <memory>
+#include <span>
 
 #include "Types.h"
-#include "ParserMessageProvider.h"
+#include "ErrorMessages.h"
 
 namespace mup
 {
-
-//---------------------------------------------------------------------------------------------
-class ParserErrorMsg
-{
-public:
-    ~ParserErrorMsg();
-
-    static const ParserMessageProviderBase &Instance();
-    static void Reset(ParserMessageProviderBase *pProvider);
-
-    std::string GetErrorMsg(EErrorCodes eError) const;
-
-private:
-    static std::unique_ptr<ParserMessageProviderBase> m_pInstance;
-    ParserErrorMsg &operator=(const ParserErrorMsg &);
-    ParserErrorMsg(const ParserErrorMsg &);
-    ParserErrorMsg();
-};
 
 //---------------------------------------------------------------------------
 /** \brief Error context class.
@@ -106,8 +88,6 @@ public:
     ParserError();
     ParserError(const std::string &sMsg, EErrorCodes ec = ecUNDEFINED);
     ParserError(const ErrorContext &a_Err);
-    ParserError(const ParserError &a_Obj);
-    ParserError &operator=(const ParserError &a_Obj);
 
     const std::string &GetExpr() const;
     std::string GetMsg() const;
@@ -116,9 +96,12 @@ public:
     EErrorCodes GetCode() const;
     ErrorContext &GetContext();
 
+    /** \brief Select the language of the message, missing texts are English. */
+    void SetMessages(std::span<const ErrorMessage> messages);
+
 private:
     ErrorContext m_Err; ///< Error context data
-    std::string m_sMsg; ///< The message string with all wildcards still in place.
-    const ParserMessageProviderBase &m_ErrMsg;
+    std::string m_sMsg; ///< Your own message, if it is empty the text of the error code is used
+    std::span<const ErrorMessage> m_messages = messagesEnglish();
 };
 } // namespace mup

@@ -378,9 +378,9 @@ enum class EErrorCodes
     ecINVALID_PARAMETER = 32, ///< Invalid function parameter
     ecINVALID_NUMBER_OF_PARAMETERS = 33,
 
-    ecNAME_CONFLICT = 34,        ///< Name conflict
-    ecOPT_PRI = 35,              ///< Invalid operator priority
-    ecASSIGNEMENT_TO_VALUE = 36, ///< Assignment to operator (3=4 instead of a=4)
+    ecNAME_CONFLICT = 34,       ///< Name conflict
+    ecOPT_PRI = 35,             ///< Invalid operator priority
+    ecASSIGNMENT_TO_VALUE = 36, ///< Assignment to operator (3=4 instead of a=4)
 
     //
     ecDOMAIN_ERROR = 37, ///< Trying to use func/oprtr with out-of-domain input args
@@ -411,6 +411,18 @@ enum class EErrorCodes
     ecMULTI_ASSIGN = 52,    ///< Invalid right hand side of a multiple assignment
     ecEMPTY_MATRIX = 53,    ///< The result would be an empty matrix, i.e. "3:1"
     ecSINGULAR_MATRIX = 54, ///< A matrix is singular or close to singular
+
+    ecSTRING_NO_NUMBER = 55,       ///< A string can not be converted to a number
+    ecFORMAT_WIDTH = 56,           ///< format: width or precision are too large
+    ecFORMAT_CONVERSION = 57,      ///< format: unknown conversion
+    ecFORMAT_TOO_FEW_VALUES = 58,  ///< format: more conversions than values
+    ecFORMAT_TOO_MANY_VALUES = 59, ///< format: more values than conversions
+    ecBINARY_OVERFLOW = 60,        ///< A binary number has too many digits
+    ecMATRIX_TOO_LARGE = 61,       ///< A matrix has too many elements
+    ecEXPRESSION_TOO_LONG = 62,    ///< The expression has too many characters
+    ecNOT_PRINTABLE = 63,          ///< The expression has no printable characters
+    ecINVALID_INDEX_BASE = 64,     ///< ParserOptions::indexBase is neither 0 nor 1
+    ecOUT_OF_MEMORY = 65,          ///< Out of memory
 
     // The last two are special entries
     ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes

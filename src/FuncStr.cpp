@@ -161,7 +161,7 @@ void FunStrToDbl::Eval(ptr_val_type *stack, [[maybe_unused]] int a_iArgc, int /*
     const int num = SSCANF(in.c_str(), szFormat, &out);
 
     if (num != 1)
-        throw ParserError("The string is not a number.");
+        throw ParserError(ErrorContext(ecSTRING_NO_NUMBER));
 
     Return(stack, 0, out);
 }
@@ -191,7 +191,7 @@ static int ReadNumber(const std::string &fmt, std::size_t &pos)
     {
         num = 10 * num + (fmt[pos] - '0');
         if (num > 999)
-            throw ParserError("Width and precision are limited to 999.");
+            throw ParserError(ErrorContext(ecFORMAT_WIDTH));
     }
 
     return num;
@@ -248,10 +248,10 @@ void FunFormat::Eval(ptr_val_type *stack, int argc, int /*nret*/)
         const int precision = bPrecision ? ReadNumber(fmt, ++i) : 0;
         const char type = fmt[i];
         if (std::string("diuoxXeEfFgGs").find(type) == std::string::npos)
-            throw ParserError("Invalid conversion in the format string.");
+            throw ParserError(ErrorContext(ecFORMAT_CONVERSION));
 
         if (++arg >= argc)
-            throw ParserError("There are more conversions than values.");
+            throw ParserError(ErrorContext(ecFORMAT_TOO_FEW_VALUES));
 
         const IValue &val = *stack[arg];
         if (type == 's')
@@ -299,7 +299,7 @@ void FunFormat::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     }
 
     if (arg != argc - 1)
-        throw ParserError("There are more values than conversions.");
+        throw ParserError(ErrorContext(ecFORMAT_TOO_MANY_VALUES));
 
     Return(stack, 0, out);
 }

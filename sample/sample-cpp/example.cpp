@@ -354,41 +354,6 @@ public:
     IToken *Clone() const override { return new FunEnableDebugDump(*this); }
 }; // class FunEnableDebugDump
 
-//-------------------------------------------------------------------------------------------------
-class FunLang : public ICallback
-{
-public:
-    FunLang()
-        : ICallback(cmFUNC, "lang", 1)
-    {}
-
-    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
-    {
-        std::string sID = stack[0]->GetString();
-        if (sID == "de")
-        {
-            ParserX::ResetErrorMessageProvider(new mup::ParserMessageProviderGerman);
-        }
-        else if (sID == "en")
-        {
-            ParserX::ResetErrorMessageProvider(new mup::ParserMessageProviderEnglish);
-        }
-        else
-        {
-            console() << "Invalid language ID\n";
-        }
-
-        Return(stack, 0, (float_type)0.0);
-    }
-
-    const char *GetDesc() const override
-    {
-        return "lang(sLang) - Set the language of error messages (i.e. \"de\" or \"en\").";
-    }
-
-    IToken *Clone() const override { return new FunLang(*this); }
-}; // class FunLang
-
 //---------------------------------------------------------------------------
 void Splash()
 {
@@ -590,8 +555,6 @@ void Calc()
     parser.DefineFun(new FunEnableDebugDump);
     parser.DefineFun(new FunTest0);
     parser.DefineFun(new FunPrint);
-
-    parser.DefineFun(new FunLang);
 
     Value x = 1.0;
     Value y = cmplx_type(0, 1);

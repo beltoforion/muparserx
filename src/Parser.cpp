@@ -101,7 +101,4 @@ ParserX::ParserX(const ParserOptions &options)
         item.second->AddFlags(IToken::flPURE);
 }
 
-//------------------------------------------------------------------------------
-void ParserX::ResetErrorMessageProvider(ParserMessageProviderBase *pProvider) { ParserErrorMsg::Reset(pProvider); }
-
 } // namespace mup

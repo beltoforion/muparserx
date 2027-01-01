@@ -110,6 +110,13 @@ struct ParserOptions
         hundred times. Everything that can not be translated works like before.
       */
     std::shared_ptr<const IJit> jit = nullptr;
+
+    /** \brief Language of the error messages, i.e. messagesGerman().
+
+        For your own translation pass an array of ErrorMessage. It must exist as long as the parser
+        and its errors. Missing texts are English.
+      */
+    std::span<const ErrorMessage> messages = messagesEnglish();
 };
 
 /** \brief Implementation of the parser engine.
@@ -210,6 +217,7 @@ protected:
     var_maptype m_varDef;                        ///< user defind variables.
 
 private:
+    [[noreturn]] void ThrowError(const ErrorContext &err) const;
     void ReInit() const;
     void ClearExpr();
     void CreateRPN() const;

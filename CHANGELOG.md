@@ -3,7 +3,12 @@
 ## V5.0.0 (beta 3, in development)
 ### Changes since beta 2
 
-  - All settings are passed to the constructor, see [Settings of the parser](#settings-of-the-parser). `SetIndexStyle`, `SetLinAlg`, `EnableOptimizer` and `EnableAutoCreateVar` were removed.
+  - All settings are passed to the constructor, see [Settings of the parser](#settings-of-the-parser). `SetIndexStyle`, `SetLinAlg`, `EnableOptimizer`, `EnableAutoCreateVar` and `ResetErrorMessageProvider` were removed.
+  - The language of the error messages is a setting of each parser: `ParserX p({.messages = messagesGerman()});`. Your own translation is an array of `ErrorMessage` instead of a class derived from `ParserMessageProviderBase`, see [Language of the error messages](#language-of-the-error-messages).
+  - All messages concerning expressions can be translated. Some of them had the code `ecUNDEFINED` and have their own error codes now.
+  - Error messages in Spanish: `messagesSpanish()`
+  - The error code `ecASSIGNEMENT_TO_VALUE` is now `ecASSIGNMENT_TO_VALUE`
+  - Errors of `&`, `|`, `<<` and `>>` with numbers that are not integers name the operator, not its operand
   - Statements can be separated by a semicolon: `a=10; b=20; a+b`. The result is the one of the last statement.
   - New functions named like in MATLAB: `round`, `floor`, `ceil`, `fix`, `sign`, `mod`, `mean`, `prod` and `isnan`
   - New functions for statistics: `median`, `var`, `std`, `erf`, `erfc`, `normpdf` and `normcdf`. `randn` returns normally distributed random numbers, `randi` returns random integers. `ParserX p({.seed = 42});` always creates the same random numbers.
@@ -40,7 +45,7 @@
   - The tests are a separate program and no longer a part of the library
   - Wide strings were removed (`USE_WIDE_STRING` and the macro `_T`). Strings are encoded in UTF-8.
   - `strlen` and `format` count characters, not bytes: `strlen("ä")` is 1
-  - The german error messages are always available: `ParserX::ResetErrorMessageProvider(new ParserMessageProviderGerman)`
+  - The german error messages are always available
   - Error codes are a scoped enum. Use `(int)e.GetCode()` for the number of an error.
   - `(int)` returned a wrong value for numbers beyond 64 bit, i.e. `(int)1e300`
 
@@ -149,8 +154,31 @@ int base = c.GetOptions().indexBase;
 | `seed` | - | Start value of the random numbers, without one they are different for each run |
 | `linAlg` | `nullptr` | [Another linear algebra library](#using-another-linear-algebra-library) |
 | `jit` | `nullptr` | [A just-in-time compiler](#using-a-just-in-time-compiler) |
+| `messages` | `messagesEnglish()` | [Language of the error messages](#language-of-the-error-messages) |
 
 C++ requires the order of this table.
+
+### Language of the error messages
+
+English, German and Spanish are included:
+
+```cpp
+ParserX p({.messages = messagesGerman()});   // or messagesSpanish()
+```
+
+For another language write a table with one text for each error code. The texts in `src/ErrorMessages.cpp` are a good start:
+
+```cpp
+static constexpr ErrorMessage messagesFrench[] = {
+    {ecMISSING_PARENS, "Parenthèse manquante."},
+    {ecTOO_FEW_PARAMS, "Trop peu d'arguments pour la fonction \"$IDENT$\"."},
+    // ...
+};
+
+ParserX p({.messages = messagesFrench});
+```
+
+Missing texts are English. `static_assert(IsComplete(messagesFrench));` reports them when compiling. The table must exist as long as the parser and its errors. Errors that do not come from a parser are always English, for example `parser.Eval().GetString()` if the result is a number.
 
 ### Using another linear algebra library
 

@@ -102,7 +102,7 @@ ParserXBase::ParserXBase(const ParserOptions &options)
     , m_vStackBuffer()
 {
     if (m_options.indexBase != 0 && m_options.indexBase != 1)
-        throw ParserError("The first index must be either 0 or 1.");
+        ThrowError(ErrorContext(ecINVALID_INDEX_BASE));
 
     if (!m_options.linAlg)
         m_options.linAlg = std::make_shared<LinAlg>();
@@ -233,7 +233,12 @@ const IValue &ParserXBase::Eval() const
     }
     catch (const std::bad_alloc &)
     {
-        throw ParserError("Out of memory.");
+        ThrowError(ErrorContext(ecOUT_OF_MEMORY));
+    }
+    catch (ParserError &exc)
+    {
+        exc.SetMessages(m_options.messages);
+        throw;
     }
 }
 
@@ -335,7 +340,7 @@ float_type ParserXBase::EvalFloat() const
         err.Ident = val.ToString();
         err.Type1 = val.GetType();
         err.Type2 = 'f';
-        throw ParserError(err);
+        ThrowError(err);
     }
 
     return val.GetFloat();
@@ -419,7 +424,16 @@ void ParserXBase::CheckName(const std::string &a_strName, const std::string &a_s
       */
 void ParserXBase::SetExpr(const std::string &a_sExpr)
 {
-    m_pTokenReader->SetExpr(a_sExpr);
+    try
+    {
+        m_pTokenReader->SetExpr(a_sExpr);
+    }
+    catch (ParserError &exc)
+    {
+        exc.SetMessages(m_options.messages);
+        throw;
+    }
+
     ReInit();
 }
 
@@ -435,7 +449,7 @@ void ParserXBase::DefineVar(const std::string &ident, const Variable &var)
     CheckForEntityExistence(ident, ecVARIABLE_DEFINED);
 
     if (var.GetRealPtr() == nullptr && var.GetPtr() == nullptr)
-        throw ParserError(ErrorContext(ecINVALID_VAR_PTR, 0, ident));
+        ThrowError(ErrorContext(ecINVALID_VAR_PTR, 0, ident));
 
     m_varDef[ident] = ptr_tok_type(var.Clone());
 }
@@ -444,7 +458,7 @@ void ParserXBase::CheckForEntityExistence(const std::string &ident, EErrorCodes 
 {
     if (IsVarDefined(ident) || IsConstDefined(ident) || IsFunDefined(ident) || IsOprtDefined(ident) ||
         IsPostfixOprtDefined(ident) || IsInfixOprtDefined(ident))
-        throw ParserError(ErrorContext(error_code, 0, ident));
+        ThrowError(ErrorContext(error_code, 0, ident));
 }
 
 //---------------------------------------------------------------------------
@@ -477,7 +491,7 @@ void ParserXBase::DefineFun(const ptr_cal_type &fun)
 {
     // "name(1)" is either a function call or an index, the name must be unique
     if (IsFunDefined(fun->GetIdent()) || IsVarDefined(fun->GetIdent()) || IsConstDefined(fun->GetIdent()))
-        throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, fun->GetIdent()));
+        ThrowError(ErrorContext(ecFUNOPRT_DEFINED, 0, fun->GetIdent()));
 
     if (fun->GetIdent() == TokenReader::c_ReservedName)
         Error(ecINVALID_NAME);
@@ -493,7 +507,7 @@ void ParserXBase::DefineFun(const ptr_cal_type &fun)
 void ParserXBase::DefineOprt(const TokenPtr<IOprtBin> &oprt)
 {
     if (IsOprtDefined(oprt->GetIdent()))
-        throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
+        ThrowError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
 
     oprt->SetParent(this);
     m_OprtDef[oprt->GetIdent()] = ptr_tok_type(oprt->Clone());
@@ -506,7 +520,7 @@ void ParserXBase::DefineOprt(const TokenPtr<IOprtBin> &oprt)
 void ParserXBase::DefineOprt(const TokenPtr<IOprtBinShortcut> &oprt)
 {
     if (IsOprtDefined(oprt->GetIdent()))
-        throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
+        ThrowError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
 
     m_OprtShortcutDef[oprt->GetIdent()] = ptr_tok_type(oprt->Clone());
 }
@@ -520,7 +534,7 @@ void ParserXBase::DefineOprt(const TokenPtr<IOprtBinShortcut> &oprt)
 void ParserXBase::DefinePostfixOprt(const TokenPtr<IOprtPostfix> &oprt)
 {
     if (IsPostfixOprtDefined(oprt->GetIdent()))
-        throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
+        ThrowError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
 
     // Operator is not added yet, add it.
     oprt->SetParent(this);
@@ -535,7 +549,7 @@ void ParserXBase::DefinePostfixOprt(const TokenPtr<IOprtPostfix> &oprt)
 void ParserXBase::DefineInfixOprt(const TokenPtr<IOprtInfix> &oprt)
 {
     if (IsInfixOprtDefined(oprt->GetIdent()))
-        throw ParserError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
+        ThrowError(ErrorContext(ecFUNOPRT_DEFINED, 0, oprt->GetIdent()));
 
     // Function is not added yet, add it.
     oprt->SetParent(this);
@@ -620,7 +634,16 @@ const var_maptype &ParserXBase::GetExprVar() const
 
     // Create RPN,  but do not compute the result or switch to RPN
     // parsing mode. The expression may contain yet to be defined variables.
-    CreateRPN();
+    try
+    {
+        CreateRPN();
+    }
+    catch (ParserError &exc)
+    {
+        exc.SetMessages(m_options.messages);
+        throw;
+    }
+
     return m_pTokenReader->GetUsedVar();
 }
 
@@ -1181,7 +1204,7 @@ const IValue &ParserXBase::ParseFromRPN() const
                 if (exc.GetCode() == ecTOO_FEW_PARAMS || exc.GetCode() == ecDOMAIN_ERROR ||
                     exc.GetCode() == ecEMPTY_MATRIX || exc.GetCode() == ecSINGULAR_MATRIX ||
                     exc.GetCode() == ecOVERFLOW || exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS ||
-                    exc.GetCode() == ecASSIGNEMENT_TO_VALUE)
+                    exc.GetCode() == ecASSIGNMENT_TO_VALUE)
                 {
                     exc.GetContext().Pos = pFun->GetExprPos();
                     throw;
@@ -1193,6 +1216,7 @@ const IValue &ParserXBase::ParseFromRPN() const
                     err.Ident = pFun->GetIdent();
                     err.Errc = ecEVAL;
                     err.Pos = pFun->GetExprPos();
+                    exc.SetMessages(m_options.messages);
                     err.Hint = exc.GetMsg();
                     throw ParserError(err);
                 }
@@ -1267,7 +1291,16 @@ void ParserXBase::Error(EErrorCodes a_iErrc, int a_iPos, const IToken *a_pTok) c
     err.Pos = a_iPos;
     err.Expr = m_pTokenReader->GetExpr();
     err.Ident = (a_pTok) ? a_pTok->GetIdent() : "";
-    throw ParserError(err);
+    ThrowError(err);
+}
+
+//---------------------------------------------------------------------------
+/** \brief Throw an error with a message in the language of this parser. */
+void ParserXBase::ThrowError(const ErrorContext &err) const
+{
+    ParserError exc(err);
+    exc.SetMessages(m_options.messages);
+    throw exc;
 }
 
 //------------------------------------------------------------------------------
