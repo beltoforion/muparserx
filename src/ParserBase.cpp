@@ -1202,9 +1202,8 @@ const IValue &ParserXBase::ParseFromRPN() const
             {
                 // These error codes are more specific than ecEVAL but lack the position
                 if (exc.GetCode() == ecTOO_FEW_PARAMS || exc.GetCode() == ecDOMAIN_ERROR ||
-                    exc.GetCode() == ecEMPTY_MATRIX || exc.GetCode() == ecSINGULAR_MATRIX ||
-                    exc.GetCode() == ecOVERFLOW || exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS ||
-                    exc.GetCode() == ecASSIGNMENT_TO_VALUE)
+                    exc.GetCode() == ecSINGULAR_MATRIX || exc.GetCode() == ecOVERFLOW ||
+                    exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS || exc.GetCode() == ecASSIGNMENT_TO_VALUE)
                 {
                     exc.GetContext().Pos = pFun->GetExprPos();
                     throw;

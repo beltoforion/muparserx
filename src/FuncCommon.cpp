@@ -39,6 +39,7 @@
 #include <cmath>
 #include <complex>
 #include <functional>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -96,25 +97,24 @@ static int GetElementCount(ptr_val_type *stack, int argc)
     if (argc != 1)
         return argc;
 
-    if (stack[0]->GetRows() != 1 && stack[0]->GetCols() != 1)
+    const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
+    if (rows > 1 && cols > 1)
         throw MatrixError("Vector expected");
 
-    return stack[0]->GetRows() * stack[0]->GetCols();
+    return rows * cols;
 }
 
 //------------------------------------------------------------------------------
 /** \brief Find the first element for which no other element is better.
 
     The values are either the elements of a single vector or the arguments. Nan is ignored.
+      \return Its position or -1 if the vector is empty
   */
 template <typename TBetter>
 static int FindExtremum(const ICallback &fun, ptr_val_type *stack, int argc, TBetter better, float_type &best)
 {
     const int num = GetElementCount(stack, argc);
-    if (num == 0)
-        throw ParserError(ErrorContext(ecEMPTY_MATRIX));
-
-    int pos = 0;
+    int pos = -1;
     Value buf;
     best = 0;
     for (int i = 0; i < num; ++i)
@@ -173,6 +173,16 @@ void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
 
     float_type val;
     const int pos = FindExtremum(*this, stack, argc, std::greater<float_type>(), val);
+    if (pos < 0)
+    {
+        const matrix_type empty(stack[0]->GetRows(), stack[0]->GetCols());
+        Return(stack, 0, empty);
+        if (nret > 1)
+            Return(stack, 1, empty);
+
+        return;
+    }
+
     Return(stack, 0, val);
     if (nret > 1)
         Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
@@ -215,6 +225,16 @@ void FunMin::Eval(ptr_val_type *stack, int argc, int nret)
 
     float_type val;
     const int pos = FindExtremum(*this, stack, argc, std::less<float_type>(), val);
+    if (pos < 0)
+    {
+        const matrix_type empty(stack[0]->GetRows(), stack[0]->GetCols());
+        Return(stack, 0, empty);
+        if (nret > 1)
+            Return(stack, 1, empty);
+
+        return;
+    }
+
     Return(stack, 0, val);
     if (nret > 1)
         Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
@@ -375,6 +395,7 @@ void FunMean::Eval(ptr_val_type *stack, int argc, int nret)
     if (EvalColumnwise(stack, argc, nret))
         return;
 
+    // The mean value of an empty vector is 0/0
     const float_type sum = Accumulate(*this, stack, argc, 0, std::plus<float_type>());
     Return(stack, 0, sum / GetElementCount(stack, argc));
 }
@@ -411,9 +432,9 @@ void FunMedian::Eval(ptr_val_type *stack, int argc, int nret)
     });
 
     const bool bNan = std::any_of(elems.begin(), elems.end(), [](float_type val) { return std::isnan(val); });
-    if (bNan)
+    if (bNan || elems.empty())
     {
-        Return(stack, 0, sum);
+        Return(stack, 0, bNan ? sum : std::numeric_limits<float_type>::quiet_NaN());
         return;
     }
 
@@ -436,6 +457,9 @@ IToken *FunMedian::Clone() const { return new FunMedian(*this); }
 static float_type Variance(const ICallback &fun, ptr_val_type *stack, int argc)
 {
     const int num = GetElementCount(stack, argc);
+    if (num == 0)
+        return std::numeric_limits<float_type>::quiet_NaN();
+
     const float_type mean = Accumulate(fun, stack, argc, 0, std::plus<float_type>()) / num;
     const float_type sum = Accumulate(
         fun, stack, argc, 0, [mean](float_type res, float_type val) { return res + (val - mean) * (val - mean); });

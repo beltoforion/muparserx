@@ -106,7 +106,7 @@ std::string IValue::ToString() const
         const matrix_type &arr(GetMatrix());
 
         ss << "[";
-        for (int i = 0; i < arr.GetRows(); ++i)
+        for (int i = 0; i < arr.GetRows() && arr.GetCols() > 0; ++i)
         {
             if (i > 0)
                 ss << "; ";

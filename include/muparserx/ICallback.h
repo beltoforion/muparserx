@@ -167,10 +167,15 @@ protected:
                   done in this case.
 
         Eval is called once for each column, its results are the columns of the returned matrices.
+        The argument may be empty: Nothing is done for [], an empty column is used for matrices without rows.
       */
     bool EvalColumnwise(ptr_val_type *stack, int argc, int nret)
     {
-        if (argc != 1 || stack[0]->GetRows() == 1 || stack[0]->GetCols() == 1)
+        if (argc != 1)
+            return false;
+
+        const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
+        if (rows == 1 || cols == 1 || (rows == 0 && cols == 0))
             return false;
 
         EvalColumns(stack, nret);
