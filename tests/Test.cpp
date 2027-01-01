@@ -4080,6 +4080,10 @@ int ParserTester::TestFunctions()
         {"ceil(-a)", -2.0},
         {"fix(a)", 2.0},
         {"fix(-a)", -2.0},
+        // The rounding error of x+0.5 must not change the result
+        {"round(0.49999999999999994)", 0.0},
+        {"round(-0.49999999999999994)", 0.0},
+        {"round(4503599627370497)", 4503599627370497.0},
         {"sign(a)", 1.0},
         {"sign(-a)", -1.0},
         {"sign(a-a)", 0.0},
@@ -4089,6 +4093,17 @@ int ParserTester::TestFunctions()
         {"1/ceil(-0.4)", std::numeric_limits<float_type>::infinity()},
         {"1/fix(-0.4)", std::numeric_limits<float_type>::infinity()},
         {"1/mod(-6,3)", std::numeric_limits<float_type>::infinity()},
+        {"1/abs(0*-1)", std::numeric_limits<float_type>::infinity()},
+        {"atan2(abs(-0),-1)>0", true},
+        // Powers of two are exact
+        {"log2(8)", 3.0},
+        {"log2(536870912)", 29.0},
+        // No overflow or cancellation
+        {"abs(asinh(-1e8)+19.113827924512311)<1e-12", true},
+        {"abs(asinh(1e200)-461.21016577936911)<1e-12", true},
+        {"abs(acosh(1e200)-461.21016577936911)<1e-12", true},
+        {"abs(atanh(1e-20)/1e-20-1)<1e-12", true},
+        {"abs(atanh(0.5)-0.54930614433405485)<1e-12", true},
         // The sign is the one of the divisor
         {"mod(5,3)", 2.0},
         {"mod(-5,3)", 1.0},
