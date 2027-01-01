@@ -166,7 +166,7 @@ void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
     const int pos = FindExtremum(stack, argc, std::greater<float_type>(), val);
     Return(stack, 0, val);
     if (nret > 1)
-        Return(stack, 1, (float_type)(pos + GetParent()->GetIndexBase()));
+        Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
 }
 
 //------------------------------------------------------------------------------
@@ -201,7 +201,7 @@ void FunMin::Eval(ptr_val_type *stack, int argc, int nret)
     const int pos = FindExtremum(stack, argc, std::less<float_type>(), val);
     Return(stack, 0, val);
     if (nret > 1)
-        Return(stack, 1, (float_type)(pos + GetParent()->GetIndexBase()));
+        Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
 }
 
 //------------------------------------------------------------------------------

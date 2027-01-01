@@ -82,8 +82,7 @@ const char *ParserXBase::c_DefaultOprt[] = {"(", ")",
                                             ")", "[", "]", ",", "?", ":", 0};
 
 //------------------------------------------------------------------------------
-/** \brief Default constructor. */
-ParserXBase::ParserXBase()
+ParserXBase::ParserXBase(const ParserOptions &options)
     : m_FunDef()
     , m_PostOprtDef()
     , m_InfixOprtDef()
@@ -98,14 +97,16 @@ ParserXBase::ParserXBase()
     , m_sOprtChars()
     , m_sInfixOprtChars()
     , m_bIsQueryingExprVar(false)
-    , m_bAutoCreateVar(false)
-    , m_bOptimize(true)
-    , m_pLinAlg(std::make_shared<LinAlg>())
-    , m_eIndexStyle(idxBRACKETS)
-    , m_nIndexBase(0)
+    , m_options(options)
     , m_rpn()
     , m_vStackBuffer()
 {
+    if (m_options.indexBase != 0 && m_options.indexBase != 1)
+        throw ParserError("The first index must be either 0 or 1.");
+
+    if (!m_options.linAlg)
+        m_options.linAlg = std::make_shared<LinAlg>();
+
     InitTokenReader();
 }
 
@@ -129,11 +130,7 @@ ParserXBase::ParserXBase(const ParserXBase &a_Parser)
     , m_sNameChars()
     , m_sOprtChars()
     , m_sInfixOprtChars()
-    , m_bAutoCreateVar()
-    , m_bOptimize(true)
-    , m_pLinAlg()
-    , m_eIndexStyle(idxBRACKETS)
-    , m_nIndexBase(0)
+    , m_options()
     , m_rpn()
     , m_vStackBuffer()
 {
@@ -201,12 +198,7 @@ void ParserXBase::Assign(const ParserXBase &ref)
     m_sOprtChars = ref.m_sOprtChars;
     m_sInfixOprtChars = ref.m_sInfixOprtChars;
 
-    m_bAutoCreateVar = ref.m_bAutoCreateVar;
-    m_bOptimize = ref.m_bOptimize;
-    m_pLinAlg = ref.m_pLinAlg;
-    m_pJit = ref.m_pJit;
-    m_eIndexStyle = ref.m_eIndexStyle;
-    m_nIndexBase = ref.m_nIndexBase;
+    m_options = ref.m_options;
 
     // Things that should not be copied:
     // - m_vStackBuffer
@@ -369,56 +361,8 @@ void ParserXBase::ReInit() const
 }
 
 //---------------------------------------------------------------------------
-/** \brief Select the linear algebra used by A\b, inv, det and A^-1.
-      \param pLinAlg The implementation to use, nullptr activates the built-in one.
-      \sa ILinAlg, LinAlgEigen
-      */
-void ParserXBase::SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg)
-{
-    m_pLinAlg = pLinAlg ? pLinAlg : std::make_shared<LinAlg>();
-    ReInit();
-}
-
-//---------------------------------------------------------------------------
-const ILinAlg &ParserXBase::GetLinAlg() const { return *m_pLinAlg; }
-
-//---------------------------------------------------------------------------
-/** \brief Select a just-in-time compiler for expressions containing only real numbers.
-      \param pJit The implementation to use, nullptr turns it off. This is the default.
-      \sa IJit, JitSljit
-
-    Generating the code takes some time. This pays off if an expression is evaluated
-    several hundred times. Everything that can not be translated works like before.
-      */
-void ParserXBase::SetJit(const std::shared_ptr<const IJit> &pJit)
-{
-    m_pJit = pJit;
-    ReInit();
-}
-
-//---------------------------------------------------------------------------
-/** \brief Select the syntax of the index operator.
-      \param style The brackets: m(1,2) or m[1,2]. The other form is an error.
-      \param base Index of the first element, either 0 or 1
-
-    The default is idxBRACKETS and 0, like in version 4. MATLAB uses idxPARENTHESES and 1.
-    The keyword "end" and the positions returned by max, min and sort depend on the base too.
-    */
-void ParserXBase::SetIndexStyle(EIndexStyle style, int base)
-{
-    if (base != 0 && base != 1)
-        throw ParserError("The first index must be either 0 or 1.");
-
-    m_eIndexStyle = style;
-    m_nIndexBase = base;
-    ReInit();
-}
-
-//---------------------------------------------------------------------------
-EIndexStyle ParserXBase::GetIndexStyle() const { return m_eIndexStyle; }
-
-//---------------------------------------------------------------------------
-int ParserXBase::GetIndexBase() const { return m_nIndexBase; }
+/** \brief The settings passed to the constructor, linAlg is never a null pointer. */
+const ParserOptions &ParserXBase::GetOptions() const { return m_options; }
 
 //---------------------------------------------------------------------------
 /** \brief Adds a new package to the parser.
@@ -1085,7 +1029,7 @@ void ParserXBase::CreateRPN() const
 const IValue &ParserXBase::ParseFromString() const
 {
     CreateRPN();
-    if (m_bOptimize)
+    if (m_options.optimize)
         m_rpn.FoldConstants();
 
     // Switch to RPN
@@ -1106,7 +1050,7 @@ const IValue &ParserXBase::ParseFromString() const
     m_pParserEngine = &ParserXBase::ParseFromRPN;
 
     // The result of an expression consisting of a single variable is the variable itself
-    if (m_bOptimize && m_real.Compile(m_rpn, m_pJit.get()) && m_rpn.GetSize() > 1)
+    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get()) && m_rpn.GetSize() > 1)
         m_pParserEngine = &ParserXBase::EvalReal;
 
     return (this->*m_pParserEngine)();
@@ -1176,7 +1120,7 @@ const IValue &ParserXBase::ParseFromRPN() const
                 val.Reset(m_cache.CreateFromCache());
 
             *val = (float_type) static_cast<TokenIndexLast *>(pTok)->GetLast(*pStack[m_vIndexedValues.back()],
-                                                                             m_nIndexBase);
+                                                                             m_options.indexBase);
         }
             continue;
 
@@ -1388,17 +1332,6 @@ void ParserXBase::ClearInfixOprt()
     ReInit();
 }
 
-//------------------------------------------------------------------------------
-void ParserXBase::EnableAutoCreateVar(bool bStat) { m_bAutoCreateVar = bStat; }
-
-//------------------------------------------------------------------------------
-/** \brief Calculate the constant parts of an expression only once. (default: on)
-
-    Applies to the built-in functions and operators and to callbacks with the flag IToken::flPURE.
-    Affects expressions that have not been evaluated yet.
-    */
-void ParserXBase::EnableOptimizer(bool bStat) { m_bOptimize = bStat; }
-
 //---------------------------------------------------------------------------
 /** \brief Enable the dumping of bytecode amd stack content on the console.
       \param bDumpCmd Flag to enable dumping of the current bytecode to the console.
@@ -1411,9 +1344,6 @@ void ParserXBase::EnableDebugDump(bool bDumpRPN, bool bDumpStack)
     ParserXBase::s_bDumpRPN = bDumpRPN;
     ParserXBase::s_bDumpStack = bDumpStack;
 }
-
-//------------------------------------------------------------------------------
-bool ParserXBase::IsAutoCreateVarEnabled() const { return m_bAutoCreateVar; }
 
 //------------------------------------------------------------------------------
 /** \brief Dump stack content.

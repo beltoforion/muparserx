@@ -235,7 +235,7 @@ extern const char *g_sCmdCode[];
 
 //------------------------------------------------------------------------------
 /** \brief The brackets used by the index operator.
-    \sa ParserXBase::SetIndexStyle
+    \sa ParserOptions::indexStyle
 */
 enum class EIndexStyle
 {
@@ -245,6 +245,9 @@ enum class EIndexStyle
 using enum EIndexStyle;
 
 //------------------------------------------------------------------------------
+/** \brief The built-in functions and operators.
+    \sa ParserOptions::packages
+*/
 enum EPackages
 {
     pckCOMMON = 1 << 0,

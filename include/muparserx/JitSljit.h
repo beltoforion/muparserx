@@ -38,8 +38,7 @@
   want to use sljit and add its source file sljitLir.c to your project:
 
   \code
-    ParserX p;
-    p.SetJit(std::make_shared<JitSljit>());
+    ParserX p({.jit = std::make_shared<JitSljit>()});
   \endcode
 */
 

@@ -111,7 +111,7 @@ public:
 /** \brief Interface for just-in-time compilers.
 
     Implement this interface to use the library of your choice and activate it with
-    ParserXBase::SetJit. Copies of a parser share the object, CreateCompiler may be
+    ParserOptions::jit. Copies of a parser share the object, CreateCompiler may be
     called from several threads at the same time.
   */
 class IJit

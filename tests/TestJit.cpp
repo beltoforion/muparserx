@@ -140,17 +140,19 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
                               "-x^2",
                               "2^x"};
     float_type a = 1.5, b = -2, c = 0.75, x = 0, y = 0;
-    ParserX pBase(pckALL_NON_COMPLEX);
-    pBase.DefineVar("a", &a);
-    pBase.DefineVar("b", &b);
-    pBase.DefineVar("c", &c);
-    pBase.DefineVar("x", &x);
-    pBase.DefineVar("y", &y);
+    ParserX pBase, pJitBase({.jit = pCounter});
+    for (ParserX *pParser : {&pBase, &pJitBase})
+    {
+        pParser->DefineVar("a", &a);
+        pParser->DefineVar("b", &b);
+        pParser->DefineVar("c", &c);
+        pParser->DefineVar("x", &x);
+        pParser->DefineVar("y", &y);
+    }
     const int nBefore = pCounter->GetCreated();
     for (const char *szExpr : formulas)
     {
-        ParserX p(pBase), pInterpreter(pBase);
-        p.SetJit(pCounter);
+        ParserX p(pJitBase), pInterpreter(pBase);
         p.SetExpr(szExpr);
         pInterpreter.SetExpr(szExpr);
         for (float_type vx : values)
@@ -171,8 +173,7 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
 
     // Repeated assignments
     {
-        ParserX p(pBase);
-        p.SetJit(pCounter);
+        ParserX p(pJitBase);
         x = 1;
         p.SetExpr("x=x+1");
         for (int i = 0; i < 3; ++i)
@@ -182,8 +183,7 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
 
     // The general engine is used if the result is not a real number, but only then
     {
-        ParserX p(pckALL_COMPLEX);
-        p.SetJit(pCounter);
+        ParserX p({.packages = pckALL_COMPLEX, .jit = pCounter});
         p.DefineVar("x", &x);
         p.SetExpr("sqrt(x)");
         for (int i = 0; i < 2; ++i)
@@ -221,8 +221,7 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
         };
 
         int nCalls = 0;
-        ParserX p(pBase);
-        p.SetJit(pCounter);
+        ParserX p(pJitBase);
         p.DefineFun(new FunTwice(nCalls));
         p.SetExpr("twice(x)+y");
         x = 1, y = nan;
@@ -245,8 +244,7 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
 
     // A variable is defined again
     {
-        ParserX p(pBase);
-        p.SetJit(pCounter);
+        ParserX p(pJitBase);
         p.SetExpr("x*2+1");
         x = 1;
         check(Evaluate(p) == Result{'i', 3}, "x*2+1");
@@ -260,8 +258,8 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
     {
         x = 2;
         auto pOther = std::make_shared<JitCounter>(pJit);
-        auto pOriginal = std::make_unique<ParserX>(pBase);
-        pOriginal->SetJit(pOther);
+        auto pOriginal = std::make_unique<ParserX>(ParserOptions{.jit = pOther});
+        pOriginal->DefineVar("x", &x);
         pOriginal->SetExpr("x*x+1");
         check(Evaluate(*pOriginal) == Result{'i', 5}, "original");
         ParserX pCopy(*pOriginal);
@@ -276,17 +274,17 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
         check(Evaluate(pCopy) == Result{'i', 5}, "parser is the last owner of the compiler");
         check(!pWeak.expired(), "the parser must own the compiler");
 
-        check(Evaluate(pOff) == Result{'i', 5}, "before SetJit(nullptr)");
+        check(Evaluate(pOff) == Result{'i', 5}, "before the assignment");
         const int nAlive = pWeak.lock()->GetAlive();
-        pOff.SetJit(nullptr);
-        check(Evaluate(pOff) == Result{'i', 5}, "after SetJit(nullptr)");
-        check(pWeak.lock()->GetAlive() == (nMaxCreated > 0 ? nAlive - 1 : 0), "SetJit(nullptr) releases code");
+        pOff = pBase;
+        pOff.SetExpr("x*x+1");
+        check(Evaluate(pOff) == Result{'i', 5}, "after assigning a parser without compiler");
+        check(pWeak.lock()->GetAlive() == (nMaxCreated > 0 ? nAlive - 1 : 0), "an assignment releases code");
     }
 
     // The code of previous expressions is released
     {
-        ParserX p(pBase);
-        p.SetJit(pCounter);
+        ParserX p(pJitBase);
         x = 0.5;
         int nMaxAlive = 0;
         bool bOk = true;
@@ -303,9 +301,8 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
 
     // No code without the optimizer
     {
-        ParserX p(pBase);
-        p.SetJit(pCounter);
-        p.EnableOptimizer(false);
+        ParserX p({.optimize = false, .jit = pCounter});
+        p.DefineVar("x", &x);
         const int nCount = pCounter->GetCreated();
         p.SetExpr("x+1");
         check(Evaluate(p) == Result{'f', 1.5}, "x+1 without the optimizer");
@@ -382,8 +379,7 @@ int ParserTester::TestJit()
         const auto run = [&](int nThread) {
             for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
             {
-                parsers[i] = std::make_unique<ParserX>(pckALL_NON_COMPLEX);
-                parsers[i]->SetJit(pJit);
+                parsers[i] = std::make_unique<ParserX>(ParserOptions{.jit = pJit});
                 parsers[i]->DefineVar("x", &x);
                 parsers[i]->SetExpr("sin(x)*" + std::to_string(i) + "+x^2");
                 parsers[i]->EvalFloat();

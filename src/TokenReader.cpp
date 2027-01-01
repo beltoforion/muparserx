@@ -370,7 +370,7 @@ ptr_tok_type TokenReader::ReadNextToken()
     // occur. The GetExprVar function must supress the error for undefined
     // variables in order to collect all variable names including the
     // undefined ones.
-    if ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_bAutoCreateVar) && IsUndefVarTok(pTok))
+    if ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_options.autoCreateVar) && IsUndefVarTok(pTok))
         return Store(pTok, token_pos);
 
     // Check for unknown token
@@ -515,7 +515,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                 case cmBO:
                 {
                     // An opening bracket following a value starts an index
-                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->GetIndexStyle() == idxPARENTHESES;
+                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.indexStyle == idxPARENTHESES;
                     if (!bIndex && (m_nSynFlags & noBO))
                         throw ecUNEXPECTED_PARENS;
 
@@ -549,7 +549,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 
                 case cmSBO:
                 {
-                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->GetIndexStyle() == idxBRACKETS;
+                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.indexStyle == idxBRACKETS;
                     if (!bIndex && (m_nSynFlags & noVAL))
                         throw ecUNEXPECTED_SQR_BRACKET;
 
@@ -1101,7 +1101,7 @@ ptr_tok_type TokenReader::CreateIndex(const Bracket &bracket) const
 /** \brief Returns true if a bracket must be closed with "]". */
 bool TokenReader::IsSquareBracket(const Bracket &bracket) const
 {
-    return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->GetIndexStyle() == idxBRACKETS);
+    return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->m_options.indexStyle == idxBRACKETS);
 }
 
 //---------------------------------------------------------------------------
@@ -1212,7 +1212,7 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
         m_nSynFlags = 0;
         int nStart = m_nPos;
         ptr_tok_type pTok;
-        bool bFound = IsVarOrConstTok(pTok) || ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_bAutoCreateVar) &&
+        bool bFound = IsVarOrConstTok(pTok) || ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_options.autoCreateVar) &&
                                                 !IsFunTok(pTok) && IsUndefVarTok(pTok));
         int nTargetEnd = m_nPos;
         SkipCommentsAndWhitespaces();
@@ -1263,7 +1263,7 @@ bool TokenReader::IsUndefVarTok(ptr_tok_type &a_Tok)
     }
 
     // Create a variable token
-    if (m_pParser->m_bAutoCreateVar)
+    if (m_pParser->m_options.autoCreateVar)
     {
         ptr_val_type val(new Value);                   // Create new value token
         m_pDynVarShadowValues->push_back(val);         // push to the vector of shadow values

@@ -60,6 +60,49 @@
 namespace mup
 {
 
+/** \brief The settings of a parser.
+
+    They are passed to the constructor and can not be changed later:
+
+    \code
+      ParserX p({.packages = pckALL_COMPLEX, .indexStyle = idxPARENTHESES, .indexBase = 1});
+    \endcode
+  */
+struct ParserOptions
+{
+    /** \brief The built-in functions and operators, a combination of EPackages. */
+    unsigned packages = pckALL_NON_COMPLEX;
+
+    /** \brief The brackets of the index operator: m[1,2] or m(1,2). The other form is an error. */
+    EIndexStyle indexStyle = idxBRACKETS;
+
+    /** \brief Index of the first element, either 0 or 1. MATLAB uses idxPARENTHESES and 1.
+
+        The keyword "end" and the positions returned by max, min and sort depend on it too.
+      */
+    int indexBase = 0;
+
+    /** \brief Create unknown variables automatically. */
+    bool autoCreateVar = false;
+
+    /** \brief Calculate constant parts only once and evaluate real numbers the fast way.
+
+        Applies to the built-in functions and operators and to callbacks with the flag IToken::flPURE.
+      */
+    bool optimize = true;
+
+    /** \brief Used by A\b, inv, det and A^-1, nullptr selects the built-in implementation. */
+    std::shared_ptr<const ILinAlg> linAlg = nullptr;
+
+    /** \brief Just-in-time compiler for expressions containing only real numbers, nullptr turns it off.
+        \sa IJit, JitSljit
+
+        Generating the code takes some time. This pays off if an expression is evaluated several
+        hundred times. Everything that can not be translated works like before.
+      */
+    std::shared_ptr<const IJit> jit = nullptr;
+};
+
 /** \brief Implementation of the parser engine.
       \author Ingo Berg
 
@@ -81,7 +124,7 @@ public:
     static std::string GetVersion();
     static void EnableDebugDump(bool bDumpCmd, bool bDumpRPN);
 
-    ParserXBase();
+    ParserXBase(const ParserOptions &options = {});
     ParserXBase(const ParserXBase &a_Parser);
     ParserXBase &operator=(const ParserXBase &a_Parser);
     virtual ~ParserXBase();
@@ -94,14 +137,7 @@ public:
 
     void AddPackage(IPackage *p);
 
-    void SetLinAlg(const std::shared_ptr<const ILinAlg> &pLinAlg);
-    const ILinAlg &GetLinAlg() const;
-
-    void SetJit(const std::shared_ptr<const IJit> &pJit);
-
-    void SetIndexStyle(EIndexStyle style, int base);
-    EIndexStyle GetIndexStyle() const;
-    int GetIndexBase() const;
+    const ParserOptions &GetOptions() const;
 
     void DefineConst(const std::string &ident, const Value &val);
     void DefineVar(const std::string &ident, const Variable &var);
@@ -144,10 +180,6 @@ public:
     void DefineNameChars(const char *a_szCharset);
     void DefineOprtChars(const char *a_szCharset);
     void DefineInfixOprtChars(const char *a_szCharset);
-
-    void EnableAutoCreateVar(bool bStat);
-    void EnableOptimizer(bool bStat);
-    bool IsAutoCreateVarEnabled() const;
 
     const char *ValidNameChars() const;
     const char *ValidOprtChars() const;
@@ -224,17 +256,11 @@ private:
     */
     mutable bool m_bIsQueryingExprVar = false;
 
-    mutable bool m_bAutoCreateVar; ///< If this flag is set unknown variables will be defined automatically
-    bool m_bOptimize;              ///< Calculate constant parts of the expression in advance
+    ParserOptions m_options; ///< Copies of the parser share linAlg and jit
 
-    std::shared_ptr<const ILinAlg> m_pLinAlg; ///< Used by A\b, inv, det and A^-1. Shared by copies of the parser
-    std::shared_ptr<const IJit> m_pJit;       ///< Optional just-in-time compiler. Shared by copies of the parser
-    EIndexStyle m_eIndexStyle;                ///< The brackets used by the index operator
-    int m_nIndexBase;                         ///< Index of the first element, either 0 or 1
-
-    mutable RPN m_rpn;            ///< reverse polish notation
-    mutable RealProgram m_real;   ///< Used instead of m_rpn if all values are real numbers
-    mutable Value m_realResult;   ///< Result of m_real
+    mutable RPN m_rpn;          ///< reverse polish notation
+    mutable RealProgram m_real; ///< Used instead of m_rpn if all values are real numbers
+    mutable Value m_realResult; ///< Result of m_real
     mutable val_vec_type m_vStackBuffer;
     mutable std::vector<int> m_vIndexedValues; ///< Stack positions of the values being indexed, required by "end"
     mutable ValueCache m_cache;                ///< A cache for recycling value items instead of deleting them

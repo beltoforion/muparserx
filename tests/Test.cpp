@@ -289,10 +289,9 @@ int ParserTester::TestUndefVar()
 
     // Test 3: Variables were defined implicitels, test detection of undefined variables
     {
-        ParserX p;
+        ParserX p({.autoCreateVar = true});
 
         // Now define the variables and perform the check again
-        p.EnableAutoCreateVar(true);
 
         p.SetExpr("a+b+c+d");
         const mup::var_maptype &expr_var = p.GetExprVar();
@@ -897,9 +896,7 @@ int ParserTester::TestErrorCodes()
     {
         for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
         {
-            ParserX p(package);
-            if (m_bMatlabIndex)
-                p.SetIndexStyle(idxPARENTHESES, 1);
+            ParserX p(Options(package));
             p.DefineVar("idx", Variable(&empty));
             p.DefineVar("vec", Variable(&vec));
             p.SetExpr(szExpr);
@@ -1578,8 +1575,7 @@ int ParserTester::TestMatrixSyntax()
         EErrorCodes expected = ecUNASSIGNABLE_TOKEN;
         ErrorContext err;
         Value v((float_type)1.0);
-        ParserX p;
-        p.EnableAutoCreateVar(true);
+        ParserX p({.autoCreateVar = true});
         ParserTester::c_iCount++;
 
         try
@@ -1691,8 +1687,7 @@ int ParserTester::TestMultiAssign()
     iNumErr += ThrowTest("[]=size(m1)", ecASSIGNEMENT_TO_VALUE);
 
     // Unknown targets are created on demand
-    ParserX p;
-    p.EnableAutoCreateVar(true);
+    ParserX p({.autoCreateVar = true});
     p.SetExpr("[rows,cols]=size([1,2,3])\nrows*10+cols");
     ParserTester::c_iCount++;
     if (p.GetExprVar().size() != 2 || p.Eval().GetFloat() != 13)
@@ -1712,9 +1707,7 @@ int ParserTester::PairTest(const std::string &a_str, const std::string &a_expect
     int iNumErr = 0;
     for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
     {
-        ParserX p(package);
-        if (m_bMatlabIndex)
-            p.SetIndexStyle(idxPARENTHESES, 1);
+        ParserX p(Options(package));
         Value a((float_type)1), b((float_type)2), c((float_type)3), va(3, 0.0), vb(3, 0.0), m2(3, 3, 0.0),
             m3(2, 2, 0.0);
         for (int i = 0; i < 9; ++i)
@@ -1914,9 +1907,7 @@ int ParserTester::TestElementwise()
              {"x^1.5", "x^(-1)", "x^x",  "2^x", "(-2)^x", "2/x",     "x/x",       "pow(x,2)", "pow(2,x)", "x+=x",
               "x+=1",  "x*=2",   "x/=2", "x&1", "x<<1",   "x&&true", "x ? 1 : 2", "(int)x",   "x!",       "norm(x)"})
         {
-            ParserX p(package);
-            if (m_bMatlabIndex)
-                p.SetIndexStyle(idxPARENTHESES, 1);
+            ParserX p(Options(package));
             Value x(2, 2, 1.0);
             p.DefineVar("x", Variable(&x));
             p.SetExpr(szExpr);
@@ -2198,10 +2189,10 @@ int ParserTester::TestLinAlg()
         iNumErr++;
     };
 
-    std::unique_ptr<ParserX> p1(new ParserX());
+    std::unique_ptr<ParserX> p1(new ParserX(pckALL_COMPLEX));
     Check(*p1, "det([2 0;0 4])", (float_type)8);
-    p1->SetLinAlg(std::make_shared<TestAlg>());
-    Check(*p1, nullptr, (float_type)42);
+    p1.reset(new ParserX({.packages = pckALL_COMPLEX, .linAlg = std::make_shared<TestAlg>()}));
+    Check(*p1, "det([2 0;0 4])", (float_type)42);
     Check(*p1, "det([1i 1;1 1])", (float_type)43);
     Check(*p1, "([1 2;3 4]\\[5;6])[1]", (float_type)3);
     Check(*p1, "inv([1 2;3 4])[0]", (float_type)3);
@@ -2209,7 +2200,7 @@ int ParserTester::TestLinAlg()
 
     // Copies use the implementation of the original, but are independent of it
     ParserX p2(*p1);
-    p1->SetLinAlg(nullptr);
+    *p1 = ParserX();
     Check(*p1, "det([2 0;0 4])", (float_type)8);
     p1.reset();
     Check(p2, "det([2 0;0 4])", (float_type)42);
@@ -2290,9 +2281,7 @@ int ParserTester::TestMatrixStorage()
                     m3.At(0, 0);
                 }
 
-                ParserX p(package);
-                if (m_bMatlabIndex)
-                    p.SetIndexStyle(idxPARENTHESES, 1);
+                ParserX p(Options(package));
                 p.DefineVar("a", Variable(&a));
                 p.DefineVar("b", Variable(&b));
                 p.DefineVar("va", Variable(&va));
@@ -2363,9 +2352,7 @@ int ParserTester::TestMatrixStorage()
     for (const auto &item : storage)
     {
         ParserTester::c_iCount++;
-        ParserX p;
-        if (m_bMatlabIndex)
-            p.SetIndexStyle(idxPARENTHESES, 1);
+        ParserX p(Options(pckALL_COMPLEX));
         try
         {
             p.SetExpr(item.szExpr);
@@ -2399,9 +2386,7 @@ int ParserTester::TestMatrixStorage()
 
     // Expressions do not invalidate references to elements
     Value x;
-    ParserX p;
-    if (m_bMatlabIndex)
-        p.SetIndexStyle(idxPARENTHESES, 1);
+    ParserX p(Options(pckALL_COMPLEX));
     p.DefineVar("x", Variable(&m.At(0, 0)));
     p.DefineVar("y", Variable(&m));
     p.SetExpr("y=[5 6;7 8]\nx+1");
@@ -2542,13 +2527,14 @@ int ParserTester::TestRealProgram()
         for (const char *szExpr : expressions)
         {
             Value a, b, c;
-            ParserX p(ePackages);
-            p.SetJit(m_pJit);
-            p.DefineVar("a", Variable(&a));
-            p.DefineVar("b", Variable(&b));
-            p.DefineVar("c", Variable(&c));
-            ParserX pGeneral(p);
-            pGeneral.EnableOptimizer(false);
+            ParserX p(Options(ePackages));
+            ParserX pGeneral({.packages = ePackages, .optimize = false});
+            for (ParserX *pParser : {&p, &pGeneral})
+            {
+                pParser->DefineVar("a", Variable(&a));
+                pParser->DefineVar("b", Variable(&b));
+                pParser->DefineVar("c", Variable(&c));
+            }
             p.SetExpr(szExpr);
             pGeneral.SetExpr(szExpr);
 
@@ -2584,9 +2570,7 @@ int ParserTester::TestRealProgram()
                 {
                     ParserTester::c_iCount++;
                     float_type fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
-                    ParserX pReal(ePackages);
-                    pReal.SetJit(m_pJit);
-                    pReal.EnableOptimizer(bOptimize);
+                    ParserX pReal({.packages = ePackages, .optimize = bOptimize, .jit = m_pJit});
                     pReal.DefineVar("a", &fa);
                     pReal.DefineVar("b", &fb);
                     pReal.DefineVar("c", &fc);
@@ -2639,8 +2623,7 @@ int ParserTester::TestRealProgram()
     {
         ParserTester::c_iCount++;
         float_type x = 0, y = 0;
-        ParserX p;
-        p.SetJit(m_pJit);
+        ParserX p(Options(pckALL_COMPLEX));
         p.DefineVar("x", Variable(&x));
         p.DefineVar("y", Variable(&y));
         ParserX pCopy(p);
@@ -2695,8 +2678,7 @@ int ParserTester::TestRealProgram()
     {
         ParserTester::c_iCount++;
         Value a = 3.0;
-        ParserX p;
-        p.SetJit(m_pJit);
+        ParserX p(Options(pckALL_COMPLEX));
         p.DefineVar("a", Variable(&a));
         p.DefineFun(new FunTwice);
         p.SetExpr(test.szExpr);
@@ -2724,8 +2706,7 @@ int ParserTester::TestRealProgram()
     // Long sums are evaluated by the general parser engine
     ParserTester::c_iCount++;
     Value a = 1.0;
-    ParserX p;
-    p.SetJit(m_pJit);
+    ParserX p(Options(pckALL_COMPLEX));
     p.DefineVar("a", Variable(&a));
     std::string sExpr = "a";
     for (int i = 1; i < 900; ++i)
@@ -2741,12 +2722,13 @@ int ParserTester::TestRealProgram()
                          nan = std::numeric_limits<float_type>::quiet_NaN();
         const float_type values[] = {0, -0.0, 1, -1, 1.1, -0.7, 3, 10, -123.456, 1e30, 1e-30, inf, -inf, nan};
         float_type a = 0, b = 0;
-        ParserX p(ePackages);
-        p.SetJit(m_pJit);
-        p.DefineVar("a", &a);
-        p.DefineVar("b", &b);
-        ParserX pGeneral(p);
-        pGeneral.EnableOptimizer(false);
+        ParserX p(Options(ePackages));
+        ParserX pGeneral({.packages = ePackages, .optimize = false});
+        for (ParserX *pParser : {&p, &pGeneral})
+        {
+            pParser->DefineVar("a", &a);
+            pParser->DefineVar("b", &b);
+        }
         for (int n = -3; n <= 20; ++n)
         {
             b = (float_type)n;
@@ -2843,9 +2825,7 @@ int ParserTester::TestOptimizer()
         try
         {
             Value x = 2.0;
-            ParserX p;
-            p.EnableAutoCreateVar(true);
-            p.EnableOptimizer(test.bOptimize);
+            ParserX p({.packages = pckALL_COMPLEX, .autoCreateVar = true, .optimize = test.bOptimize});
             p.DefineVar("x", Variable(&x));
             p.DefineFun(new FunCount("count", nCalls, IToken::flNONE));
             p.DefineFun(new FunCount("pure", nPureCalls, IToken::flPURE));
@@ -2874,14 +2854,13 @@ int ParserTester::TestOptimizer()
     }
 
     // Errors in constant parts are raised by every evaluation, but only if this part is needed
-    ParserX p;
     for (const char *szExpr : {"1+sqrt(\"a\")", "1+inv([1 2;2 4])", "[1 2]*[3 4]"})
     {
         ParserTester::c_iCount++;
         std::string sMsg[2];
         for (int i = 0; i < 2; ++i)
         {
-            p.EnableOptimizer(i == 0);
+            ParserX p({.packages = pckALL_COMPLEX, .optimize = i == 0});
             p.SetExpr(szExpr);
             for (int n = 0; n < 2; ++n)
             {
@@ -2997,12 +2976,11 @@ int ParserTester::TestIndexStyle()
             Value a((float_type)0), b((float_type)0), v(matrix_type(1, 3, std::vector<float_type>{10, 20, 30})),
                 mat(matrix_type(2, 3, std::vector<float_type>{1, 4, 2, 5, 3, 6}));
 
-            ParserX parser(package);
+            ParserX parser({.packages = package, .indexStyle = test.style, .indexBase = test.base});
             parser.DefineVar("a", Variable(&a));
             parser.DefineVar("b", Variable(&b));
             parser.DefineVar("v", Variable(&v));
             parser.DefineVar("mat", Variable(&mat));
-            parser.SetIndexStyle(test.style, test.base);
 
             // Copies use the same style
             ParserX p(parser);
@@ -3035,31 +3013,18 @@ int ParserTester::TestIndexStyle()
         }
     }
 
-    // Changing the style of an expression that was already evaluated
-    Value v(matrix_type(1, 3, std::vector<float_type>{10, 20, 30}));
-    ParserX p;
-    p.DefineVar("v", Variable(&v));
-    p.SetExpr("v[1]");
-    ParserTester::c_iCount += 2;
-    bool bOk = p.GetIndexStyle() == idxBRACKETS && p.GetIndexBase() == 0 && p.Eval().GetFloat() == 20;
-    p.SetIndexStyle(idxBRACKETS, 1);
-    bOk &= p.Eval().GetFloat() == 10;
-    if (!bOk)
+    // Only 0 and 1 are valid
+    for (int base : {-1, 2})
     {
-        *m_stream << "\n  wrong default or changing the first index has no effect";
-        iNumErr++;
-    }
-
-    try
-    {
-        p.SetIndexStyle(idxPARENTHESES, 2);
-        *m_stream << "\n  invalid first index accepted";
-        iNumErr++;
-    }
-    catch (ParserError &)
-    {
-        if (p.GetIndexBase() != 1)
+        ParserTester::c_iCount++;
+        try
+        {
+            ParserX p({.indexBase = base});
+            *m_stream << "\n  first index " << base << " accepted";
             iNumErr++;
+        }
+        catch (ParserError &)
+        {}
     }
 
     Assessment(iNumErr);
@@ -3704,8 +3669,8 @@ int ParserTester::TestMuparser()
                 Value value[] = {1., 2., 3.};
                 const char *szName[] = {"a", "b", "c"};
 
-                ParserX p((mode & 1) ? pckALL_COMPLEX : pckALL_NON_COMPLEX);
-                p.EnableOptimizer((mode & 2) != 0);
+                ParserX p({.packages = (unsigned)((mode & 1) ? pckALL_COMPLEX : pckALL_NON_COMPLEX),
+                           .optimize = (mode & 2) != 0});
                 for (int i = 0; i < 3; ++i)
                     p.DefineVar(szName[i], (mode & 4) ? Variable(&real[i]) : Variable(&value[i]));
                 p.SetExpr(test.szExpr);
@@ -3849,6 +3814,24 @@ int ParserTester::TestInterface()
         check(p.IsVarDefined(szName) && !p.IsConstDefined(szName), "IsVarDefined");
     }
 
+    // Options
+    {
+        const ParserX p;
+        const ParserOptions &opt = p.GetOptions();
+        check(opt.packages == pckALL_NON_COMPLEX && p.IsFunDefined("atan2") && !p.IsConstDefined("i"),
+              "real numbers are the default");
+        check(opt.indexStyle == idxBRACKETS && opt.indexBase == 0, "default of the index operator");
+        check(!opt.autoCreateVar && opt.optimize && opt.linAlg && !opt.jit, "other defaults");
+
+        ParserX pOther({.packages = pckALL_COMPLEX, .indexBase = 1, .autoCreateVar = true});
+        check(pOther.IsConstDefined("i"), "packages");
+        const ParserX pCopy(pOther);
+        check(pCopy.GetOptions().indexBase == 1 && pCopy.GetOptions().autoCreateVar, "options of a copy");
+        pOther = p;
+        check(pOther.GetOptions().indexBase == 0 && !pOther.IsConstDefined("i"), "options after an assignment");
+        check(ParserX(pckALL_COMPLEX).GetOptions().packages == pckALL_COMPLEX, "short form");
+    }
+
     // Null pointers
     for (const Variable &var : {Variable(), Variable((IValue *)nullptr), Variable((float_type *)nullptr)})
     {
@@ -3933,9 +3916,6 @@ int ParserTester::TestInterface()
         check(p.GetExpr() == "a+undef1!+undef2", "GetExpr");
         check(p.GetConst().count("pi") == 1 && p.GetFunDef().count("sin") == 1, "GetConst and GetFunDef");
         check(ParserXBase::GetVersion().substr(0, 2) == "5.", "GetVersion");
-        check(!p.IsAutoCreateVarEnabled(), "IsAutoCreateVarEnabled");
-        p.EnableAutoCreateVar(true);
-        check(p.IsAutoCreateVarEnabled(), "EnableAutoCreateVar");
 
         p.SetExpr("parserid()");
         check(p.Eval().GetString().find(ParserXBase::GetVersion()) != std::string::npos, "parserid");
@@ -3943,8 +3923,7 @@ int ParserTester::TestInterface()
 
     // An undefined variable at the wrong position is an error, even if it is created automatically
     {
-        ParserX p;
-        p.EnableAutoCreateVar(true);
+        ParserX p({.autoCreateVar = true});
         p.SetExpr("1 undef");
         check(eval(p) == ecUNEXPECTED_VAR, "unexpected undefined variable");
     }
@@ -4089,11 +4068,10 @@ int ParserTester::TestInterface()
         std::streambuf *pBuffer = console().rdbuf(output.rdbuf());
         ParserXBase::EnableDebugDump(true, true);
         const EErrorCodes code = error([] {
-            ParserX p;
+            ParserX p({.indexStyle = idxPARENTHESES, .indexBase = 1});
             float_type a = 1;
             p.DefineVar("a", &a);
             p.SetExpr("a>0 && true ? sin(a)+[1 2](1) : -a!\n2");
-            p.SetIndexStyle(idxPARENTHESES, 1);
             p.Eval();
             p.DumpRPN();
         });
@@ -4338,15 +4316,23 @@ int ParserTester::Run()
 }
 
 //---------------------------------------------------------------------------
+/** \brief Options of the parsers used by the tests. */
+ParserOptions ParserTester::Options(unsigned packages) const
+{
+    if (m_bMatlabIndex)
+        return {.packages = packages, .indexStyle = idxPARENTHESES, .indexBase = 1, .jit = m_pJit};
+
+    return {.packages = packages, .jit = m_pJit};
+}
+
+//---------------------------------------------------------------------------
 int ParserTester::ThrowTest(const std::string &a_sExpr, EErrorCodes a_nErrc, int a_nPos, std::string a_sIdent)
 {
     ParserTester::c_iCount++;
 
     try
     {
-        ParserX p;
-        if (m_bMatlabIndex)
-            p.SetIndexStyle(idxPARENTHESES, 1);
+        ParserX p(Options(pckALL_COMPLEX));
 
         // Add variables
         Value vVarVal[] = {1., 2., 3., -2.};
@@ -4449,9 +4435,7 @@ int ParserTester::EqnTest(const std::string &a_str, Value a_val, bool a_fPass, i
         // p1 is a pointer since I'm going to delete it in order to test if
         // parsers after copy construction still refer to members of the deleted object.
         // !! If this is the case this function will crash !!
-        std::unique_ptr<ParserX> p1(new ParserX());
-        if (m_bMatlabIndex)
-            p1->SetIndexStyle(idxPARENTHESES, 1);
+        std::unique_ptr<ParserX> p1(new ParserX(Options(pckALL_COMPLEX)));
 
         // Add variables
         Value vVarVal[] = {1., 2., 3., -2., -1.};

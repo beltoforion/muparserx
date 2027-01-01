@@ -3,13 +3,14 @@
 ## V5.0.0 (beta 3, in development)
 ### Changes since beta 2
 
-  - Constant parts of an expression are calculated only once: `3*4/5^6` in `a+3*4/5^6`. This applies to the built-in functions and operators. Add the flag `IToken::flPURE` in the constructor of your own callback if it has no side effects. `parser.EnableOptimizer(false)` turns this off.
-
+  - All settings are passed to the constructor, see [Settings of the parser](#settings-of-the-parser). `SetIndexStyle`, `SetLinAlg`, `EnableOptimizer` and `EnableAutoCreateVar` were removed.
+  - The parser calculates with real numbers by default: `sqrt(-1)` is `nan`. Use `ParserX p(pckALL_COMPLEX);` for complex numbers.
+  - Constant parts of an expression are calculated only once: `3*4/5^6` in `a+3*4/5^6`. This applies to the built-in functions and operators. Add the flag `IToken::flPURE` in the constructor of your own callback if it has no side effects. `ParserX p({.optimize = false});` turns this off.
   - Expressions with real numbers are evaluated about ten times faster. They are translated into calls of precompiled formulas with up to four operands. This includes conditions, comparisons, assignments and the built-in functions. Everything else (matrices, strings, complex numbers) works like before, also if the type of a variable changes between two evaluations.
   - Variables can be bound to a `double`: `double x = 1; parser.DefineVar("x", &x);`. This is the fastest way to change a value between two evaluations. Such a variable stores real numbers only, assigning anything else to it is an error.
   - New function `rand`: `rand()` returns a random number between 0 and 1, `rand(3)` and `rand(2,3)` return matrices of random numbers. The name can no longer be used for your own variables and functions.
   - New method `EvalFloat()`. It returns the result as a `double` and is faster than `Eval()`. A result that is not a real number is an error.
-  - Constants and equal terms in sums and products are combined: `2*(a+b)*7` is calculated as `14*(a+b)`, `a+a+a` as `3*a`. This may change the last digits of a result, `(x+1e16)-1e16` is `x`. `parser.EnableOptimizer(false)` calculates exactly in the order given.
+  - Constants and equal terms in sums and products are combined: `2*(a+b)*7` is calculated as `14*(a+b)`, `a+a+a` as `3*a`. This may change the last digits of a result, `(x+1e16)-1e16` is `x`. `ParserX p({.optimize = false});` calculates exactly in the order given.
   - Your own functions can be evaluated the fast way too. Call `SetRealForm(roFUNCTION, MUP_REAL_FUNC(myfun))` in the constructor of the callback.
   - Expressions with real numbers can be translated into machine code by an optional just-in-time compiler, see [Using a just-in-time compiler](#using-a-just-in-time-compiler).
   - New CMake option `MUPARSERX_LONG_DOUBLE`: calculates with `long double` instead of `double`. The library is named `muparserxl` then.
@@ -22,7 +23,7 @@
 
 ### Changes since beta 1
 
-  - The index is `m[0,1]` by default, like in version 4. Beta 1 used `m(1,2)`. Call `SetIndexStyle(idxPARENTHESES, 1)` for the syntax of MATLAB.
+  - The index is `m[0,1]` by default, like in version 4. Beta 1 used `m(1,2)`, see [Settings of the parser](#settings-of-the-parser) for the syntax of MATLAB.
   - All files were renamed: `mpParser.h` is now `muparserx/Parser.h`, `mpValue.h` is `muparserx/Value.h`.
   - CMake exports the target `muparserx::muparserx` instead of the variables `muparserx_LIBRARIES` and `muparserx_INCLUDE_DIRS`. FetchContent and add_subdirectory are supported.
   - The tests are a separate program and no longer a part of the library
@@ -38,7 +39,7 @@
     - Matrix literals use square brackets, rows are separated by semicolons: `[1,2;3,4]` or `[1 2;3 4]`
     - Matrices can be combined: `[A,B]` and `[A;B]`
     - The index operator is still `A[0,1]`. `A[k]` counts the elements column by column.
-    - The syntax of the index can be changed: `parser.SetIndexStyle(idxPARENTHESES, 1)` selects `m(1,2)` like in MATLAB. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
+    - The syntax of the index can be changed: `ParserX p({.indexStyle = idxPARENTHESES, .indexBase = 1});` selects `m(1,2)` like in MATLAB. `end` and the positions returned by max, min and sort depend on the first index too. Ranges still include the last value: `v[0:2]` has three elements.
     - Ranges: `1:5`, `0:0.1:1`. They can be used as an index: `v[1:3]`, `A[0,:]`, `v[1:end]`
     - New element-wise operators `.*`, `./` and `.^`
     - Scalars can be added to, subtracted from and multiplied with matrices: `A+1`, `1-A`, `2*A`, `A/2`
@@ -78,13 +79,15 @@
 |---|---|---|
 | `{1,2,3}` | `[1,2,3]` | Curly brackets are an error. |
 | `{1,2,3}'` | `[1;2;3]` | Column vector, [1,2,3]' works too. |
-| `5 k`, `(a)k` | `5k`, `a*1k` | The prefixes n, u, m, k, M and G are a part of the number and no longer operators. Their names can be used for variables. `ParserX p(pckALL_COMPLEX & ~pckUNIT)` turns the prefixes off. |
+| `5 k`, `(a)k` | `5k`, `a*1k` | The prefixes n, u, m, k, M and G are a part of the number and no longer operators. Their names can be used for variables. `ParserX p(pckALL_NON_COMPLEX & ~pckUNIT)` turns the prefixes off. |
 | `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
 | `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |
 | `A'` | `A.'` | Only for complex values: `A'` yields the complex conjugate now. This does not raise an error! |
 | `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
 | `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
 
+  - Complex numbers are no longer the default, this does not raise an error: `sqrt(-1)` is `nan` instead of `i`. `ParserX p(pckALL_COMPLEX);` works like `ParserX p;` in version 4. The functions `real`, `imag`, `conj`, `arg` and `norm` and the constant `i` require it. In return functions like `asin`, `atan2` and `hypot` are available by default.
+  - Settings are passed to the constructor: replace `EnableOptimizer(false)` with `ParserX p({.optimize = false});` and `EnableAutoCreateVar(true)` with `ParserX p({.autoCreateVar = true});`.
   - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
   - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.
   - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
@@ -111,6 +114,30 @@ void MyFun::Eval(ptr_val_type *stack, int argc, int nret)
 
 Arguments and return values share the same stack positions: read all arguments before the first call to `Return` and never write to `stack[i]` directly. The maximum number of return values is the last argument of the ICallback constructor, `nret` is the number of values requested by the expression.
 
+### Settings of the parser
+
+Settings are passed to the constructor and can not be changed later. Everything that is not specified has its default value:
+
+```cpp
+ParserX a;                                                   // default
+ParserX b(pckALL_COMPLEX);                                   // short form, selects only the packages
+ParserX c({.indexStyle = idxPARENTHESES, .indexBase = 1});   // m(1,2) like in MATLAB
+
+int base = c.GetOptions().indexBase;
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `packages` | `pckALL_NON_COMPLEX` | The built-in functions and operators. `pckALL_COMPLEX` calculates with complex numbers. |
+| `indexStyle` | `idxBRACKETS` | `m[0,1]`. Use `idxPARENTHESES` for `m(0,1)`. |
+| `indexBase` | 0 | Index of the first element, 0 or 1. Everything else is an error. |
+| `autoCreateVar` | `false` | Create unknown variables automatically |
+| `optimize` | `true` | Calculate constant parts only once and evaluate real numbers the fast way |
+| `linAlg` | `nullptr` | [Another linear algebra library](#using-another-linear-algebra-library) |
+| `jit` | `nullptr` | [A just-in-time compiler](#using-a-just-in-time-compiler) |
+
+C++ requires the order of this table.
+
 ### Using another linear algebra library
 
 `A\b`, `inv`, `det` and `A^-1` work without other libraries. Specialized libraries solve large systems faster. The file `muparserx/LinAlgEigen.h` is an adapter for [Eigen](https://eigen.tuxfamily.org), for all other libraries implement the interface `ILinAlg`:
@@ -119,13 +146,12 @@ Arguments and return values share the same stack positions: read all arguments b
 #include <muparserx/Parser.h>
 #include <muparserx/LinAlgEigen.h>   // requires Eigen, not used by muparserx itself
 
-ParserX p;
-p.SetLinAlg(std::make_shared<LinAlgEigen>());
+ParserX p({.linAlg = std::make_shared<LinAlgEigen>()});
 ```
 
 ### Using a just-in-time compiler
 
-Expressions with real numbers can be translated into machine code. In the benchmark of the Readme this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. It is based on [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM64 and is included in the folder `third_party/sljit`. Turn it on for a parser with `SetJit`:
+Expressions with real numbers can be translated into machine code. In the benchmark of the Readme this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. It is based on [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM64 and is included in the folder `third_party/sljit`. Turn it on with the setting `jit`:
 
 ```cpp
 #include <muparserx/Parser.h>
@@ -133,13 +159,12 @@ Expressions with real numbers can be translated into machine code. In the benchm
 
 double x = 0;
 
-ParserX p;
-p.SetJit(std::make_shared<JitSljit>());
+ParserX p({.jit = std::make_shared<JitSljit>()});
 p.DefineVar("x", Variable(&x));
 p.SetExpr("x*(x+1)/1000");
 ```
 
-`Eval` and `EvalFloat` use the generated code automatically. `SetJit(nullptr)` turns the compiler off, this is the default.
+`Eval` and `EvalFloat` use the generated code automatically.
 
 Your program has to be linked with sljit. If muparserx is a part of your CMake project:
 

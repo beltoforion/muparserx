@@ -51,14 +51,21 @@ namespace mup
 {
 
 //---------------------------------------------------------------------------
-/** \brief Default constructor.
+ParserX::ParserX(unsigned ePackages)
+    : ParserX(ParserOptions{.packages = ePackages})
+{}
+
+//---------------------------------------------------------------------------
+/** \brief Constructor.
 
     Call ParserXBase class constructor and initiate function, operator
     and constant initialization.
   */
-ParserX::ParserX(unsigned ePackages)
-    : ParserXBase()
+ParserX::ParserX(const ParserOptions &options)
+    : ParserXBase(options)
 {
+    const unsigned ePackages = options.packages;
+
     DefineNameChars("0123456789_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
     DefineOprtChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+-*^/\\.?<>=#!$%&|~'_µ{}");
     DefineInfixOprtChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ()/+-*^?<>=#!$%&|~'_");

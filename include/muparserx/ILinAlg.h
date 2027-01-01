@@ -90,7 +90,7 @@ public:
 /** \brief Interface for the linear algebra used by A\b, inv, det and A^-1.
 
     Implement this interface to use the library of your choice and activate it
-    with ParserXBase::SetLinAlg. Copies of a parser share the object, its methods
+    with ParserOptions::linAlg. Copies of a parser share the object, its methods
     may be called from several threads at the same time.
   */
 class ILinAlg

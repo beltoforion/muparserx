@@ -316,7 +316,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
         if (!elem.IsNonComplexScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 
-        elems.push_back({elem.GetFloat(), i + GetParent()->GetIndexBase()});
+        elems.push_back({elem.GetFloat(), i + GetParent()->GetOptions().indexBase});
     }
 
     // Nan goes to the end
@@ -358,7 +358,7 @@ FunMatrixInv::FunMatrixInv()
 //-----------------------------------------------------------------------
 void FunMatrixInv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    Return(stack, 0, LinInverse(GetParent()->GetLinAlg(), *stack[0]));
+    Return(stack, 0, LinInverse(*GetParent()->GetOptions().linAlg, *stack[0]));
 }
 
 //-----------------------------------------------------------------------
@@ -380,7 +380,7 @@ FunMatrixDet::FunMatrixDet()
 //-----------------------------------------------------------------------
 void FunMatrixDet::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    Return(stack, 0, LinDet(GetParent()->GetLinAlg(), *stack[0]));
+    Return(stack, 0, LinDet(*GetParent()->GetOptions().linAlg, *stack[0]));
 }
 
 //-----------------------------------------------------------------------

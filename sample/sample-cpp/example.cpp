@@ -315,28 +315,6 @@ public:
 }; // class FunListFunctions
 
 //-------------------------------------------------------------------------------------------------
-class FunEnableOptimizer : public ICallback
-{
-public:
-    FunEnableOptimizer()
-        : ICallback(cmFUNC, "enable_optimizer", 1)
-    {}
-
-    void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
-    {
-        ParserXBase &parser = *GetParent();
-        parser.EnableOptimizer(stack[0]->GetBool());
-        Return(stack, 0, stack[0]->GetBool());
-    }
-    const char *GetDesc() const override
-    {
-        return "enable_optimizer(bool) - Calculate constant parts of the next expressions only once.";
-    }
-
-    IToken *Clone() const override { return new FunEnableOptimizer(*this); }
-}; // class FunListFunctions
-
-//-------------------------------------------------------------------------------------------------
 class FunEnableDebugDump : public ICallback
 {
 public:
@@ -517,7 +495,7 @@ int CheckKeywords(const char *a_szLine, ParserXBase &a_Parser)
 //---------------------------------------------------------------------------
 void Calc()
 {
-    ParserX parser(pckALL_NON_COMPLEX);
+    ParserX parser({.autoCreateVar = true});
 
     // Create an array variable
     Value arr1(3, 0);
@@ -609,14 +587,11 @@ void Calc()
     parser.DefineFun(new FunListFunctions);
     parser.DefineFun(new FunListConst);
     parser.DefineFun(new FunBenchmark);
-    parser.DefineFun(new FunEnableOptimizer);
     parser.DefineFun(new FunEnableDebugDump);
     parser.DefineFun(new FunTest0);
     parser.DefineFun(new FunPrint);
 
     parser.DefineFun(new FunLang);
-
-    parser.EnableAutoCreateVar(true);
 
     Value x = 1.0;
     Value y = cmplx_type(0, 1);

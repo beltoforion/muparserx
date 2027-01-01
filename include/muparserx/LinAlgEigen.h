@@ -43,8 +43,7 @@
   want to use Eigen:
 
   \code
-    ParserX p;
-    p.SetLinAlg(std::make_shared<LinAlgEigen>());
+    ParserX p({.linAlg = std::make_shared<LinAlgEigen>()});
   \endcode
 */
 

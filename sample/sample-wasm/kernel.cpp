@@ -44,7 +44,7 @@ extern "C"
     {
         try
         {
-            ParserX p(pckALL_NON_COMPLEX);
+            ParserX p({.optimize = engine > 0, .jit = engine == 2 ? std::make_shared<JitWasm>() : nullptr});
             p.DefineVar("x", &x);
             p.DefineVar("y", &y);
             p.DefineVar("r", &r);
@@ -53,10 +53,6 @@ extern "C"
             p.DefineVar("c", &c);
             p.DefineVar("mx", &mx);
             p.DefineVar("my", &my);
-            p.EnableOptimizer(engine > 0);
-            if (engine == 2)
-                p.SetJit(std::make_shared<JitWasm>());
-
             p.SetExpr(szFormula);
             x = y = r = t = s = c = 0.5;
             p.EvalFloat();

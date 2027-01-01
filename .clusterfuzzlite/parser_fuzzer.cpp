@@ -6,15 +6,18 @@ using namespace mup;
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     std::string fuzz_input(reinterpret_cast<const char *>(data), size);
-    ParserX p;
-
-    try
+    for (unsigned packages : {pckALL_NON_COMPLEX, pckALL_COMPLEX})
     {
-        p.SetExpr(fuzz_input);
-        p.Eval();
+        ParserX p(packages);
+
+        try
+        {
+            p.SetExpr(fuzz_input);
+            p.Eval();
+        }
+        catch (...)
+        {}
     }
-    catch (...)
-    {}
 
     return 0;
 }

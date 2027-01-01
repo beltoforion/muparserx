@@ -51,7 +51,10 @@ namespace mup
 class ParserX : public ParserXBase
 {
 public:
-    ParserX(unsigned ePackages = pckALL_COMPLEX);
+    ParserX(const ParserOptions &options = {});
+
+    /** \brief Short form for selecting only the packages. */
+    ParserX(unsigned ePackages);
 
     static void ResetErrorMessageProvider(ParserMessageProviderBase *pProvider);
 };

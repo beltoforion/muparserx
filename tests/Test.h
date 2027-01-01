@@ -103,6 +103,8 @@ private:
     bool m_bMatlabIndex = false; ///< Test expressions use m(1,2) instead of m[0,1]
 
     std::shared_ptr<const IJit> m_pJit; ///< Used by TestRealProgram
+
+    ParserOptions Options(unsigned packages) const;
     std::ostream *m_stream;
 
     void AddTest(testfun_type a_pFun);
