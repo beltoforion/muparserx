@@ -7,7 +7,7 @@
 muparserx 5
 ===========
 
-muparserx is a C++20 library for evaluating mathematical expressions with real and complex numbers, matrices, strings and boolean values. The matrix syntax follows MATLAB.
+muparserx is a C++20 library for evaluating mathematical expressions with real and complex numbers, matrices, strings and boolean values. It is fast, very fast! The matrix syntax follows MATLAB. 
 
 | Expression | Result | |
 |---|---|---|
