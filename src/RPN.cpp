@@ -81,6 +81,9 @@ void RPN::Add(ptr_tok_type tok)
 //---------------------------------------------------------------------------
 void RPN::AddNewline(ptr_tok_type tok, int n)
 {
+    if (m_vRPN.empty())
+        return;
+
     static_cast<TokenNewline *>(tok.Get())->SetStackOffset(n);
     m_vRPN.push_back(tok);
     m_nStackPos -= n;
@@ -121,6 +124,10 @@ void RPN::Reset()
 */
 void RPN::Finalize()
 {
+    // Nothing follows the last separator, the result is the one of the statement in front of it
+    while (!m_vRPN.empty() && m_vRPN.back()->GetCode() == cmNEWLINE)
+        m_vRPN.pop_back();
+
     // Determine the if-then-else jump offsets
     Stack<int> stIf, stElse;
     Stack<int> stScBeg;

@@ -34,10 +34,13 @@
 */
 #include "muparserx/FuncCommon.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <complex>
 #include <functional>
 #include <string>
+#include <vector>
 #include <iostream>
 
 #include "muparserx/Value.h"
@@ -211,6 +214,41 @@ const char *FunMin::GetDesc() const { return "min(x,y,...,z), min(v) - Returns t
 IToken *FunMin::Clone() const { return new FunMin(*this); }
 
 //------------------------------------------------------------------------------
+/** \brief Combine all elements of a vector or all arguments.
+      \param res Start value
+  */
+template <typename TOp>
+static float_type Accumulate(const ICallback &fun, ptr_val_type *stack, int argc, float_type res, TOp op)
+{
+    if (argc < 1)
+        throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, fun.GetExprPos(), fun.GetIdent()));
+
+    Value buf;
+    const int num = GetElementCount(stack, argc);
+    for (int i = 0; i < num; ++i)
+    {
+        const IValue &elem = GetElement(stack, argc, i, buf);
+        switch (elem.GetType())
+        {
+        case 'f':
+        case 'i':
+        case 'b': res = op(res, elem.GetFloat()); break; // true counts as 1
+        default:
+        {
+            ErrorContext err;
+            err.Errc = ecTYPE_CONFLICT_FUN;
+            err.Arg = (num == argc) ? i + 1 : 1;
+            err.Type1 = elem.GetType();
+            err.Type2 = 'f';
+            throw ParserError(err);
+        }
+        }
+    }
+
+    return res;
+}
+
+//------------------------------------------------------------------------------
 //
 // class FunSum
 //
@@ -223,40 +261,9 @@ FunSum::FunSum()
 }
 
 //------------------------------------------------------------------------------
-/** \brief Returns the minimum value of all values.
-      \param stack Stack position of the first argument and of the return value
-      \param argc Number of arguments
-  */
-void FunSum::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
+void FunSum::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    if (a_iArgc < 1)
-        throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
-
-    float_type sum(0);
-    Value buf;
-    const int num = GetElementCount(stack, a_iArgc);
-
-    for (int i = 0; i < num; ++i)
-    {
-        const IValue &elem = GetElement(stack, a_iArgc, i, buf);
-        switch (elem.GetType())
-        {
-        case 'f':
-        case 'i':
-        case 'b': sum += elem.GetFloat(); break; // true counts as 1
-        default:
-        {
-            ErrorContext err;
-            err.Errc = ecTYPE_CONFLICT_FUN;
-            err.Arg = (num == a_iArgc) ? i + 1 : 1;
-            err.Type1 = elem.GetType();
-            err.Type2 = 'f';
-            throw ParserError(err);
-        }
-        }
-    }
-
-    Return(stack, 0, sum);
+    Return(stack, 0, Accumulate(*this, stack, argc, 0, std::plus<float_type>()));
 }
 
 //------------------------------------------------------------------------------
@@ -270,30 +277,233 @@ IToken *FunSum::Clone() const { return new FunSum(*this); }
 
 //------------------------------------------------------------------------------
 //
-// SizeOf
+// class FunProd
 //
 //------------------------------------------------------------------------------
 
-FunSizeOf::FunSizeOf()
-    : ICallback(cmFUNC, "sizeof", 1)
-{}
-
-//------------------------------------------------------------------------------
-FunSizeOf::~FunSizeOf() {}
-
-//------------------------------------------------------------------------------
-/** \brief Returns the number of elements stored in the first parameter. */
-void FunSizeOf::Eval(ptr_val_type *stack, [[maybe_unused]] int a_iArgc, int /*nret*/)
+FunProd::FunProd()
+    : ICallback(cmFUNC, "prod", -1)
 {
-    assert(a_iArgc == 1);
-    Return(stack, 0, (float_type)stack[0]->GetArray().GetRows());
+    SetRealForm(roMUL);
 }
 
 //------------------------------------------------------------------------------
-const char *FunSizeOf::GetDesc() const { return "sizeof(a) - Returns the number of elements in a."; }
+void FunProd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    Return(stack, 0, Accumulate(*this, stack, argc, 1, std::multiplies<float_type>()));
+}
 
 //------------------------------------------------------------------------------
-IToken *FunSizeOf::Clone() const { return new FunSizeOf(*this); }
+const char *FunProd::GetDesc() const
+{
+    return "prod(x,y,...,z), prod(v) - Returns the product of all arguments or of all elements of a vector.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunProd::Clone() const { return new FunProd(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunMean
+//
+//------------------------------------------------------------------------------
+
+FunMean::FunMean()
+    : ICallback(cmFUNC, "mean", -1)
+{}
+
+//------------------------------------------------------------------------------
+void FunMean::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    const float_type sum = Accumulate(*this, stack, argc, 0, std::plus<float_type>());
+    Return(stack, 0, sum / GetElementCount(stack, argc));
+}
+
+//------------------------------------------------------------------------------
+const char *FunMean::GetDesc() const
+{
+    return "mean(x,y,...,z), mean(v) - Returns the mean value of all arguments or of all elements of a vector.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunMean::Clone() const { return new FunMean(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunMedian
+//
+//------------------------------------------------------------------------------
+
+FunMedian::FunMedian()
+    : ICallback(cmFUNC, "median", -1)
+{}
+
+//------------------------------------------------------------------------------
+void FunMedian::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    std::vector<float_type> elems;
+    const float_type sum = Accumulate(*this, stack, argc, 0, [&](float_type res, float_type val) {
+        elems.push_back(val);
+        return res + val;
+    });
+
+    const bool bNan = std::any_of(elems.begin(), elems.end(), [](float_type val) { return std::isnan(val); });
+    if (bNan)
+    {
+        Return(stack, 0, sum);
+        return;
+    }
+
+    const auto mid = elems.begin() + elems.size() / 2;
+    std::nth_element(elems.begin(), mid, elems.end());
+    Return(stack, 0, (elems.size() % 2) ? *mid : (*std::max_element(elems.begin(), mid) + *mid) / 2);
+}
+
+//------------------------------------------------------------------------------
+const char *FunMedian::GetDesc() const
+{
+    return "median(x,y,...,z), median(v) - Returns the median of all arguments or of all elements of a vector.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunMedian::Clone() const { return new FunMedian(*this); }
+
+//------------------------------------------------------------------------------
+/** \brief Variance of the elements of a vector, the divisor is the number of elements minus one. */
+static float_type Variance(const ICallback &fun, ptr_val_type *stack, int argc)
+{
+    const int num = GetElementCount(stack, argc);
+    const float_type mean = Accumulate(fun, stack, argc, 0, std::plus<float_type>()) / num;
+    const float_type sum = Accumulate(
+        fun, stack, argc, 0, [mean](float_type res, float_type val) { return res + (val - mean) * (val - mean); });
+    return sum / std::max(num - 1, 1);
+}
+
+//------------------------------------------------------------------------------
+//
+// class FunVar
+//
+//------------------------------------------------------------------------------
+
+FunVar::FunVar()
+    : ICallback(cmFUNC, "var", 1)
+{}
+
+//------------------------------------------------------------------------------
+void FunVar::Eval(ptr_val_type *stack, int argc, int /*nret*/) { Return(stack, 0, Variance(*this, stack, argc)); }
+
+//------------------------------------------------------------------------------
+const char *FunVar::GetDesc() const
+{
+    return "var(v) - Returns the variance of the elements of a vector, divides by the number of elements minus one.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunVar::Clone() const { return new FunVar(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunStd
+//
+//------------------------------------------------------------------------------
+
+FunStd::FunStd()
+    : ICallback(cmFUNC, "std", 1)
+{}
+
+//------------------------------------------------------------------------------
+void FunStd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    Return(stack, 0, std::sqrt(Variance(*this, stack, argc)));
+}
+
+//------------------------------------------------------------------------------
+const char *FunStd::GetDesc() const
+{
+    return "std(v) - Returns the standard deviation of the elements of a vector, divides by the number of elements "
+           "minus one.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunStd::Clone() const { return new FunStd(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunNorm
+//
+//------------------------------------------------------------------------------
+
+FunNorm::FunNorm()
+    : ICallback(cmFUNC, "norm", 1)
+{}
+
+//------------------------------------------------------------------------------
+void FunNorm::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    float_type res = 0;
+    Value buf;
+    const int num = GetElementCount(stack, argc);
+    for (int i = 0; i < num; ++i)
+        res = std::hypot(res, std::abs(GetElement(stack, argc, i, buf).GetComplex()));
+
+    Return(stack, 0, res);
+}
+
+//------------------------------------------------------------------------------
+const char *FunNorm::GetDesc() const { return "norm(v) - Returns the length of a vector."; }
+
+//------------------------------------------------------------------------------
+IToken *FunNorm::Clone() const { return new FunNorm(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunNumel
+//
+//------------------------------------------------------------------------------
+
+FunNumel::FunNumel()
+    : ICallback(cmFUNC, "numel", 1)
+{}
+
+//------------------------------------------------------------------------------
+void FunNumel::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+{
+    Return(stack, 0, (float_type)stack[0]->GetRows() * stack[0]->GetCols());
+}
+
+//------------------------------------------------------------------------------
+const char *FunNumel::GetDesc() const { return "numel(a) - Returns the number of elements in a."; }
+
+//------------------------------------------------------------------------------
+IToken *FunNumel::Clone() const { return new FunNumel(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunIsNan
+//
+//------------------------------------------------------------------------------
+
+FunIsNan::FunIsNan()
+    : ICallback(cmFUNC, "isnan", 1)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_FUNC(std::isnan));
+}
+
+//------------------------------------------------------------------------------
+void FunIsNan::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (EvalElementwise(stack, argc))
+        return;
+
+    const cmplx_type val = stack[0]->GetComplex();
+    Return(stack, 0, std::isnan(val.real()) || std::isnan(val.imag()));
+}
+
+//------------------------------------------------------------------------------
+const char *FunIsNan::GetDesc() const { return "isnan(x) - Returns true if x is not a number."; }
+
+//------------------------------------------------------------------------------
+IToken *FunIsNan::Clone() const { return new FunIsNan(*this); }
 
 //------------------------------------------------------------------------------
 //

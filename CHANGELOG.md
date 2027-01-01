@@ -4,6 +4,14 @@
 ### Changes since beta 2
 
   - All settings are passed to the constructor, see [Settings of the parser](#settings-of-the-parser). `SetIndexStyle`, `SetLinAlg`, `EnableOptimizer` and `EnableAutoCreateVar` were removed.
+  - Statements can be separated by a semicolon: `a=10; b=20; a+b`. The result is the one of the last statement.
+  - New functions named like in MATLAB: `round`, `floor`, `ceil`, `fix`, `sign`, `mod`, `mean`, `prod` and `isnan`
+  - New functions for statistics: `median`, `var`, `std`, `erf`, `erfc`, `normpdf` and `normcdf`. `randn` returns normally distributed random numbers, `randi` returns random integers.
+  - `norm` returns the length of a vector: `norm([3 4])` is 5. It was the squared absolute value of a complex number, use `abs(x)^2` instead. This does not raise an error!
+  - `sizeof` is now `numel` and counts all elements, `sizeof` returned only the number of rows
+  - `asin`, `acos`, `atan`, `asinh`, `acosh`, `atanh`, `atan2`, `hypot`, `cbrt`, `fmod` and `remainder` are available with complex numbers too. The last five require real arguments.
+  - `pow`, `atan2`, `hypot`, `fmod` and `remainder` are applied to each element of a matrix
+  - Functions of real numbers ignored the imaginary part of complex variables. This is an error now.
   - The parser calculates with real numbers by default: `sqrt(-1)` is `nan`. Use `ParserX p(pckALL_COMPLEX);` for complex numbers.
   - Constant parts of an expression are calculated only once: `3*4/5^6` in `a+3*4/5^6`. This applies to the built-in functions and operators. Add the flag `IToken::flPURE` in the constructor of your own callback if it has no side effects. `ParserX p({.optimize = false});` turns this off.
   - Expressions with real numbers are evaluated about ten times faster. They are translated into calls of precompiled formulas with up to four operands. This includes conditions, comparisons, assignments and the built-in functions. Everything else (matrices, strings, complex numbers) works like before, also if the type of a variable changes between two evaluations.
@@ -83,15 +91,17 @@
 | `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
 | `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |
 | `A'` | `A.'` | Only for complex values: `A'` yields the complex conjugate now. This does not raise an error! |
+| `norm(x)` | `abs(x)^2` | `norm` is the length of a vector now. This does not raise an error! |
+| `sizeof(v)` | `numel(v)` | Number of elements |
 | `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
 | `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
 
-  - Complex numbers are no longer the default, this does not raise an error: `sqrt(-1)` is `nan` instead of `i`. `ParserX p(pckALL_COMPLEX);` works like `ParserX p;` in version 4. The functions `real`, `imag`, `conj`, `arg` and `norm` and the constant `i` require it. In return functions like `asin`, `atan2` and `hypot` are available by default.
+  - Complex numbers are no longer the default, this does not raise an error: `sqrt(-1)` is `nan` instead of `i`. `ParserX p(pckALL_COMPLEX);` works like `ParserX p;` in version 4. The functions `real`, `imag`, `conj` and `arg` and the constant `i` require it. In return functions like `asin`, `atan2` and `hypot` are available by default.
   - Settings are passed to the constructor: replace `EnableOptimizer(false)` with `ParserX p({.optimize = false});` and `EnableAutoCreateVar(true)` with `ParserX p({.autoCreateVar = true});`.
   - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
   - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.
   - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
-  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol and pol2cart.
+  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn and randi.
   - Results with a single element are always scalars.
   - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetArray().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
   - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.

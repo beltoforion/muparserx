@@ -78,17 +78,41 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineConst("e", (float_type)MUP_CONST_E);
 
     // Vector
-    pParser->DefineFun(new FunSizeOf());
+    pParser->DefineFun(new FunNumel());
+    pParser->DefineFun(new FunNorm());
 
     // Generic functions
     pParser->DefineFun(new FunMax());
     pParser->DefineFun(new FunMin());
     pParser->DefineFun(new FunSum());
+    pParser->DefineFun(new FunProd());
+    pParser->DefineFun(new FunMean());
+    pParser->DefineFun(new FunMedian());
+    pParser->DefineFun(new FunVar());
+    pParser->DefineFun(new FunStd());
     pParser->DefineFun(new FunAny());
     pParser->DefineFun(new FunAll());
     pParser->DefineFun(new FunGcd());
     pParser->DefineFun(new FunCart2Pol());
     pParser->DefineFun(new FunPol2Cart());
+
+    // Functions of real numbers
+    pParser->DefineFun(new FunRound());
+    pParser->DefineFun(new FunFloor());
+    pParser->DefineFun(new FunCeil());
+    pParser->DefineFun(new FunFix());
+    pParser->DefineFun(new FunSign());
+    pParser->DefineFun(new FunErf());
+    pParser->DefineFun(new FunErfc());
+    pParser->DefineFun(new FunNormPdf());
+    pParser->DefineFun(new FunNormCdf());
+    pParser->DefineFun(new FunMod());
+    pParser->DefineFun(new FunFmod());
+    pParser->DefineFun(new FunRemainder());
+    pParser->DefineFun(new FunCbrt());
+    pParser->DefineFun(new FunHypot());
+    pParser->DefineFun(new FunAtan2());
+    pParser->DefineFun(new FunIsNan());
 
     // misc
     pParser->DefineFun(new FunParserID);

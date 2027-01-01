@@ -190,6 +190,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestMuparser);
     AddTest(&ParserTester::TestInterface);
     AddTest(&ParserTester::TestValueOprt);
+    AddTest(&ParserTester::TestFunctions);
     AddTest(&ParserTester::TestJit);
 
     ParserTester::c_iCount = 0;
@@ -588,9 +589,9 @@ int ParserTester::TestComplex()
     // complex numbers
     iNumErr += EqnTest("i*i", -1.0, true, 0);
     iNumErr += EqnTest("1i", cmplx_type(0, 1), true, 0);
-    iNumErr += EqnTest("norm(3+4i)", 25.0, true, 0);
-    iNumErr += EqnTest("norm(4i+3)", 25.0, true, 0);
-    iNumErr += EqnTest("norm(3i+4)", 25.0, true, 0);
+    iNumErr += EqnTest("norm(3+4i)", 5.0, true, 0);
+    iNumErr += EqnTest("norm(4i+3)", 5.0, true, 0);
+    iNumErr += EqnTest("norm(3i+4)", 5.0, true, 0);
     iNumErr += EqnTest("real(4.1i+3.1)", (float_type)3.1, true, 0);
     iNumErr += EqnTest("imag(3.1i+4.1)", (float_type)3.1, true, 0);
     iNumErr += EqnTest("real(3.1)", (float_type)3.1, true, 0);
@@ -1372,8 +1373,8 @@ int ParserTester::TestVector()
     v.At(2) = (float_type)-3.0;
     iNumErr += EqnTest("-va", v, true);
 
-    iNumErr += EqnTest("sizeof(va+vb)", 3.0, true);
-    iNumErr += EqnTest("sizeof(va-vb)", 3.0, true);
+    iNumErr += EqnTest("numel(va+vb)", 3.0, true);
+    iNumErr += EqnTest("numel(va-vb)", 3.0, true);
 
     iNumErr += EqnTest("vb(va(1))", 4.0, true);
     iNumErr += EqnTest("m1(1,1)+m1(2,2)+m1(3,3)", 3.0, true);
@@ -1497,8 +1498,8 @@ int ParserTester::TestMatrixSyntax()
     iNumErr += ThrowTest("(1,2]", ecUNEXPECTED_SQR_BRACKET);
     iNumErr += ThrowTest("[;1]", ecUNASSIGNABLE_TOKEN);
     iNumErr += ThrowTest("[1;;2]", ecUNASSIGNABLE_TOKEN);
-    iNumErr += ThrowTest("1;2", ecUNASSIGNABLE_TOKEN);
-    iNumErr += ThrowTest("[max(1;2)]", ecUNASSIGNABLE_TOKEN);
+    iNumErr += EqnTest("1;2", 2.0, true);
+    iNumErr += ThrowTest("[max(1;2)]", ecMISSING_PARENS);
     iNumErr += ThrowTest("{1,2,3}", ecUNEXPECTED_CURLY_BRACKET);
     iNumErr += ThrowTest("1+{1}", ecUNEXPECTED_CURLY_BRACKET);
     iNumErr += ThrowTest("m1[0,0]", ecUNEXPECTED_SQR_BRACKET);
@@ -1903,9 +1904,8 @@ int ParserTester::TestElementwise()
     // Only defined for scalars, unlike the element-wise operators.
     for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
     {
-        for (const char *szExpr :
-             {"x^1.5", "x^(-1)", "x^x",  "2^x", "(-2)^x", "2/x",     "x/x",       "pow(x,2)", "pow(2,x)", "x+=x",
-              "x+=1",  "x*=2",   "x/=2", "x&1", "x<<1",   "x&&true", "x ? 1 : 2", "(int)x",   "x!",       "norm(x)"})
+        for (const char *szExpr : {"x^1.5", "x^(-1)", "x^x", "2^x", "(-2)^x", "2/x", "x/x", "x+=x", "x+=1", "x*=2",
+                                   "x/=2", "x&1", "x<<1", "x&&true", "x ? 1 : 2", "(int)x", "x!", "norm(x)"})
         {
             ParserX p(Options(package));
             Value x(2, 2, 1.0);
@@ -3491,6 +3491,12 @@ int ParserTester::TestScript()
     iNumErr += ThrowTest("va[\n", ecUNEXPECTED_NEWLINE);
     iNumErr += ThrowTest("(true) ? \n", ecUNEXPECTED_NEWLINE);
     iNumErr += ThrowTest("(true) ? 10:\n", ecUNEXPECTED_NEWLINE);
+    iNumErr += ThrowTest("1+;2", ecUNEXPECTED_NEWLINE);
+    iNumErr += ThrowTest("sin(;1)", ecUNEXPECTED_NEWLINE);
+    iNumErr += ThrowTest("sin(1;2)", ecMISSING_PARENS);
+    iNumErr += ThrowTest("true ? 1; 2", ecMISSING_ELSE_CLAUSE);
+    iNumErr += ThrowTest(";", ecUNEXPECTED_EOF);
+    iNumErr += ThrowTest(";\n;", ecUNEXPECTED_EOF);
 
     // Expressions spanning multiple lines
     iNumErr += EqnTest("a=1\n"
@@ -3504,6 +3510,235 @@ int ParserTester::TestScript()
     iNumErr += EqnTest("1+2\n", 3., true);
     iNumErr += EqnTest("\n1+2\n", 3., true);
     iNumErr += EqnTest("\n1+2\n\na+b", 3., true);
+
+    // Statements separated by a semicolon, the result is the one of the last statement
+    iNumErr += EqnTest("a=10;b=20;c=12", 12., true);
+    iNumErr += EqnTest("a=10;b=20;c=12;", 12., true);
+    iNumErr += EqnTest("a=10; b=20 ;; a+b", 30., true);
+    iNumErr += EqnTest("a=10;\nb=20; # a;b\na+b;\n", 30., true);
+    iNumErr += EqnTest(";1+2", 3., true);
+    iNumErr += EqnTest("1+2;", 3., true);
+    iNumErr += EqnTest("[1 2;3 4]; 5", 5., true);
+    iNumErr += EqnTest("[a,b]=max([3 9]); a", 9., true);
+    iNumErr += EqnTest("\"a;b\"", "a;b", true);
+
+    Assessment(iNumErr);
+    return iNumErr;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Functions of numbers and vectors available in all packages. */
+int ParserTester::TestFunctions()
+{
+    int iNumErr = 0;
+    *m_stream << "testing functions...";
+
+    const float_type nan = std::numeric_limits<float_type>::quiet_NaN();
+    const struct
+    {
+        const char *szExpr;
+        Value result;
+    } tests[] = {
+        // Halves are rounded away from zero
+        {"round(a)", 3.0},
+        {"round(-a)", -3.0},
+        {"round(2.4)", 2.0},
+        {"floor(a)", 2.0},
+        {"floor(-a)", -3.0},
+        {"ceil(a)", 3.0},
+        {"ceil(-a)", -2.0},
+        {"fix(a)", 2.0},
+        {"fix(-a)", -2.0},
+        {"sign(a)", 1.0},
+        {"sign(-a)", -1.0},
+        {"sign(a-a)", 0.0},
+        {"sign(n)", nan},
+        // There is no negative zero
+        {"1/round(-0.4)", std::numeric_limits<float_type>::infinity()},
+        {"1/ceil(-0.4)", std::numeric_limits<float_type>::infinity()},
+        {"1/fix(-0.4)", std::numeric_limits<float_type>::infinity()},
+        {"1/mod(-6,3)", std::numeric_limits<float_type>::infinity()},
+        // The sign is the one of the divisor
+        {"mod(5,3)", 2.0},
+        {"mod(-5,3)", 1.0},
+        {"mod(5,-3)", -1.0},
+        {"mod(-5,-3)", -2.0},
+        {"mod(a,2)", 0.5},
+        {"mod(a,0)", 2.5},
+        {"fmod(-5,3)", -2.0},
+        {"sum(mod(1:6,3))", 6.0},
+        {"sum(round([1.5 a]))", 5.0},
+        {"sum(hypot([3 6],[4 8]))", 15.0},
+        {"sum(pow([1 2],2))", 5.0},
+        {"cbrt(-8)", -2.0},
+        {"remainder(5,3)", -1.0},
+        {"atan2(0,1)", 0.0},
+        {"prod(2,3,a)", 15.0},
+        {"prod(a)", 2.5},
+        {"prod(1:5)", 120.0},
+        {"mean(1,2,6)", 3.0},
+        {"mean(a)", 2.5},
+        {"mean([1;2;6])", 3.0},
+        {"mean([true true false false])", 0.5},
+        {"median(3,1,a)", 2.5},
+        {"median([4 1 3 2])", 2.5},
+        {"median([4;1;3])", 3.0},
+        {"median(a)", 2.5},
+        {"median([1 n 2])", nan},
+        {"var([1 2 3 4 5])", 2.5},
+        {"var(a)", 0.0},
+        {"std([2;4;6])", 2.0},
+        {"erf(0)", 0.0},
+        {"erfc(0)", 1.0},
+        {"abs(erf(1)-0.8427007929497149)<1e-15", true},
+        {"erf(a)+erfc(a)", 1.0},
+        {"abs(normpdf(0)-0.3989422804014327)<1e-15", true},
+        {"abs(normpdf(5,3,2)-0.1209853622595717)<1e-15", true},
+        {"normcdf(0)", 0.5},
+        {"normcdf(a,a)", 0.5},
+        {"abs(normcdf(1.96)-0.9750021048517795)<1e-15", true},
+        {"abs(normcdf(7,3,2)-0.9772498680518208)<1e-15", true},
+        {"abs(normcdf(-10)/7.619853024160527e-24-1)<1e-12", true},
+        {"normcdf(1,0,0)", nan},
+        {"normpdf(1,0,-1)", nan},
+        {"sum(normcdf([0 0],[0 0],1))", 1.0},
+        {"norm([3 4])", 5.0},
+        {"norm([3;4])", 5.0},
+        {"norm(-a)", 2.5},
+        {"norm(z)", 5.0},
+        {"numel(1:4)", 4.0},
+        {"numel([1 2;3 4])", 4.0},
+        {"numel(a)", 1.0},
+        {"isnan(n)", true},
+        {"isnan(a)", false},
+        {"isnan(z)", false},
+        {"isnan(n) ? 1 : 2", 1.0},
+        {"any(isnan([1 n]))", true},
+    };
+
+    float_type a = 2.5;
+    Value n(nan), z(cmplx_type(3, 4));
+    const auto define = [&](ParserX &p) {
+        p.DefineVar("a", &a);
+        p.DefineVar("n", Variable(&n));
+        p.DefineVar("z", Variable(&z));
+    };
+
+    for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
+    {
+        for (const auto &test : tests)
+        {
+            ParserTester::c_iCount++;
+            try
+            {
+                ParserX p(Options(package)), pGeneral({.packages = package, .optimize = false});
+                for (ParserX *pParser : {&p, &pGeneral})
+                {
+                    define(*pParser);
+                    pParser->SetExpr(test.szExpr);
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        const Value res = pParser->Eval();
+                        const bool bNan = test.result.GetType() == 'f' && std::isnan(test.result.GetFloat());
+                        if (bNan ? !std::isnan(res.GetFloat())
+                                 : res != test.result || res.GetType() != test.result.GetType())
+                        {
+                            *m_stream << "\n  " << test.szExpr << " = " << res << " instead of " << test.result;
+                            iNumErr++;
+                        }
+                    }
+                }
+            }
+            catch (ParserError &e)
+            {
+                *m_stream << "\n  " << test.szExpr << ": " << e.GetMsg();
+                iNumErr++;
+            }
+        }
+
+        // The imaginary part must not be lost, only vectors are supported
+        for (const char *szExpr : {"round(z)",        "floor(z)",          "ceil(z)",         "fix(z)",
+                                   "sign(z)",         "mod(z,2)",          "mod(2,z)",        "hypot(z,1)",
+                                   "atan2(1,z)",      "cbrt(z)",           "mean(z)",         "prod(z)",
+                                   "round(\"a\")",    "isnan(\"a\")",      "mean([1 2;3 4])", "prod([1 2;3 4])",
+                                   "norm([1 2;3 4])", "norm(\"a\")",       "mean()",          "median()",
+                                   "median(z)",       "median([1 2;3 4])", "var(z)",          "var(1,2)",
+                                   "var([1 2;3 4])",  "std(\"a\")",        "erf(z)",          "normcdf(z)",
+                                   "normpdf()",       "normpdf(1,2,3,4)",  "randi()",         "randi(0)",
+                                   "randi(1.5)",      "randi([1 2 3])",    "randi([2 1])",    "randi(3,1,2,3)",
+                                   "randn(1,2,3)",    "randn(0)",          "prod()",          "mod([1 2],[1 2 3])",
+                                   "sizeof([1 2])"})
+        {
+            ParserTester::c_iCount++;
+            try
+            {
+                ParserX p(Options(package));
+                define(p);
+                p.SetExpr(szExpr);
+                const Value res = p.Eval();
+                *m_stream << "\n  " << szExpr << " = " << res << " instead of an error";
+                iNumErr++;
+            }
+            catch (ParserError &)
+            {}
+        }
+    }
+
+    // Random numbers. The limits are wide enough for never failing by chance.
+    for (const char *szExpr :
+         {"v=randn(1,100000); abs(mean(v))<0.05 && abs(std(v)-1)<0.05", "v=randn(1,100000); abs(mean(v.^4)-3)<0.5",
+          "v=randi(6,1,10000); min(v)==1 && max(v)==6 && all(v==round(v)) && abs(mean(v)-3.5)<0.3",
+          "v=randi([-2 2],1,10000); min(v)==-2 && max(v)==2 && abs(mean(v))<0.3", "randi(1)==1", "randi([5 5])==5",
+          "numel(randn(2,3))==6", "numel(randi(3,2))==4", "randn()!=randn()", "randn(1)!=randn(1)",
+          "numel(rand(2,3))==6"})
+    {
+        ParserTester::c_iCount++;
+        ParserX p({.autoCreateVar = true});
+        p.SetExpr(szExpr);
+        for (int i = 0; i < 2; ++i)
+        {
+            if (!p.Eval().GetBool())
+            {
+                *m_stream << "\n  " << szExpr << " is false";
+                iNumErr++;
+            }
+        }
+    }
+
+    // In the non-complex package this is an error
+    ParserTester::c_iCount++;
+    try
+    {
+        ParserX p;
+        define(p);
+        p.SetExpr("sin(z)");
+        p.Eval();
+        *m_stream << "\n  sin(z) accepted without complex numbers";
+        iNumErr++;
+    }
+    catch (ParserError &)
+    {}
+
+    // Complex results of the inverse functions
+    for (const auto &[szExpr, z1] : {std::pair<const char *, const char *>{"sin(asin(2))", "2"},
+                                     {"cos(acos(2))", "2"},
+                                     {"tan(atan(1+2i))", "1+2i"},
+                                     {"sinh(asinh(1+2i))", "1+2i"},
+                                     {"cosh(acosh(0.5))", "0.5"},
+                                     {"tanh(atanh(2))", "2"}})
+    {
+        ParserTester::c_iCount++;
+        ParserX p(pckALL_COMPLEX);
+        p.SetExpr(std::string("abs(") + szExpr + "-(" + z1 + "))");
+        if (!(p.Eval().GetFloat() < 1e-12))
+        {
+            *m_stream << "\n  " << szExpr << " is not " << z1;
+            iNumErr++;
+        }
+    }
+
+    iNumErr += EqnTest("asin(0.5)", std::asin((float_type)0.5), true);
+    iNumErr += EqnTest("atan(1)", std::atan((float_type)1), true);
 
     Assessment(iNumErr);
     return iNumErr;

@@ -103,6 +103,18 @@ MUP_CMPLX_FUNC(FunCmplxSinH, "sinh", std::sinh, std::sinh(ToCmplx(x)),
                "sinh(x) - Returns the hyperbolic sine of the complex number x.")
 MUP_CMPLX_FUNC(FunCmplxTanH, "tanh", std::tanh, std::tanh(ToCmplx(x)),
                "tanh(x) - Returns the hyperbolic tangent of the complex number x.")
+MUP_CMPLX_FUNC(FunCmplxASin, "asin", std::asin, std::asin(ToCmplx(x)),
+               "asin(x) - Returns the arcus sine of the number x.")
+MUP_CMPLX_FUNC(FunCmplxACos, "acos", std::acos, std::acos(ToCmplx(x)),
+               "acos(x) - Returns the arcus cosine of the number x.")
+MUP_CMPLX_FUNC(FunCmplxATan, "atan", std::atan, std::atan(ToCmplx(x)),
+               "atan(x) - Returns the arcus tangens of the number x.")
+MUP_CMPLX_FUNC(FunCmplxASinH, "asinh", std::asinh, std::asinh(ToCmplx(x)),
+               "asinh(x) - Returns the hyperbolic arcus sine of the number x.")
+MUP_CMPLX_FUNC(FunCmplxACosH, "acosh", std::acosh, std::acosh(ToCmplx(x)),
+               "acosh(x) - Returns the hyperbolic arcus cosine of the number x.")
+MUP_CMPLX_FUNC(FunCmplxATanH, "atanh", std::atanh, std::atanh(ToCmplx(x)),
+               "atanh(x) - Returns the hyperbolic arcus tangens of the number x.")
 MUP_CMPLX_FUNC(FunCmplxSqrt, "sqrt", std::sqrt, std::sqrt(x.GetComplex()), "sqrt(x) - Returns the square root of x.")
 MUP_CMPLX_FUNC(FunCmplxExp, "exp", std::exp, std::exp(ToCmplx(x)),
                "exp(x) - Returns the base-e exponential of the complex number x.")
@@ -119,36 +131,6 @@ MUP_CMPLX_FUNC(FunCmplxLog2, "log2", std::log2, std::log(ToCmplx(x)) * (float_ty
 
 //-----------------------------------------------------------------------
 //
-//  class FunCmplxNorm
-//
-//-----------------------------------------------------------------------
-
-FunCmplxNorm::FunCmplxNorm()
-    : ICallback(cmFUNC, "norm", 1)
-{}
-
-//-----------------------------------------------------------------------
-void FunCmplxNorm::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
-{
-    cmplx_type v(stack[0]->GetFloat(), stack[0]->GetImag());
-    Return(stack, 0, std::norm(v));
-}
-
-//-----------------------------------------------------------------------
-const char *FunCmplxNorm::GetDesc() const
-{
-    return "norm(x) - Returns the norm value of the complex number x."
-           " The norm value of a complex number is the squared magnitude,"
-           " defined as the addition of the square of both the real part"
-           " and the imaginary part (without the imaginary unit). This is"
-           " the square of abs (x).";
-}
-
-//-----------------------------------------------------------------------
-IToken *FunCmplxNorm::Clone() const { return new FunCmplxNorm(*this); }
-
-//-----------------------------------------------------------------------
-//
 //  class FunCmplxPow
 //
 //-----------------------------------------------------------------------
@@ -158,9 +140,10 @@ FunCmplxPow::FunCmplxPow()
 {}
 
 //-----------------------------------------------------------------------
-void FunCmplxPow::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
+void FunCmplxPow::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    Return(stack, 0, std::pow(stack[0]->GetComplex(), stack[1]->GetComplex()));
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, std::pow(stack[0]->GetComplex(), stack[1]->GetComplex()));
 }
 
 //-----------------------------------------------------------------------

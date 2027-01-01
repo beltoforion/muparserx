@@ -62,7 +62,7 @@ void ParserMessageProviderEnglish::InitErrorMessages()
     m_vErrMsg[ecUNEXPECTED_VAR] = "Unexpected variable \"$IDENT$\" found at position $POS$.";
     m_vErrMsg[ecUNEXPECTED_STR] = "Unexpected string token found at position $POS$.";
     m_vErrMsg[ecUNEXPECTED_CONDITIONAL] = "The \"$IDENT$\" operator must be preceded by a closing bracket.";
-    m_vErrMsg[ecUNEXPECTED_NEWLINE] = "Unexpected newline.";
+    m_vErrMsg[ecUNEXPECTED_NEWLINE] = "Unexpected newline or semicolon.";
     m_vErrMsg[ecMISSING_PARENS] = "Missing parenthesis.";
     m_vErrMsg[ecMISSING_ELSE_CLAUSE] = "If-then-else operator is missing an else clause.";
     m_vErrMsg[ecMISPLACED_COLON] = "Misplaced colon at position $POS$.";
@@ -136,7 +136,7 @@ void ParserMessageProviderGerman::InitErrorMessages()
     m_vErrMsg[ecUNEXPECTED_VAR] = "Unerwartete Variable \"$IDENT$\" an Position $POS$ gefunden.";
     m_vErrMsg[ecUNEXPECTED_STR] = "Unerwarteter Text an Position $POS$ gefunden.";
     m_vErrMsg[ecUNEXPECTED_CONDITIONAL] = "Der Operator \"$IDENT$\" muss stets auf eine schließenden Klammer folgen.";
-    m_vErrMsg[ecUNEXPECTED_NEWLINE] = "Unerwarteter Zeilenumbruch.";
+    m_vErrMsg[ecUNEXPECTED_NEWLINE] = "Unerwarteter Zeilenumbruch oder unerwartetes Semikolon.";
     m_vErrMsg[ecMISSING_PARENS] = "Fehlende Klammer.";
     m_vErrMsg[ecMISSING_ELSE_CLAUSE] = "\"If-then-else\" Operator ohne \"else\" Zweig verwendet.";
     m_vErrMsg[ecMISPLACED_COLON] = "Komma an unerwarteter Position $POS$ gefunden.";

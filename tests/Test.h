@@ -58,6 +58,7 @@ private:
     int TestMatrixSyntax();
     int TestMultiAssign();
     int TestRange();
+    int TestFunctions();
     int TestLogic();
     int TestLinAlg();
     int TestMatrixStorage();

@@ -98,20 +98,6 @@ public:
 };
 
 //-----------------------------------------------------------------------
-/** \brief Parser callback object for returning the norm value of the
-           complex number phase angle.
-    \ingroup functions
-*/
-class FunCmplxNorm : public ICallback
-{
-public:
-    FunCmplxNorm();
-    void Eval(ptr_val_type *stack, int argc, int nret) override;
-    const char *GetDesc() const override;
-    IToken *Clone() const override;
-};
-
-//-----------------------------------------------------------------------
 class FunCmplxCos : public ICallback
 {
 public:
@@ -166,6 +152,84 @@ class FunCmplxTanH : public ICallback
 {
 public:
     FunCmplxTanH();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//-----------------------------------------------------------------------
+/** \brief Parser callback for calculating the arcus sine of a complex number.
+    \ingroup functions
+*/
+class FunCmplxASin : public ICallback
+{
+public:
+    FunCmplxASin();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//-----------------------------------------------------------------------
+/** \brief Parser callback for calculating the arcus cosine of a complex number.
+    \ingroup functions
+*/
+class FunCmplxACos : public ICallback
+{
+public:
+    FunCmplxACos();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//-----------------------------------------------------------------------
+/** \brief Parser callback for calculating the arcus tangens of a complex number.
+    \ingroup functions
+*/
+class FunCmplxATan : public ICallback
+{
+public:
+    FunCmplxATan();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//-----------------------------------------------------------------------
+/** \brief Parser callback for calculating the hyperbolic arcus sine of a complex number.
+    \ingroup functions
+*/
+class FunCmplxASinH : public ICallback
+{
+public:
+    FunCmplxASinH();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//-----------------------------------------------------------------------
+/** \brief Parser callback for calculating the hyperbolic arcus cosine of a complex number.
+    \ingroup functions
+*/
+class FunCmplxACosH : public ICallback
+{
+public:
+    FunCmplxACosH();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//-----------------------------------------------------------------------
+/** \brief Parser callback for calculating the hyperbolic arcus tangens of a complex number.
+    \ingroup functions
+*/
+class FunCmplxATanH : public ICallback
+{
+public:
+    FunCmplxATanH();
     void Eval(ptr_val_type *stack, int argc, int nret) override;
     const char *GetDesc() const override;
     IToken *Clone() const override;

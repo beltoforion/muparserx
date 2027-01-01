@@ -79,6 +79,17 @@ MUP_UNARY_FUNC_DEF(FunSqrt)
 MUP_UNARY_FUNC_DEF(FunCbrt)
 MUP_UNARY_FUNC_DEF(FunExp)
 MUP_UNARY_FUNC_DEF(FunAbs)
+// rounding
+MUP_UNARY_FUNC_DEF(FunRound)
+MUP_UNARY_FUNC_DEF(FunFloor)
+MUP_UNARY_FUNC_DEF(FunCeil)
+MUP_UNARY_FUNC_DEF(FunFix)
+MUP_UNARY_FUNC_DEF(FunSign)
+// normal distribution
+MUP_UNARY_FUNC_DEF(FunErf)
+MUP_UNARY_FUNC_DEF(FunErfc)
+MUP_UNARY_FUNC_DEF(FunNormPdf)
+MUP_UNARY_FUNC_DEF(FunNormCdf)
 #undef MUP_UNARY_FUNC_DEF
 
 #define MUP_BINARY_FUNC_DEF(CLASS)                                   \
@@ -96,6 +107,7 @@ MUP_BINARY_FUNC_DEF(FunHypot)
 MUP_BINARY_FUNC_DEF(FunAtan2)
 MUP_BINARY_FUNC_DEF(FunFmod)
 MUP_BINARY_FUNC_DEF(FunRemainder)
+MUP_BINARY_FUNC_DEF(FunMod)
 #undef MUP_BINARY_FUNC_DEF
 
 } // namespace mup

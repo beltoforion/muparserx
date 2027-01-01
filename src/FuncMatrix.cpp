@@ -66,12 +66,36 @@ int ToMatrixDim(int_type v)
     return static_cast<int>(std::min<int_type>(v, INT_MAX));
 }
 
-/** \brief Returns a random number, 0 is included and 1 is not. */
-float_type Random()
+/** \brief The random number generator. One per thread, parsers can be used in several threads. */
+std::mt19937_64 &Generator()
 {
-    // One generator per thread, parsers can be used in several threads
     static thread_local std::mt19937_64 gen(std::random_device{}());
-    return (float_type)(gen() >> 11) * 0x1p-53;
+    return gen;
+}
+
+/** \brief Returns a random number, 0 is included and 1 is not. */
+float_type Random() { return (float_type)(Generator()() >> 11) * 0x1p-53; }
+
+/** \brief Returns a normally distributed random number. */
+float_type RandomNormal()
+{
+    static thread_local std::normal_distribution<float_type> dist;
+    return dist(Generator());
+}
+
+/** \brief Create a matrix of random numbers.
+      \param stack The dimensions of the matrix
+  */
+template <typename TRandom>
+matrix_type RandomMatrix(const ICallback &fun, const ptr_val_type *stack, int argc, TRandom random)
+{
+    if (argc > 2)
+        throw ParserError(ErrorContext(ecINVALID_NUMBER_OF_PARAMETERS, fun.GetExprPos(), fun.GetIdent()));
+
+    const int_type m = (argc == 0) ? 1 : stack[0]->GetInteger(), n = (argc < 2) ? m : stack[1]->GetInteger();
+    matrix_type mat(ToMatrixDim(m), ToMatrixDim(n), 0.0);
+    std::generate_n(mat.GetData<float_type>(), mat.GetRows() * mat.GetCols(), random);
+    return mat;
 }
 } // namespace
 
@@ -223,19 +247,10 @@ FunMatrixRand::FunMatrixRand()
 //-----------------------------------------------------------------------
 void FunMatrixRand::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    if (argc > 2)
-        throw ParserError(ErrorContext(ecINVALID_NUMBER_OF_PARAMETERS, GetExprPos(), GetIdent()));
-
-    const int_type m = (argc == 0) ? 1 : stack[0]->GetInteger(), n = (argc < 2) ? m : stack[1]->GetInteger();
-    if (m == 1 && n == 1)
-    {
-        Return(stack, 0, Random()); // unboxing of 1x1 matrices
-        return;
-    }
-
-    matrix_type mat(ToMatrixDim(m), ToMatrixDim(n), 0.0);
-    std::generate_n(mat.GetData<float_type>(), mat.GetRows() * mat.GetCols(), Random);
-    Return(stack, 0, mat);
+    if (argc == 0)
+        Return(stack, 0, Random());
+    else
+        Return(stack, 0, RandomMatrix(*this, stack, argc, Random));
 }
 
 //-----------------------------------------------------------------------
@@ -246,6 +261,86 @@ const char *FunMatrixRand::GetDesc() const
 
 //-----------------------------------------------------------------------
 IToken *FunMatrixRand::Clone() const { return new FunMatrixRand(*this); }
+
+//-----------------------------------------------------------------------
+//
+// class FunMatrixRandn
+//
+//-----------------------------------------------------------------------
+
+FunMatrixRandn::FunMatrixRandn()
+    : ICallback(cmFUNC, "randn", -1)
+{
+    AddFlags(IToken::flVOLATILE);
+}
+
+//-----------------------------------------------------------------------
+void FunMatrixRandn::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc == 0)
+        Return(stack, 0, RandomNormal());
+    else
+        Return(stack, 0, RandomMatrix(*this, stack, argc, RandomNormal));
+}
+
+//-----------------------------------------------------------------------
+const char *FunMatrixRandn::GetDesc() const
+{
+    return "randn([x, y]) - Returns a normally distributed random number with the mean value 0 and the standard "
+           "deviation 1 or a matrix of them.";
+}
+
+//-----------------------------------------------------------------------
+IToken *FunMatrixRandn::Clone() const { return new FunMatrixRandn(*this); }
+
+//-----------------------------------------------------------------------
+//
+// class FunMatrixRandi
+//
+//-----------------------------------------------------------------------
+
+FunMatrixRandi::FunMatrixRandi()
+    : ICallback(cmFUNC, "randi", -1)
+{
+    AddFlags(IToken::flVOLATILE);
+}
+
+//-----------------------------------------------------------------------
+void FunMatrixRandi::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc < 1)
+        throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
+
+    // Either the largest number or both limits
+    int_type first = 1, last;
+    if (stack[0]->IsMatrix())
+    {
+        const matrix_type &limits = stack[0]->GetArray();
+        if (limits.GetRows() * limits.GetCols() != 2)
+            throw ParserError(ErrorContext(ecINVALID_PARAMETER, GetExprPos(), GetIdent(), 'm', 'i', 1));
+
+        first = limits.At(0, 0).GetInteger();
+        last = limits.At(limits.GetRows() - 1, limits.GetCols() - 1).GetInteger();
+    }
+    else
+        last = stack[0]->GetInteger();
+
+    if (first > last)
+        throw ParserError(ErrorContext(ecINVALID_PARAMETER, GetExprPos(), GetIdent(), 'i', 'i', 1));
+
+    std::uniform_int_distribution<int_type> dist(first, last);
+    Return(stack, 0, RandomMatrix(*this, stack + 1, argc - 1, [&]() { return (float_type)dist(Generator()); }));
+}
+
+//-----------------------------------------------------------------------
+const char *FunMatrixRandi::GetDesc() const
+{
+    return "randi(n [, x, y]), randi([a b] [, x, y]) - Returns a random integer from 1 to n or from a to b or a matrix "
+           "of them.";
+}
+
+//-----------------------------------------------------------------------
+IToken *FunMatrixRandi::Clone() const { return new FunMatrixRandi(*this); }
 
 //-----------------------------------------------------------------------
 //

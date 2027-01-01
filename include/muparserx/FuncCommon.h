@@ -92,18 +92,108 @@ public:
 }; // class FunSum
 
 //------------------------------------------------------------------------------
-/** \brief Parser function callback for determining the size of an array.
+/** \brief Parser callback for multiplying all function arguments.
       \ingroup functions
   */
-class FunSizeOf : public ICallback
+class FunProd : public ICallback
 {
 public:
-    FunSizeOf();
-    virtual ~FunSizeOf();
+    FunProd();
     void Eval(ptr_val_type *stack, int argc, int nret) override;
     const char *GetDesc() const override;
     IToken *Clone() const override;
-}; // class FunSizeOf
+}; // class FunProd
+
+//------------------------------------------------------------------------------
+/** \brief Mean value of all function arguments.
+      \ingroup functions
+  */
+class FunMean : public ICallback
+{
+public:
+    FunMean();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMean
+
+//------------------------------------------------------------------------------
+/** \brief Median of all function arguments.
+      \ingroup functions
+  */
+class FunMedian : public ICallback
+{
+public:
+    FunMedian();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMedian
+
+//------------------------------------------------------------------------------
+/** \brief Variance of the elements of a vector.
+      \ingroup functions
+  */
+class FunVar : public ICallback
+{
+public:
+    FunVar();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunVar
+
+//------------------------------------------------------------------------------
+/** \brief Standard deviation of the elements of a vector.
+      \ingroup functions
+  */
+class FunStd : public ICallback
+{
+public:
+    FunStd();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunStd
+
+//------------------------------------------------------------------------------
+/** \brief Length of a vector.
+      \ingroup functions
+  */
+class FunNorm : public ICallback
+{
+public:
+    FunNorm();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunNorm
+
+//------------------------------------------------------------------------------
+/** \brief Parser function callback for determining the number of elements of an array.
+      \ingroup functions
+  */
+class FunNumel : public ICallback
+{
+public:
+    FunNumel();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunNumel
+
+//------------------------------------------------------------------------------
+/** \brief Check if a value is not a number.
+      \ingroup functions
+  */
+class FunIsNan : public ICallback
+{
+public:
+    FunIsNan();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunIsNan
 
 //------------------------------------------------------------------------------
 /** \brief Greatest common divisor and Bezout coefficients.

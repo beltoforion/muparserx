@@ -97,6 +97,32 @@ public:
 }; // class FunMatrixRand
 
 //-----------------------------------------------------------------------
+/** \brief Creates normally distributed random numbers.
+      \ingroup functions
+  */
+class FunMatrixRandn : public ICallback
+{
+public:
+    FunMatrixRandn();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMatrixRandn
+
+//-----------------------------------------------------------------------
+/** \brief Creates random integers.
+      \ingroup functions
+  */
+class FunMatrixRandi : public ICallback
+{
+public:
+    FunMatrixRandi();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMatrixRandi
+
+//-----------------------------------------------------------------------
 /** \brief Determines the dimensions of a matrix.
       \ingroup functions
   */

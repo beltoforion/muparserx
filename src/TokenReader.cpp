@@ -598,7 +598,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 }
 
 //---------------------------------------------------------------------------
-/** \brief Check for End of expression
+/** \brief Check for the end of a statement, either a newline or a semicolon.
 */
 bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
 {
@@ -607,7 +607,7 @@ bool TokenReader::IsNewline(ptr_tok_type &a_Tok)
     bool bRet(false);
     try
     {
-        if (m_sExpr[m_nPos] == '\n')
+        if (m_sExpr[m_nPos] == '\n' || (m_sExpr[m_nPos] == ';' && !IsInLiteral()))
         {
             // Check if all brackets were closed
             if (m_nSynFlags & noNEWLINE)
@@ -1212,8 +1212,9 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
         m_nSynFlags = 0;
         int nStart = m_nPos;
         ptr_tok_type pTok;
-        bool bFound = IsVarOrConstTok(pTok) || ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_options.autoCreateVar) &&
-                                                !IsFunTok(pTok) && IsUndefVarTok(pTok));
+        bool bFound =
+            IsVarOrConstTok(pTok) || ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_options.autoCreateVar) &&
+                                      !IsFunTok(pTok) && IsUndefVarTok(pTok));
         int nTargetEnd = m_nPos;
         SkipCommentsAndWhitespaces();
 
