@@ -7,7 +7,7 @@
 muparserx 5
 ===========
 
-muparserx is a C++20 library for evaluating mathematical expressions with real and complex numbers, matrices, strings and boolean values. It is fast, very fast! The matrix syntax follows MATLAB. 
+muparserx is a C++20 library for evaluating mathematical expressions with real and complex numbers, matrices, strings and boolean values. It is faster than the original muparser out of the box but if that is not enough you can turbo charge it with the a just in time compiler (sljit). This makes it one of the fastest math espressionn parsers currently around. The matrix syntax follows MATLAB. 
 
 | Expression | Result | |
 |---|---|---|
