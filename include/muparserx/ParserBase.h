@@ -218,6 +218,7 @@ protected:
 
 private:
     [[noreturn]] void ThrowError(const ErrorContext &err) const;
+    [[noreturn]] void ThrowOutOfMemory() const;
     void ReInit() const;
     void ClearExpr();
     void CreateRPN() const;
@@ -237,6 +238,7 @@ private:
     const IValue &ParseFromString() const;
     const IValue &ParseFromRPN() const;
     const IValue &EvalReal() const;
+    inline const IValue &EvalWithEngine(parse_function_type engine) const;
 
     /** \brief Pointer to the parser function.
 
