@@ -630,6 +630,13 @@ int ParserTester::TestComplex()
 
     iNumErr += EqnTest("c=(a=1+2i)", cmplx_type(1, 2), true, 2);
 
+    // pow returns the exact result for real numbers, like the operator ^
+    iNumErr += EqnTest("pow(2,3)==8", true, true, 0);
+    iNumErr += EqnTest("pow(-2,3)==-8", true, true, 0);
+    iNumErr += EqnTest("pow(0,0)", 1.0, true, 0);
+    iNumErr += EqnTest("pow(-1,0.5)", cmplx_type(0, 1), true, 0);
+    iNumErr += EqnTest("pow(1+i,2)", cmplx_type(0, 2), true, 0);
+
     Assessment(iNumErr);
     return iNumErr;
 }
