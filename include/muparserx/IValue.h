@@ -100,7 +100,22 @@ public:
     virtual const cmplx_type &GetComplex() const = 0;
     virtual const std::string &GetString() const = 0;
     virtual const matrix_type &GetMatrix() const = 0;
+
+    /** \brief Returns a character describing the content.
+
+          - 'i': real number without fractional part that fits into an int_type
+          - 'f': any other real number, including infinity and Nan
+          - 'c': complex number with an imaginary part that is not zero
+          - 'b': boolean value
+          - 's': string
+          - 'm': matrix
+          - 'v': no value
+
+        This depends on the value and not on the C++ type it was created from: Value(2.0) is an 'i'.
+        Use IsNonComplexScalar for accepting any real number.
+      */
     virtual char GetType() const = 0;
+
     virtual int GetRows() const = 0;
     virtual int GetCols() const = 0;
 

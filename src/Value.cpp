@@ -39,6 +39,16 @@ namespace mup
 {
 
 //------------------------------------------------------------------------------
+/** \brief The type of a number, see IValue::GetType. */
+static char GetNumberType(const cmplx_type &val)
+{
+    if (val.imag() != 0)
+        return 'c';
+
+    return (val.real() == ToInteger(val.real())) ? 'i' : 'f';
+}
+
+//------------------------------------------------------------------------------
 /** \brief Construct an empty value object of a given type.
     \param cType The type of the value to construct (default='v').
     */
@@ -65,7 +75,7 @@ Value::Value(int_type a_iVal)
     , m_val((float_type)a_iVal, 0)
     , m_psVal(nullptr)
     , m_pvVal(nullptr)
-    , m_cType('i')
+    , m_cType(GetNumberType(m_val))
     , m_iFlags(flNONE)
     , m_pCache(nullptr)
 {}
@@ -137,7 +147,7 @@ Value::Value(const cmplx_type &v)
     , m_iFlags(flNONE)
     , m_pCache(nullptr)
 {
-    m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
+    m_cType = GetNumberType(m_val);
 }
 
 //---------------------------------------------------------------------------
@@ -146,7 +156,7 @@ Value::Value(float_type val)
     , m_val(val, 0)
     , m_psVal(nullptr)
     , m_pvVal(nullptr)
-    , m_cType((val == ToInteger(val)) ? 'i' : 'f')
+    , m_cType(GetNumberType(m_val))
     , m_iFlags(flNONE)
     , m_pCache(nullptr)
 {}
@@ -352,7 +362,7 @@ IValue &Value::operator=(int_type a_iVal)
     delete m_pvVal;
     m_pvVal = nullptr;
 
-    m_cType = 'i';
+    m_cType = GetNumberType(m_val);
     m_iFlags = flNONE;
     return *this;
 }
@@ -368,7 +378,7 @@ IValue &Value::operator=(float_type val)
     delete m_pvVal;
     m_pvVal = nullptr;
 
-    m_cType = (val == ToInteger(val)) ? 'i' : 'f';
+    m_cType = GetNumberType(m_val);
     m_iFlags = flNONE;
     return *this;
 }
@@ -439,7 +449,7 @@ IValue &Value::operator=(const cmplx_type &val)
     delete m_pvVal;
     m_pvVal = nullptr;
 
-    m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
+    m_cType = GetNumberType(m_val);
 
     m_iFlags = flNONE;
 
@@ -463,7 +473,7 @@ IValue &Value::operator+=(const IValue &val)
         // Scalar/Scalar addition
         m_val += val.GetComplex();
 
-        m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
+        m_cType = GetNumberType(m_val);
     }
     else if (IsMatrix() && val.IsMatrix())
     {
@@ -494,7 +504,7 @@ IValue &Value::operator-=(const IValue &val)
         // Scalar/Scalar addition
         m_val -= val.GetComplex();
 
-        m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
+        m_cType = GetNumberType(m_val);
     }
     else if (IsMatrix() && val.IsMatrix())
     {
@@ -527,7 +537,7 @@ IValue &Value::operator*=(const IValue &val)
         // Scalar/Scalar multiplication
         m_val *= val.GetComplex();
 
-        m_cType = (m_val.imag() == 0) ? ((std::floor(m_val.real()) == m_val.real()) ? 'i' : 'f') : 'c';
+        m_cType = GetNumberType(m_val);
     }
     else if (IsMatrix() && val.IsMatrix())
     {
@@ -562,11 +572,6 @@ IValue &Value::operator*=(const IValue &val)
 }
 
 //---------------------------------------------------------------------------
-/** \brief Returns a character representing the type of this value instance.
-    \return m_cType Either one of 'c' for comlex, 'i' for integer,
-    'f' for floating point, 'b' for boolean, 's' for string or
-    'm' for matrix values.
-    */
 char Value::GetType() const { return m_cType; }
 
 //---------------------------------------------------------------------------

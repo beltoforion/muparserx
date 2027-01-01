@@ -4898,6 +4898,46 @@ int ParserTester::TestValueOprt()
         check(p.Eval().GetInteger() == 8, "constant defined by an int");
     }
 
+    // The type of a number depends only on its value
+    {
+        const float_type inf = std::numeric_limits<float_type>::infinity(),
+                         nan = std::numeric_limits<float_type>::quiet_NaN();
+        const struct
+        {
+            float_type val;
+            char type;
+        } tests[] = {{3, 'i'},    {-0.0, 'i'},   {2.5, 'f'}, {1e18, 'i'},
+                     {1e19, 'f'}, {-1e300, 'f'}, {inf, 'f'}, {nan, 'f'}};
+        for (const auto &[val, type] : tests)
+        {
+            float_type real = val;
+            Value assigned, sum = val, difference = val, scalar;
+            assigned = cmplx_type(val, 0);
+            sum += Value(0);
+            difference -= Value(0);
+            scalar.SetScalar(val, false);
+            for (const Value &v :
+                 {Value(val), Value(cmplx_type(val, 0)), assigned, sum, difference, scalar, Value(Variable(&real))})
+            {
+                check(v.GetType() == type && v.IsInteger() == (type == 'i'), "type of " + v.ToString());
+                check(fails([&] { (void)v.GetInteger(); }) == (type != 'i'), "GetInteger of " + v.ToString());
+            }
+        }
+
+        check((Value(1e150) * Value(1e150)).GetType() == 'f' && (Value(1e5) * Value(1e5)).GetType() == 'i',
+              "type of products");
+
+        for (bool bOptimize : {false, true})
+        {
+            ParserX p({.optimize = bOptimize});
+            for (const char *szExpr : {"1e300", "1e300+1", "-1e300", "1/0", "[1e300 1][0]"})
+            {
+                p.SetExpr(szExpr);
+                check(p.Eval().GetType() == 'f', std::string("type of ") + szExpr);
+            }
+        }
+    }
+
     // Comparisons
     {
         const Value one(1.), two(2.), a("a"), b("b"), yes(true), no(false), none, i(cmplx_type(1, 1));
@@ -5298,7 +5338,8 @@ int ParserTester::EqnTest(const std::string &a_str, Value a_val, bool a_fPass, i
             bStat = true;
             int num = sizeof(fVal) / sizeof(Value);
             for (int i = 0; i < num; ++i)
-                bStat &= (fabs(a_val.GetFloat() - fVal[i].GetFloat()) <= fabs(fVal[i].GetFloat() * 0.0001));
+                bStat &= a_val.GetFloat() == fVal[i].GetFloat() || // also true for infinity
+                         fabs(a_val.GetFloat() - fVal[i].GetFloat()) <= fabs(fVal[i].GetFloat() * 0.0001);
         }
         break;
 
