@@ -1,6 +1,6 @@
 # Changelog
 
-## V5.0.0 (beta 3, in development)
+## V5.0.0 (beta 3, 20270101)
 ### Changes since beta 2
 
   - All settings are passed to the constructor, see [Settings of the parser](#settings-of-the-parser). `SetIndexStyle`, `SetLinAlg`, `EnableOptimizer`, `EnableAutoCreateVar` and `ResetErrorMessageProvider` were removed.
