@@ -36,6 +36,7 @@
 #include "muparserx/Error.h"
 
 #include <charconv>
+#include <cstdint>
 #include <cstdlib>
 
 #include <string_view>
@@ -198,23 +199,22 @@ bool BinValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
     if (szExpr[0] != '0' || (szExpr[1] != 'b' && szExpr[1] != 'B'))
         return false;
 
-    // Only 32 bit, a double can not store all 64 bit integers
-    unsigned iVal = 0, iBits = 32, i;
-    for (i = 0; (szExpr[i + 2] == '0' || szExpr[i + 2] == '1') && i < iBits; ++i)
+    // Only 32 bit without leading zeros, a double can not store all 64 bit integers
+    std::uint32_t iVal = 0;
+    int i = 2;
+    for (; szExpr[i] == '0' || szExpr[i] == '1'; ++i)
     {
-        iVal |= (unsigned)(szExpr[i + 2] == '1') << ((iBits - 1) - i);
+        if (iVal >> 31)
+            throw ParserError(ErrorContext(ecBINARY_OVERFLOW));
+
+        iVal = (iVal << 1) | (szExpr[i] == '1');
     }
 
-    if (i == 0)
+    if (i == 2)
         return false;
 
-    if (szExpr[i + 2] == '0' || szExpr[i + 2] == '1')
-    {
-        throw ParserError(ErrorContext(ecBINARY_OVERFLOW));
-    }
-
-    a_Val = (float_type)(iVal >> (iBits - i));
-    a_iPos += i + 2;
+    a_Val = (float_type)iVal;
+    a_iPos += i;
 
     return true;
 }

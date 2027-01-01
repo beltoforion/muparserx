@@ -56,6 +56,8 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunMatrixRandi());
     pParser->DefineFun(new FunMatrixSize());
     pParser->DefineFun(new FunMatrixSort());
+    pParser->DefineFun(new FunMatrixFind());
+    pParser->DefineFun(new FunMatrixLinspace());
     pParser->DefineFun(new FunMatrixInv());
     pParser->DefineFun(new FunMatrixDet());
 

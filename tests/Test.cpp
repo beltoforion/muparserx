@@ -1943,6 +1943,67 @@ int ParserTester::TestVectorFun()
         {"gcd(7,1)", "1"},
         {"cart2pol(1,0)", "0"},
         {"pol2cart(0,2)", "2"},
+        // a matrix is evaluated by columns
+        {"max(m3)", "[3 4]"},
+        {"min(m3)", "[1 2]"},
+        {"sum(m3)", "[4 6]"},
+        {"prod(m3)", "[3 8]"},
+        {"mean(m3)", "[2 3]"},
+        {"median([1 2;5 3;3 9])", "[3 3]"},
+        {"var(m3)", "[2 2]"},
+        {"std([1 2;1 2])", "[0 0]"},
+        {"sort([3 2;1 4;2 0])", "[1 0;2 2;3 4]"},
+        {"cumsum([1 2;3 4;5 6])", "[1 2;4 6;9 12]"},
+        {"any(m3>3)", "[false true]"},
+        {"all(m3>1)", "[false true]"},
+        {"sum(m3>1)", "[1 2]"},
+        {"sum(sum(m3))", "10"},
+        {"max(ones(2,3)*2)", "[2 2 2]"},
+        // several arguments are compared element by element
+        {"max(va,2)", "[2;2;3]"},
+        {"min(2,va')", "[1 2 2]"},
+        {"max(va,vb)", "[4;3;3]"},
+        {"max(m3,2,3)", "[3 3;3 4]"},
+        // further functions
+        {"cumsum(va)", "[1;3;6]"},
+        {"cumsum(1:4)", "[1 3 6 10]"},
+        {"cumsum(5)", "5"},
+        {"cumsum(va>1)", "[0;1;2]"},
+        {"find([0 3 0 5])", "[2 4]"},
+        {"find(va>1)", "[2;3]"},
+        {"find([0 1;1 1])", "[2;3;4]"},
+        {"find(7)", "1"},
+        {"m3(find(m3>2))", "[3;4]"},
+        {"linspace(0,1,5)", "[0 0.25 0.5 0.75 1]"},
+        {"linspace(3,1,3)", "[3 2 1]"},
+        {"linspace(1,2,1)", "2"},
+        {"size(linspace(0,1))", "[1 100]"},
+        {"linspace(0,0.3,4)(4)==0.3", "true"},
+        {"isinf(1/0)", "true"},
+        {"isinf([1 -1/0 0/0])", "[false true false]"},
+        {"nchoosek(5,2)", "10"},
+        {"nchoosek(5,0)", "1"},
+        {"nchoosek(5,5)", "1"},
+        {"nchoosek(49,6)", "13983816"},
+        {"nchoosek(50,25)", "126410606437752"},
+        {"isinf(nchoosek(1e6,5e5))", "true"},
+        {"lcm(4,6)", "12"},
+        {"lcm(-4,6)", "12"},
+        {"lcm(0,6)", "0"},
+        {"lcm(0,0)", "0"},
+        {"lcm([2 3],4)", "[4 12]"},
+        {"gamma(5)", "24"},
+        {"gamma([1 2 3 4])", "[1 1 2 6]"},
+        {"abs(gamma(0.5)^2-pi)<1e-12", "true"},
+        // bits
+        {"bitxor(6,3)", "5"},
+        {"bitxor([6 5],3)", "[5 6]"},
+        {"bitxor(0b1100,0b1010)", "0b0110"},
+        {"bitcmp(5)", "-6"},
+        {"bitcmp(0)", "-1"},
+        {"bitcmp(5)&255", "250"},
+        {"bitcmp(bitcmp(77))", "77"},
+        {"bitcmp([0 1])", "[-1 -2]"},
     };
 
     for (const auto &sz : szPairs)
@@ -1962,19 +2023,59 @@ int ParserTester::TestVectorFun()
     iNumErr += EqnTest("[a,b]=cart2pol(-1,0)\na", (float_type)MUP_CONST_PI, true);
     iNumErr += EqnTest("[a,b]=pol2cart(pi/2,2)\nb", (float_type)2.0, true);
 
-    iNumErr += ThrowTest("max(m1)", ecMATRIX_DIMENSION_MISMATCH);
-    iNumErr += ThrowTest("min(m1)", ecMATRIX_DIMENSION_MISMATCH);
-    iNumErr += ThrowTest("sum(m1)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += EqnTest("[a,b]=max([1 9;7 2])\na(1)*1000+a(2)*100+b(1)*10+b(2)", (float_type)7921.0, true);
+    iNumErr += EqnTest("[a,b]=sort([3 1;1 2])\na(1,1)*1000+a(2,1)*100+b(1,1)*10+b(1,2)", (float_type)1321.0, true);
+    iNumErr += EqnTest("[a,b]=find([0 1;1 0])\na(1)*1000+a(2)*100+b(1)*10+b(2)", (float_type)2112.0, true);
+
+    iNumErr += ThrowTest("max(va,[1 2])", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("[a,b]=max(va,2)", ecEVAL);
+    iNumErr += ThrowTest("sum([1 2;3 4i])", ecEVAL);
+    iNumErr += ThrowTest("norm(m1)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("cumsum([1 2i])", ecEVAL);
+    iNumErr += ThrowTest("find(va>5)", ecEMPTY_MATRIX);
+    iNumErr += ThrowTest("find(\"a\")", ecEVAL);
+    iNumErr += ThrowTest("linspace(1)", ecINVALID_NUMBER_OF_PARAMETERS);
+    iNumErr += ThrowTest("linspace(0,1,0)", ecMATRIX_DIMENSION_MISMATCH);
+    iNumErr += ThrowTest("linspace(0,1,2.5)", ecEVAL);
+    iNumErr += ThrowTest("linspace(0,va,3)", ecEVAL);
+    iNumErr += ThrowTest("nchoosek(2,3)", ecDOMAIN_ERROR);
+    iNumErr += ThrowTest("nchoosek(3,-1)", ecDOMAIN_ERROR);
+    iNumErr += ThrowTest("nchoosek(3.5,1)", ecEVAL);
+    iNumErr += ThrowTest("nchoosek(va,1)", ecEVAL);
+    iNumErr += ThrowTest("lcm(1.5,2)", ecEVAL);
+    iNumErr += ThrowTest("bitxor(1.5,2)", ecEVAL);
+    iNumErr += ThrowTest("bitxor(1e19,2)", ecEVAL);
+    iNumErr += ThrowTest("bitcmp(0.5)", ecEVAL);
+    iNumErr += ThrowTest("bitcmp(true)", ecEVAL);
     iNumErr += ThrowTest("sum(va,3)", ecEVAL);
     iNumErr += ThrowTest("sum([1 2i])", ecEVAL);
-    iNumErr += ThrowTest("sort(m1)", ecMATRIX_DIMENSION_MISMATCH);
-    iNumErr += ThrowTest("max(va,3)", ecEVAL);
     iNumErr += ThrowTest("max([1 2i])", ecEVAL);
     iNumErr += ThrowTest("sort([\"a\" \"b\"])", ecEVAL);
     iNumErr += ThrowTest("gcd(1.5,2)", ecEVAL);
     iNumErr += ThrowTest("gcd(va,2)", ecEVAL);
     iNumErr += ThrowTest("cart2pol(va,1)", ecEVAL);
     iNumErr += ThrowTest("[a,b,c]=max(1,2)", ecMULTI_ASSIGN);
+
+    // The error message contains the name of the function
+    for (const std::string sFun : {"max", "min", "sum", "prod", "mean", "median", "var", "std"})
+    {
+        ParserTester::c_iCount++;
+        ParserX p;
+        p.SetExpr(sFun + "(\"a\")");
+        try
+        {
+            p.Eval();
+            iNumErr++;
+        }
+        catch (ParserError &e)
+        {
+            if (e.GetMsg().find("operator \"" + sFun + "\" is") == std::string::npos)
+            {
+                *m_stream << "\n  " << e.GetMsg();
+                iNumErr++;
+            }
+        }
+    }
 
     Assessment(iNumErr);
     return iNumErr;
@@ -2059,7 +2160,6 @@ int ParserTester::TestLogic()
     iNumErr += ThrowTest("(va>1)&1", ecEVAL);
     iNumErr += ThrowTest("(va>1)&[true true]", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("any(1)", ecEVAL);
-    iNumErr += ThrowTest("all(m1==m1)", ecMATRIX_DIMENSION_MISMATCH);
     iNumErr += ThrowTest("a~b", ecUNEXPECTED_OPERATOR);
     iNumErr += ThrowTest("~=a", ecUNEXPECTED_OPERATOR);
 
@@ -3684,17 +3784,13 @@ int ParserTester::TestFunctions()
                                    "prod(z)",
                                    "round(\"a\")",
                                    "isnan(\"a\")",
-                                   "mean([1 2;3 4])",
-                                   "prod([1 2;3 4])",
                                    "norm([1 2;3 4])",
                                    "norm(\"a\")",
                                    "mean()",
                                    "median()",
                                    "median(z)",
-                                   "median([1 2;3 4])",
                                    "var(z)",
                                    "var(1,2)",
-                                   "var([1 2;3 4])",
                                    "std(\"a\")",
                                    "erf(z)",
                                    "normcdf(z)",
@@ -3856,6 +3952,9 @@ int ParserTester::TestValReader()
     iNumErr += EqnTest("0b011", 3., true);
     iNumErr += EqnTest("0b11111111", 255., true);
     iNumErr += EqnTest("b*0b011", 6.0, true);
+    iNumErr += EqnTest("0b0000000000000000000000000000000000000001", 1., true);
+    iNumErr += EqnTest("0b0011111111111111111111111111111111", 4294967295., true);
+    iNumErr += EqnTest("0b0", 0., true);
     iNumErr += EqnTest("0b1111111111111111111111111111111", 2147483647., true);
     iNumErr += EqnTest("0b10000000000000000000000000000000", 2147483648., true);
     iNumErr += EqnTest("0b11111111111111111111111111111111", 4294967295., true);

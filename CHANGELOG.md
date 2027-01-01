@@ -14,6 +14,10 @@
   - New functions for statistics: `median`, `var`, `std`, `erf`, `erfc`, `normpdf` and `normcdf`. `randn` returns normally distributed random numbers, `randi` returns random integers. `ParserX p({.seed = 42});` always creates the same random numbers.
   - New functions for vectors: `dot` returns the scalar product, `cross` the cross product
   - `norm` returns the length of a vector: `norm([3 4])` is 5. It was the squared absolute value of a complex number, use `abs(x)^2` instead. This does not raise an error!
+  - `max`, `min`, `sum`, `prod`, `mean`, `median`, `var`, `std`, `any`, `all` and `sort` evaluate each column of a matrix like in MATLAB: `sum([1 2;3 4])` is `[4 6]`. This was an error.
+  - `max` and `min` with several arguments compare each element of a matrix: `max([1 2 3], 2)` is `[2 2 3]`
+  - New functions named like in MATLAB: `cumsum`, `find`, `linspace`, `isinf`, `nchoosek`, `lcm`, `gamma`, `bitxor` and `bitcmp`. The names can no longer be used for your own variables and functions.
+  - `bitcmp` inverts the bits of a signed integer: `bitcmp(5)` is -6, `bitcmp(5) & 255` is 250
   - `sizeof` is now `numel` and counts all elements, `sizeof` returned only the number of rows
   - `asin`, `acos`, `atan`, `asinh`, `acosh`, `atanh`, `atan2`, `hypot`, `cbrt`, `fmod` and `remainder` are available with complex numbers too. The last five require real arguments.
   - `pow`, `atan2`, `hypot`, `fmod` and `remainder` are applied to each element of a matrix
@@ -35,6 +39,8 @@
   - Comparing a number with a boolean value is an error now. `1==true` and `1!=true` were both true, `true==1` was an error already.
   - Creating the first parsers or error messages in several threads at the same time could crash
   - Incomplete hex numbers were accepted: `5*0x+2` was 10
+  - Binary numbers can have any number of leading zeros, more than 32 digits were always an error
+  - Error messages of `max`, `min`, `sum`, `prod`, `mean`, `median`, `var` and `std` did not contain the name of the function
   - `DefineVar` reports an error if the pointer of the variable is null
 
 ### Changes since beta 1

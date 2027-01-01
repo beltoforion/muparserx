@@ -129,9 +129,10 @@ MUP_UNARY_FUNC(FunFloor, "floor", Floor, "floor(x) - Rounds towards negative inf
 MUP_UNARY_FUNC(FunCeil, "ceil", Ceil, "ceil(x) - Rounds towards positive infinity.")
 MUP_UNARY_FUNC(FunFix, "fix", Fix, "fix(x) - Rounds towards zero.")
 MUP_UNARY_FUNC(FunSign, "sign", Sign, "sign(x) - Returns -1, 0 or 1.")
-// error function
+// error function and gamma function
 MUP_UNARY_FUNC(FunErf, "erf", std::erf, "erf(x) - error function")
 MUP_UNARY_FUNC(FunErfc, "erfc", std::erfc, "erfc(x) - complementary error function, 1-erf(x)")
+MUP_UNARY_FUNC(FunGamma, "gamma", std::tgamma, "gamma(x) - gamma function, (x-1)! for positive integers")
 #undef MUP_UNARY_FUNC
 
 #define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC)                                                                    \

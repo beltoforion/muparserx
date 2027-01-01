@@ -157,6 +157,21 @@ protected:
         return false;
     }
 
+    /** \brief Apply a callback written for vectors to each column of a matrix.
+          \return false if the only argument is not a matrix with several rows and columns. Nothing was
+                  done in this case.
+
+        Eval is called once for each column, its results are the columns of the returned matrices.
+      */
+    bool EvalColumnwise(ptr_val_type *stack, int argc, int nret)
+    {
+        if (argc != 1 || stack[0]->GetRows() == 1 || stack[0]->GetCols() == 1)
+            return false;
+
+        EvalColumns(stack, nret);
+        return true;
+    }
+
     /** \brief Write a return value to the stack.
 
         A variable located at this stack position is replaced, it is never written to.
@@ -191,6 +206,7 @@ protected:
 private:
     IValue *CreateValue() const;
     void EvalElements(ptr_val_type *stack, int argc);
+    void EvalColumns(ptr_val_type *stack, int nret);
 
     static void Assign(IValue &target, const IValue &val);
     static void Assign(IValue &target, const matrix_type &val);

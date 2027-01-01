@@ -150,6 +150,32 @@ public:
 }; // class FunMatrixSort
 
 //------------------------------------------------------------------------------
+/** \brief Positions of all elements that are true or not zero.
+      \ingroup functions
+  */
+class FunMatrixFind : public ICallback
+{
+public:
+    FunMatrixFind();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMatrixFind
+
+//------------------------------------------------------------------------------
+/** \brief Row of evenly spaced numbers.
+      \ingroup functions
+  */
+class FunMatrixLinspace : public ICallback
+{
+public:
+    FunMatrixLinspace();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunMatrixLinspace
+
+//------------------------------------------------------------------------------
 /** \brief Computes the inverse of a square matrix.
       \ingroup functions
   */

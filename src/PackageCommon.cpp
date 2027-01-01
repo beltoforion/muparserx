@@ -80,6 +80,7 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunMax());
     pParser->DefineFun(new FunMin());
     pParser->DefineFun(new FunSum());
+    pParser->DefineFun(new FunCumsum());
     pParser->DefineFun(new FunProd());
     pParser->DefineFun(new FunMean());
     pParser->DefineFun(new FunMedian());
@@ -88,6 +89,10 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunAny());
     pParser->DefineFun(new FunAll());
     pParser->DefineFun(new FunGcd());
+    pParser->DefineFun(new FunLcm());
+    pParser->DefineFun(new FunNchoosek());
+    pParser->DefineFun(new FunBitXor());
+    pParser->DefineFun(new FunBitCmp());
     pParser->DefineFun(new FunCart2Pol());
     pParser->DefineFun(new FunPol2Cart());
 
@@ -99,6 +104,7 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunSign());
     pParser->DefineFun(new FunErf());
     pParser->DefineFun(new FunErfc());
+    pParser->DefineFun(new FunGamma());
     pParser->DefineFun(new FunNormPdf());
     pParser->DefineFun(new FunNormCdf());
     pParser->DefineFun(new FunMod());
@@ -108,6 +114,7 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunHypot());
     pParser->DefineFun(new FunAtan2());
     pParser->DefineFun(new FunIsNan());
+    pParser->DefineFun(new FunIsInf());
 
     // misc
     pParser->DefineFun(new FunParserID);

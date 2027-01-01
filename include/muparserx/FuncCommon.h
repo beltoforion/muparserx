@@ -92,6 +92,19 @@ public:
 }; // class FunSum
 
 //------------------------------------------------------------------------------
+/** \brief Cumulated sums of the elements of a vector.
+      \ingroup functions
+  */
+class FunCumsum : public ICallback
+{
+public:
+    FunCumsum();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunCumsum
+
+//------------------------------------------------------------------------------
 /** \brief Parser callback for multiplying all function arguments.
       \ingroup functions
   */
@@ -222,6 +235,19 @@ public:
 }; // class FunIsNan
 
 //------------------------------------------------------------------------------
+/** \brief Check if a value is infinite.
+      \ingroup functions
+  */
+class FunIsInf : public ICallback
+{
+public:
+    FunIsInf();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunIsInf
+
+//------------------------------------------------------------------------------
 /** \brief Greatest common divisor and Bezout coefficients.
       \ingroup functions
   */
@@ -233,6 +259,58 @@ public:
     const char *GetDesc() const override;
     IToken *Clone() const override;
 }; // class FunGcd
+
+//------------------------------------------------------------------------------
+/** \brief Least common multiple.
+      \ingroup functions
+  */
+class FunLcm : public ICallback
+{
+public:
+    FunLcm();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunLcm
+
+//------------------------------------------------------------------------------
+/** \brief Binomial coefficient.
+      \ingroup functions
+  */
+class FunNchoosek : public ICallback
+{
+public:
+    FunNchoosek();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunNchoosek
+
+//------------------------------------------------------------------------------
+/** \brief Bitwise exclusive or.
+      \ingroup functions
+  */
+class FunBitXor : public ICallback
+{
+public:
+    FunBitXor();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunBitXor
+
+//------------------------------------------------------------------------------
+/** \brief Bitwise complement.
+      \ingroup functions
+  */
+class FunBitCmp : public ICallback
+{
+public:
+    FunBitCmp();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class FunBitCmp
 
 //------------------------------------------------------------------------------
 /** \brief Convert cartesian into polar coordinates.

@@ -397,11 +397,12 @@ FunMatrixSort::FunMatrixSort()
 {}
 
 //-----------------------------------------------------------------------
-void FunMatrixSort::Eval(ptr_val_type *stack, int /*argc*/, int nret)
+void FunMatrixSort::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
-    if (rows != 1 && cols != 1)
-        throw MatrixError("Vector expected");
 
     // Values and their original position
     std::vector<std::pair<float_type, int>> elems;
@@ -439,6 +440,100 @@ const char *FunMatrixSort::GetDesc() const
 
 //-----------------------------------------------------------------------
 IToken *FunMatrixSort::Clone() const { return new FunMatrixSort(*this); }
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixFind
+//
+//-----------------------------------------------------------------------
+
+FunMatrixFind::FunMatrixFind()
+    : ICallback(cmFUNC, "find", 1, 2)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixFind::Eval(ptr_val_type *stack, int /*argc*/, int nret)
+{
+    const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
+    const int base = GetParent()->GetOptions().indexBase;
+
+    // Position when counting by columns or row and column
+    std::vector<float_type> pos, col;
+    for (int i = 0; i < rows * cols; ++i)
+    {
+        const Value elem = !stack[0]->IsMatrix() ? Value(*stack[0]) : stack[0]->GetArray().At(i % rows, i / rows);
+        if (!elem.IsScalarOrBool())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
+
+        if (elem.GetComplex() == cmplx_type(0))
+            continue;
+
+        pos.push_back((float_type)(base + ((nret > 1) ? i % rows : i)));
+        col.push_back((float_type)(base + i / rows));
+    }
+
+    const int num = (int)pos.size();
+    if (num == 0)
+        throw ParserError(ErrorContext(ecEMPTY_MATRIX));
+
+    // The result is a row if the argument is one
+    const int resRows = (rows == 1) ? 1 : num, resCols = (rows == 1) ? num : 1;
+    Return(stack, 0, matrix_type(resRows, resCols, std::move(pos)));
+    if (nret > 1)
+        Return(stack, 1, matrix_type(resRows, resCols, std::move(col)));
+}
+
+//-----------------------------------------------------------------------
+const char *FunMatrixFind::GetDesc() const
+{
+    return "find(v), [r,c]=find(A) - Returns the positions of all elements that are true or not zero.";
+}
+
+//-----------------------------------------------------------------------
+IToken *FunMatrixFind::Clone() const { return new FunMatrixFind(*this); }
+
+//-----------------------------------------------------------------------
+//
+//  class FunMatrixLinspace
+//
+//-----------------------------------------------------------------------
+
+FunMatrixLinspace::FunMatrixLinspace()
+    : ICallback(cmFUNC, "linspace", -1)
+{}
+
+//-----------------------------------------------------------------------
+void FunMatrixLinspace::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (argc < 2 || argc > 3)
+        throw ParserError(ErrorContext(ecINVALID_NUMBER_OF_PARAMETERS, GetExprPos(), GetIdent()));
+
+    for (int i = 0; i < argc; ++i)
+    {
+        if (!stack[i]->IsNonComplexScalar())
+            throw ParserError(
+                ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[i]->GetType(), 'f', i + 1));
+    }
+
+    const float_type first = stack[0]->GetFloat(), last = stack[1]->GetFloat();
+    const int num = (argc == 3) ? ToMatrixDim(stack[2]->GetInteger()) : 100;
+
+    // The last element is exact
+    std::vector<float_type> elems(num, last);
+    for (int i = 0; i < num - 1; ++i)
+        elems[i] = first + (last - first) * i / (num - 1);
+
+    Return(stack, 0, matrix_type(1, num, std::move(elems)));
+}
+
+//-----------------------------------------------------------------------
+const char *FunMatrixLinspace::GetDesc() const
+{
+    return "linspace(a, b [, n]) - Returns n evenly spaced numbers from a to b, 100 by default.";
+}
+
+//-----------------------------------------------------------------------
+IToken *FunMatrixLinspace::Clone() const { return new FunMatrixLinspace(*this); }
 
 //-----------------------------------------------------------------------
 //

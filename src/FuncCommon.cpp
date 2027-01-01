@@ -40,6 +40,7 @@
 #include <complex>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 #include <iostream>
 
@@ -106,7 +107,8 @@ static int GetElementCount(ptr_val_type *stack, int argc)
 
     The values are either the elements of a single vector or the arguments. Nan is ignored.
   */
-template <typename TBetter> static int FindExtremum(ptr_val_type *stack, int argc, TBetter better, float_type &best)
+template <typename TBetter>
+static int FindExtremum(const ICallback &fun, ptr_val_type *stack, int argc, TBetter better, float_type &best)
 {
     const int num = GetElementCount(stack, argc);
     if (num == 0)
@@ -122,6 +124,7 @@ template <typename TBetter> static int FindExtremum(ptr_val_type *stack, int arg
         {
             ErrorContext err;
             err.Errc = ecTYPE_CONFLICT_FUN;
+            err.Ident = fun.GetIdent();
             err.Arg = (num == argc) ? i + 1 : 1;
             err.Type1 = elem.GetType();
             err.Type2 = 'f';
@@ -165,15 +168,21 @@ void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
     if (argc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
+    if (EvalColumnwise(stack, argc, nret) || (argc > 1 && nret == 1 && EvalElementwise(stack, argc)))
+        return;
+
     float_type val;
-    const int pos = FindExtremum(stack, argc, std::greater<float_type>(), val);
+    const int pos = FindExtremum(*this, stack, argc, std::greater<float_type>(), val);
     Return(stack, 0, val);
     if (nret > 1)
         Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
 }
 
 //------------------------------------------------------------------------------
-const char *FunMax::GetDesc() const { return "max(x,y,...,z), max(v) - Returns the maximum value and its position."; }
+const char *FunMax::GetDesc() const
+{
+    return "max(x,y,...,z), max(v) - Returns the maximum value and its position. A matrix is evaluated by columns.";
+}
 
 //------------------------------------------------------------------------------
 IToken *FunMax::Clone() const { return new FunMax(*this); }
@@ -200,15 +209,21 @@ void FunMin::Eval(ptr_val_type *stack, int argc, int nret)
     if (argc < 1)
         throw ParserError(ErrorContext(ecTOO_FEW_PARAMS, GetExprPos(), GetIdent()));
 
+    if (EvalColumnwise(stack, argc, nret) || (argc > 1 && nret == 1 && EvalElementwise(stack, argc)))
+        return;
+
     float_type val;
-    const int pos = FindExtremum(stack, argc, std::less<float_type>(), val);
+    const int pos = FindExtremum(*this, stack, argc, std::less<float_type>(), val);
     Return(stack, 0, val);
     if (nret > 1)
         Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
 }
 
 //------------------------------------------------------------------------------
-const char *FunMin::GetDesc() const { return "min(x,y,...,z), min(v) - Returns the minimum value and its position."; }
+const char *FunMin::GetDesc() const
+{
+    return "min(x,y,...,z), min(v) - Returns the minimum value and its position. A matrix is evaluated by columns.";
+}
 
 //------------------------------------------------------------------------------
 IToken *FunMin::Clone() const { return new FunMin(*this); }
@@ -237,6 +252,7 @@ static float_type Accumulate(const ICallback &fun, ptr_val_type *stack, int argc
         {
             ErrorContext err;
             err.Errc = ecTYPE_CONFLICT_FUN;
+            err.Ident = fun.GetIdent();
             err.Arg = (num == argc) ? i + 1 : 1;
             err.Type1 = elem.GetType();
             err.Type2 = 'f';
@@ -261,8 +277,11 @@ FunSum::FunSum()
 }
 
 //------------------------------------------------------------------------------
-void FunSum::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunSum::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     Return(stack, 0, Accumulate(*this, stack, argc, 0, std::plus<float_type>()));
 }
 
@@ -277,6 +296,36 @@ IToken *FunSum::Clone() const { return new FunSum(*this); }
 
 //------------------------------------------------------------------------------
 //
+// class FunCumsum
+//
+//------------------------------------------------------------------------------
+
+FunCumsum::FunCumsum()
+    : ICallback(cmFUNC, "cumsum", 1)
+{}
+
+//------------------------------------------------------------------------------
+void FunCumsum::Eval(ptr_val_type *stack, int argc, int nret)
+{
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
+    std::vector<float_type> sums;
+    Accumulate(*this, stack, argc, 0, [&](float_type res, float_type val) {
+        sums.push_back(res + val);
+        return res + val;
+    });
+    Return(stack, 0, matrix_type(stack[0]->GetRows(), stack[0]->GetCols(), std::move(sums)));
+}
+
+//------------------------------------------------------------------------------
+const char *FunCumsum::GetDesc() const { return "cumsum(v) - Returns the sums of the first elements of a vector."; }
+
+//------------------------------------------------------------------------------
+IToken *FunCumsum::Clone() const { return new FunCumsum(*this); }
+
+//------------------------------------------------------------------------------
+//
 // class FunProd
 //
 //------------------------------------------------------------------------------
@@ -288,8 +337,11 @@ FunProd::FunProd()
 }
 
 //------------------------------------------------------------------------------
-void FunProd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunProd::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     Return(stack, 0, Accumulate(*this, stack, argc, 1, std::multiplies<float_type>()));
 }
 
@@ -313,8 +365,11 @@ FunMean::FunMean()
 {}
 
 //------------------------------------------------------------------------------
-void FunMean::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunMean::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     const float_type sum = Accumulate(*this, stack, argc, 0, std::plus<float_type>());
     Return(stack, 0, sum / GetElementCount(stack, argc));
 }
@@ -339,8 +394,11 @@ FunMedian::FunMedian()
 {}
 
 //------------------------------------------------------------------------------
-void FunMedian::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunMedian::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     std::vector<float_type> elems;
     const float_type sum = Accumulate(*this, stack, argc, 0, [&](float_type res, float_type val) {
         elems.push_back(val);
@@ -390,7 +448,13 @@ FunVar::FunVar()
 {}
 
 //------------------------------------------------------------------------------
-void FunVar::Eval(ptr_val_type *stack, int argc, int /*nret*/) { Return(stack, 0, Variance(*this, stack, argc)); }
+void FunVar::Eval(ptr_val_type *stack, int argc, int nret)
+{
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
+    Return(stack, 0, Variance(*this, stack, argc));
+}
 
 //------------------------------------------------------------------------------
 const char *FunVar::GetDesc() const
@@ -412,8 +476,11 @@ FunStd::FunStd()
 {}
 
 //------------------------------------------------------------------------------
-void FunStd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunStd::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     Return(stack, 0, std::sqrt(Variance(*this, stack, argc)));
 }
 
@@ -600,6 +667,46 @@ IToken *FunIsNan::Clone() const { return new FunIsNan(*this); }
 
 //------------------------------------------------------------------------------
 //
+// class FunIsInf
+//
+//------------------------------------------------------------------------------
+
+FunIsInf::FunIsInf()
+    : ICallback(cmFUNC, "isinf", 1)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_FUNC(std::isinf));
+}
+
+//------------------------------------------------------------------------------
+void FunIsInf::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (EvalElementwise(stack, argc))
+        return;
+
+    const cmplx_type val = stack[0]->GetComplex();
+    Return(stack, 0, std::isinf(val.real()) || std::isinf(val.imag()));
+}
+
+//------------------------------------------------------------------------------
+const char *FunIsInf::GetDesc() const { return "isinf(x) - Returns true if x is infinite."; }
+
+//------------------------------------------------------------------------------
+IToken *FunIsInf::Clone() const { return new FunIsInf(*this); }
+
+//------------------------------------------------------------------------------
+/** \brief Functions of integers report an error if one of the arguments is not an integer. */
+static void CheckIntegers(const ICallback &fun, const ptr_val_type *stack, int argc)
+{
+    for (int i = 0; i < argc; ++i)
+    {
+        if (!stack[i]->IsInteger())
+            throw ParserError(
+                ErrorContext(ecTYPE_CONFLICT_FUN, fun.GetExprPos(), fun.GetIdent(), stack[i]->GetType(), 'i', i + 1));
+    }
+}
+
+//------------------------------------------------------------------------------
+//
 // Greatest common divisor
 //
 //------------------------------------------------------------------------------
@@ -611,12 +718,7 @@ FunGcd::FunGcd()
 //------------------------------------------------------------------------------
 void FunGcd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
-    for (int i = 0; i < argc; ++i)
-    {
-        if (!stack[i]->IsInteger())
-            throw ParserError(
-                ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[i]->GetType(), 'i', i + 1));
-    }
+    CheckIntegers(*this, stack, argc);
 
     // Extended euclidean algorithm. At any time: g = u*a + v*b and g1 = u1*a + v1*b
     float_type g = stack[0]->GetFloat(), u = 1, v = 0, g1 = stack[1]->GetFloat(), u1 = 0, v1 = 1;
@@ -646,6 +748,128 @@ const char *FunGcd::GetDesc() const
 
 //------------------------------------------------------------------------------
 IToken *FunGcd::Clone() const { return new FunGcd(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunLcm
+//
+//------------------------------------------------------------------------------
+
+FunLcm::FunLcm()
+    : ICallback(cmFUNC, "lcm", 2)
+{}
+
+//------------------------------------------------------------------------------
+void FunLcm::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (EvalElementwise(stack, argc))
+        return;
+
+    CheckIntegers(*this, stack, argc);
+    const float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
+    float_type g = a, rest = b;
+    while (rest != 0)
+        g = std::exchange(rest, std::fmod(g, rest));
+
+    Return(stack, 0, (g == 0) ? 0 : std::fabs(a / g * b));
+}
+
+//------------------------------------------------------------------------------
+const char *FunLcm::GetDesc() const { return "lcm(a,b) - Returns the least common multiple of two integers."; }
+
+//------------------------------------------------------------------------------
+IToken *FunLcm::Clone() const { return new FunLcm(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunNchoosek
+//
+//------------------------------------------------------------------------------
+
+FunNchoosek::FunNchoosek()
+    : ICallback(cmFUNC, "nchoosek", 2)
+{}
+
+//------------------------------------------------------------------------------
+void FunNchoosek::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    CheckIntegers(*this, stack, argc);
+    const float_type n = stack[0]->GetFloat(), k = stack[1]->GetFloat();
+    if (k < 0 || k > n)
+        throw ParserError(ErrorContext(ecDOMAIN_ERROR, GetExprPos(), GetIdent()));
+
+    // Each step is a binomial coefficient itself, there are no fractions
+    const float_type num = std::min(k, n - k);
+    float_type res = 1;
+    for (float_type i = 1; i <= num && !std::isinf(res); ++i)
+        res = res * (n - num + i) / i;
+
+    Return(stack, 0, res);
+}
+
+//------------------------------------------------------------------------------
+const char *FunNchoosek::GetDesc() const
+{
+    return "nchoosek(n,k) - Returns the number of ways to choose k of n elements.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunNchoosek::Clone() const { return new FunNchoosek(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunBitXor
+//
+//------------------------------------------------------------------------------
+
+FunBitXor::FunBitXor()
+    : ICallback(cmFUNC, "bitxor", 2)
+{}
+
+//------------------------------------------------------------------------------
+void FunBitXor::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (EvalElementwise(stack, argc))
+        return;
+
+    CheckIntegers(*this, stack, argc);
+    Return(stack, 0, (float_type)(stack[0]->GetInteger() ^ stack[1]->GetInteger()));
+}
+
+//------------------------------------------------------------------------------
+const char *FunBitXor::GetDesc() const { return "bitxor(a,b) - bitwise exclusive or of two integers"; }
+
+//------------------------------------------------------------------------------
+IToken *FunBitXor::Clone() const { return new FunBitXor(*this); }
+
+//------------------------------------------------------------------------------
+//
+// class FunBitCmp
+//
+//------------------------------------------------------------------------------
+
+FunBitCmp::FunBitCmp()
+    : ICallback(cmFUNC, "bitcmp", 1)
+{}
+
+//------------------------------------------------------------------------------
+void FunBitCmp::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (EvalElementwise(stack, argc))
+        return;
+
+    CheckIntegers(*this, stack, argc);
+    Return(stack, 0, (float_type)~stack[0]->GetInteger());
+}
+
+//------------------------------------------------------------------------------
+const char *FunBitCmp::GetDesc() const
+{
+    return "bitcmp(a) - Inverts all bits of a signed integer, the result is -a-1.";
+}
+
+//------------------------------------------------------------------------------
+IToken *FunBitCmp::Clone() const { return new FunBitCmp(*this); }
 
 //------------------------------------------------------------------------------
 //
@@ -738,8 +962,11 @@ FunAny::FunAny()
 {}
 
 //------------------------------------------------------------------------------
-void FunAny::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunAny::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     const int num = GetElementCount(stack, argc);
     Return(stack, 0, CountTrue(stack, num) > 0);
 }
@@ -764,8 +991,11 @@ FunAll::FunAll()
 {}
 
 //------------------------------------------------------------------------------
-void FunAll::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+void FunAll::Eval(ptr_val_type *stack, int argc, int nret)
 {
+    if (EvalColumnwise(stack, argc, nret))
+        return;
+
     const int num = GetElementCount(stack, argc);
     Return(stack, 0, CountTrue(stack, num) == num);
 }

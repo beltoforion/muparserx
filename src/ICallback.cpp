@@ -179,6 +179,53 @@ void ICallback::EvalElements(ptr_val_type *stack, int argc)
 }
 
 //------------------------------------------------------------------------------
+void ICallback::EvalColumns(ptr_val_type *stack, int nret)
+{
+    const matrix_type &m = stack[0]->GetArray();
+    const int rows = m.GetRows(), cols = m.GetCols();
+
+    std::vector<matrix_type> out(nret);
+    std::vector<ptr_val_type> args(GetRetc());
+    for (ptr_val_type &arg : args)
+        arg.Reset(CreateValue());
+
+    Value buf;
+    for (int col = 0; col < cols; ++col)
+    {
+        // The type of the elements is kept
+        m.Get(0, col, buf);
+        matrix_type column(rows, 1, buf);
+        for (int row = 1; row < rows; ++row)
+        {
+            m.Get(row, col, buf);
+            column.Set(row, 0, buf);
+        }
+
+        Return(args.data(), 0, column);
+        Eval(args.data(), 1, nret);
+        for (int i = 0; i < nret; ++i)
+        {
+            const int num = args[i]->GetRows();
+            for (int row = 0; row < num; ++row)
+            {
+                if (args[i]->IsMatrix())
+                    args[i]->GetArray().Get(row, 0, buf);
+                else
+                    buf = *args[i];
+
+                if (row == 0 && col == 0)
+                    out[i] = matrix_type(num, cols, buf);
+                else
+                    out[i].Set(row, col, buf);
+            }
+        }
+    }
+
+    for (int i = 0; i < nret; ++i)
+        Return(stack, i, out[i]);
+}
+
+//------------------------------------------------------------------------------
 void ICallback::Assign(IValue &target, const IValue &val)
 {
     if (val.IsMatrix())
