@@ -98,41 +98,43 @@ static float_type Mod(float_type x, float_type y)
     IToken *CLASS::Clone() const { return new CLASS(*this); }
 
 // trigonometric functions
-MUP_UNARY_FUNC(FunSin, "sin", std::sin, "sine function")
-MUP_UNARY_FUNC(FunCos, "cos", std::cos, "cosine function")
-MUP_UNARY_FUNC(FunTan, "tan", std::tan, "tangens function")
+MUP_UNARY_FUNC(FunSin, "sin", std::sin, "sin(x) - Returns the sine of x.")
+MUP_UNARY_FUNC(FunCos, "cos", std::cos, "cos(x) - Returns the cosine of x.")
+MUP_UNARY_FUNC(FunTan, "tan", std::tan, "tan(x) - Returns the tangent of x.")
 // arcus functions
-MUP_UNARY_FUNC(FunASin, "asin", std::asin, "arcus sine")
-MUP_UNARY_FUNC(FunACos, "acos", std::acos, "arcus cosine")
-MUP_UNARY_FUNC(FunATan, "atan", std::atan, "arcus tangens")
+MUP_UNARY_FUNC(FunASin, "asin", std::asin, "asin(x) - Returns the arc sine of x.")
+MUP_UNARY_FUNC(FunACos, "acos", std::acos, "acos(x) - Returns the arc cosine of x.")
+MUP_UNARY_FUNC(FunATan, "atan", std::atan, "atan(x) - Returns the arc tangent of x.")
 // hyperbolic functions
-MUP_UNARY_FUNC(FunSinH, "sinh", std::sinh, "hyperbolic sine")
-MUP_UNARY_FUNC(FunCosH, "cosh", std::cosh, "hyperbolic cosine")
-MUP_UNARY_FUNC(FunTanH, "tanh", std::tanh, "hyperbolic tangens")
+MUP_UNARY_FUNC(FunSinH, "sinh", std::sinh, "sinh(x) - Returns the hyperbolic sine of x.")
+MUP_UNARY_FUNC(FunCosH, "cosh", std::cosh, "cosh(x) - Returns the hyperbolic cosine of x.")
+MUP_UNARY_FUNC(FunTanH, "tanh", std::tanh, "tanh(x) - Returns the hyperbolic tangent of x.")
 // hyperbolic arcus functions
-MUP_UNARY_FUNC(FunASinH, "asinh", std::asinh, "hyperbolic arcus sine")
-MUP_UNARY_FUNC(FunACosH, "acosh", std::acosh, "hyperbolic arcus cosine")
-MUP_UNARY_FUNC(FunATanH, "atanh", std::atanh, "hyperbolic arcus tangens")
+MUP_UNARY_FUNC(FunASinH, "asinh", std::asinh, "asinh(x) - Returns the inverse hyperbolic sine of x.")
+MUP_UNARY_FUNC(FunACosH, "acosh", std::acosh, "acosh(x) - Returns the inverse hyperbolic cosine of x.")
+MUP_UNARY_FUNC(FunATanH, "atanh", std::atanh, "atanh(x) - Returns the inverse hyperbolic tangent of x.")
 // logarithm functions
-MUP_UNARY_FUNC(FunLog, "log", std::log, "Natural logarithm")
-MUP_UNARY_FUNC(FunLog10, "log10", std::log10, "Logarithm base 10")
-MUP_UNARY_FUNC(FunLog2, "log2", std::log2, "Logarithm base 2")
-MUP_UNARY_FUNC(FunLn, "ln", std::log, "Natural logarithm")
+MUP_UNARY_FUNC(FunLog, "log", std::log, "log(x) - Returns the natural logarithm of x.")
+MUP_UNARY_FUNC(FunLog10, "log10", std::log10, "log10(x) - Returns the base 10 logarithm of x.")
+MUP_UNARY_FUNC(FunLog2, "log2", std::log2, "log2(x) - Returns the base 2 logarithm of x.")
+MUP_UNARY_FUNC(FunLn, "ln", std::log, "ln(x) - Returns the natural logarithm of x.")
 // square root
-MUP_UNARY_FUNC(FunSqrt, "sqrt", std::sqrt, "sqrt(x) - square root of x")
-MUP_UNARY_FUNC(FunCbrt, "cbrt", std::cbrt, "cbrt(x) - cubic root of x")
-MUP_UNARY_FUNC(FunExp, "exp", std::exp, "exp(x) - e to the power of x")
-MUP_UNARY_FUNC(FunAbs, "abs", std::fabs, "abs(x) - absolute value of x")
+MUP_UNARY_FUNC(FunSqrt, "sqrt", std::sqrt, "sqrt(x) - Returns the square root of x.")
+MUP_UNARY_FUNC(FunCbrt, "cbrt", std::cbrt, "cbrt(x) - Returns the cube root of x.")
+MUP_UNARY_FUNC(FunExp, "exp", std::exp, "exp(x) - Returns e to the power of x.")
+MUP_UNARY_FUNC(FunAbs, "abs", std::fabs, "abs(x) - Returns the absolute value of x.")
 // rounding
-MUP_UNARY_FUNC(FunRound, "round", Round, "round(x) - Rounds to the nearest integer, 0.5 is rounded away from zero.")
-MUP_UNARY_FUNC(FunFloor, "floor", Floor, "floor(x) - Rounds towards negative infinity.")
-MUP_UNARY_FUNC(FunCeil, "ceil", Ceil, "ceil(x) - Rounds towards positive infinity.")
-MUP_UNARY_FUNC(FunFix, "fix", Fix, "fix(x) - Rounds towards zero.")
-MUP_UNARY_FUNC(FunSign, "sign", Sign, "sign(x) - Returns -1, 0 or 1.")
+MUP_UNARY_FUNC(FunRound, "round", Round,
+               "round(x) - Returns x rounded to the nearest integer, 0.5 is rounded away from zero.")
+MUP_UNARY_FUNC(FunFloor, "floor", Floor, "floor(x) - Returns x rounded towards negative infinity.")
+MUP_UNARY_FUNC(FunCeil, "ceil", Ceil, "ceil(x) - Returns x rounded towards positive infinity.")
+MUP_UNARY_FUNC(FunFix, "fix", Fix, "fix(x) - Returns x rounded towards zero.")
+MUP_UNARY_FUNC(FunSign, "sign", Sign, "sign(x) - Returns the sign of x: -1, 0 or 1.")
 // error function and gamma function
-MUP_UNARY_FUNC(FunErf, "erf", std::erf, "erf(x) - error function")
-MUP_UNARY_FUNC(FunErfc, "erfc", std::erfc, "erfc(x) - complementary error function, 1-erf(x)")
-MUP_UNARY_FUNC(FunGamma, "gamma", std::tgamma, "gamma(x) - gamma function, (x-1)! for positive integers")
+MUP_UNARY_FUNC(FunErf, "erf", std::erf, "erf(x) - Returns the error function of x.")
+MUP_UNARY_FUNC(FunErfc, "erfc", std::erfc, "erfc(x) - Returns the complementary error function of x, 1-erf(x).")
+MUP_UNARY_FUNC(FunGamma, "gamma", std::tgamma,
+               "gamma(x) - Returns the gamma function of x, (x-1)! for positive integers.")
 #undef MUP_UNARY_FUNC
 
 #define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC)                                                                   \
@@ -153,11 +155,12 @@ MUP_UNARY_FUNC(FunGamma, "gamma", std::tgamma, "gamma(x) - gamma function, (x-1)
                                                                                                                     \
     IToken *CLASS::Clone() const { return new CLASS(*this); }
 
-MUP_BINARY_FUNC(FunPow, "pow", std::pow, "pow(x, y) - raise x to the power of y")
-MUP_BINARY_FUNC(FunHypot, "hypot", std::hypot, "hypot(x, y) - compute the length of the vector x,y")
-MUP_BINARY_FUNC(FunAtan2, "atan2", std::atan2, "arcus tangens with quadrant fix")
-MUP_BINARY_FUNC(FunFmod, "rem", std::fmod, "rem(x, y) - remainder of x / y with the sign of x")
-MUP_BINARY_FUNC(FunMod, "mod", Mod, "mod(x, y) - remainder of x / y with the sign of y")
+MUP_BINARY_FUNC(FunPow, "pow", std::pow, "pow(x, y) - Returns x to the power of y.")
+MUP_BINARY_FUNC(FunHypot, "hypot", std::hypot, "hypot(x, y) - Returns the length of the vector [x y].")
+MUP_BINARY_FUNC(FunAtan2, "atan2", std::atan2,
+                "atan2(y, x) - Returns the angle of the point (x, y) in radians, from -pi to pi.")
+MUP_BINARY_FUNC(FunFmod, "rem", std::fmod, "rem(x, y) - Returns the remainder of x/y with the sign of x.")
+MUP_BINARY_FUNC(FunMod, "mod", Mod, "mod(x, y) - Returns the remainder of x/y with the sign of y.")
 #undef MUP_BINARY_FUNC
 
 // EXPR calculates the result from the standardized value "x" and the standard deviation "sigma"
@@ -185,9 +188,9 @@ MUP_BINARY_FUNC(FunMod, "mod", Mod, "mod(x, y) - remainder of x / y with the sig
     IToken *CLASS::Clone() const { return new CLASS(*this); }
 
 MUP_NORMAL_DIST(FunNormPdf, "normpdf", std::exp(-x *x / 2) / (sigma * std::sqrt(2 * std::numbers::pi_v<float_type>)),
-                "normpdf(x [, mu, sigma]) - probability density of the normal distribution")
+                "normpdf(x [, mu, sigma]) - Returns the probability density of the normal distribution.")
 MUP_NORMAL_DIST(FunNormCdf, "normcdf", std::erfc(-x / std::numbers::sqrt2_v<float_type>) / 2,
-                "normcdf(x [, mu, sigma]) - cumulative distribution function of the normal distribution")
+                "normcdf(x [, mu, sigma]) - Returns the cumulative distribution function of the normal distribution.")
 #undef MUP_NORMAL_DIST
 
 } // namespace mup

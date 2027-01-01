@@ -86,7 +86,10 @@ public:
             TOprt::Eval(stack, argc, nret);
     }
 
-    const char *GetDesc() const override { return "element-wise matrix operator"; }
+    const char *GetDesc() const override
+    {
+        return "x.*y, x./y, x.^y - Returns the results for the single elements of a matrix.";
+    }
 
     IToken *Clone() const override { return new OprtElementwise(*this); }
 };

@@ -68,7 +68,7 @@ void FunParserID::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunParserID::GetDesc() const { return "parserid() - muParserX version information"; }
+const char *FunParserID::GetDesc() const { return "parserid() - Returns the version of muparserx."; }
 
 //------------------------------------------------------------------------------
 IToken *FunParserID::Clone() const { return new FunParserID(*this); }
@@ -181,7 +181,8 @@ void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
 //------------------------------------------------------------------------------
 const char *FunMax::GetDesc() const
 {
-    return "max(x,y,...,z), max(v) - Returns the maximum value and its position. A matrix is evaluated by columns.";
+    return "max(x, y, ...), max(v), [m, k] = max(v) - Returns the maximum value and its position. A matrix is "
+           "evaluated by columns.";
 }
 
 //------------------------------------------------------------------------------
@@ -222,7 +223,8 @@ void FunMin::Eval(ptr_val_type *stack, int argc, int nret)
 //------------------------------------------------------------------------------
 const char *FunMin::GetDesc() const
 {
-    return "min(x,y,...,z), min(v) - Returns the minimum value and its position. A matrix is evaluated by columns.";
+    return "min(x, y, ...), min(v), [m, k] = min(v) - Returns the minimum value and its position. A matrix is "
+           "evaluated by columns.";
 }
 
 //------------------------------------------------------------------------------
@@ -288,7 +290,7 @@ void FunSum::Eval(ptr_val_type *stack, int argc, int nret)
 //------------------------------------------------------------------------------
 const char *FunSum::GetDesc() const
 {
-    return "sum(x,y,...,z), sum(v) - Returns the sum of all arguments or of all elements of a vector.";
+    return "sum(x, y, ...), sum(v) - Returns the sum of all arguments or of all elements of a vector.";
 }
 
 //------------------------------------------------------------------------------
@@ -319,7 +321,10 @@ void FunCumsum::Eval(ptr_val_type *stack, int argc, int nret)
 }
 
 //------------------------------------------------------------------------------
-const char *FunCumsum::GetDesc() const { return "cumsum(v) - Returns the sums of the first elements of a vector."; }
+const char *FunCumsum::GetDesc() const
+{
+    return "cumsum(v) - Returns the cumulative sums of the elements of a vector.";
+}
 
 //------------------------------------------------------------------------------
 IToken *FunCumsum::Clone() const { return new FunCumsum(*this); }
@@ -348,7 +353,7 @@ void FunProd::Eval(ptr_val_type *stack, int argc, int nret)
 //------------------------------------------------------------------------------
 const char *FunProd::GetDesc() const
 {
-    return "prod(x,y,...,z), prod(v) - Returns the product of all arguments or of all elements of a vector.";
+    return "prod(x, y, ...), prod(v) - Returns the product of all arguments or of all elements of a vector.";
 }
 
 //------------------------------------------------------------------------------
@@ -377,7 +382,7 @@ void FunMean::Eval(ptr_val_type *stack, int argc, int nret)
 //------------------------------------------------------------------------------
 const char *FunMean::GetDesc() const
 {
-    return "mean(x,y,...,z), mean(v) - Returns the mean value of all arguments or of all elements of a vector.";
+    return "mean(x, y, ...), mean(v) - Returns the mean value of all arguments or of all elements of a vector.";
 }
 
 //------------------------------------------------------------------------------
@@ -420,7 +425,7 @@ void FunMedian::Eval(ptr_val_type *stack, int argc, int nret)
 //------------------------------------------------------------------------------
 const char *FunMedian::GetDesc() const
 {
-    return "median(x,y,...,z), median(v) - Returns the median of all arguments or of all elements of a vector.";
+    return "median(x, y, ...), median(v) - Returns the median of all arguments or of all elements of a vector.";
 }
 
 //------------------------------------------------------------------------------
@@ -573,7 +578,7 @@ void FunDot::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunDot::GetDesc() const { return "dot(a,b) - Returns the scalar product of two vectors."; }
+const char *FunDot::GetDesc() const { return "dot(a, b) - Returns the scalar product of two vectors."; }
 
 //------------------------------------------------------------------------------
 IToken *FunDot::Clone() const { return new FunDot(*this); }
@@ -609,7 +614,7 @@ void FunCross::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunCross::GetDesc() const
 {
-    return "cross(a,b) - Returns the cross product of two vectors with three elements.";
+    return "cross(a, b) - Returns the cross product of two vectors with three elements.";
 }
 
 //------------------------------------------------------------------------------
@@ -743,7 +748,7 @@ void FunGcd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunGcd::GetDesc() const
 {
-    return "[g,u,v]=gcd(a,b) - Returns the greatest common divisor g and factors with g=u*a+v*b.";
+    return "gcd(a, b), [g, u, v] = gcd(a, b) - Returns the greatest common divisor g and factors with g=u*a+v*b.";
 }
 
 //------------------------------------------------------------------------------
@@ -775,7 +780,7 @@ void FunLcm::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunLcm::GetDesc() const { return "lcm(a,b) - Returns the least common multiple of two integers."; }
+const char *FunLcm::GetDesc() const { return "lcm(a, b) - Returns the least common multiple of two integers."; }
 
 //------------------------------------------------------------------------------
 IToken *FunLcm::Clone() const { return new FunLcm(*this); }
@@ -810,7 +815,7 @@ void FunNchoosek::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunNchoosek::GetDesc() const
 {
-    return "nchoosek(n,k) - Returns the number of ways to choose k of n elements.";
+    return "nchoosek(n, k) - Returns the number of ways to choose k of n elements.";
 }
 
 //------------------------------------------------------------------------------
@@ -837,7 +842,7 @@ void FunBitXor::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunBitXor::GetDesc() const { return "bitxor(a,b) - bitwise exclusive or of two integers"; }
+const char *FunBitXor::GetDesc() const { return "bitxor(a, b) - Returns the bitwise exclusive or of two integers."; }
 
 //------------------------------------------------------------------------------
 IToken *FunBitXor::Clone() const { return new FunBitXor(*this); }
@@ -865,7 +870,7 @@ void FunBitCmp::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunBitCmp::GetDesc() const
 {
-    return "bitcmp(a) - Inverts all bits of a signed integer, the result is -a-1.";
+    return "bitcmp(a) - Returns a signed integer with all bits inverted, the result is -a-1.";
 }
 
 //------------------------------------------------------------------------------
@@ -899,7 +904,7 @@ void FunCart2Pol::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunCart2Pol::GetDesc() const
 {
-    return "[theta,r]=cart2pol(x,y) - Converts cartesian into polar coordinates.";
+    return "[theta, r] = cart2pol(x, y) - Returns the polar coordinates of a point.";
 }
 
 //------------------------------------------------------------------------------
@@ -933,7 +938,7 @@ void FunPol2Cart::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunPol2Cart::GetDesc() const
 {
-    return "[x,y]=pol2cart(theta,r) - Converts polar into cartesian coordinates.";
+    return "[x, y] = pol2cart(theta, r) - Returns the cartesian coordinates of a point.";
 }
 
 //------------------------------------------------------------------------------

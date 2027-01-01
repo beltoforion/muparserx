@@ -106,7 +106,7 @@ void FunStrToUpper::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunStrToUpper::GetDesc() const { return "upper(s) - Converts the string s to uppercase characters."; }
+const char *FunStrToUpper::GetDesc() const { return "upper(s) - Returns the string s in uppercase characters."; }
 
 //------------------------------------------------------------------------------
 IToken *FunStrToUpper::Clone() const { return new FunStrToUpper(*this); }
@@ -133,7 +133,7 @@ void FunStrToLower::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *FunStrToLower::GetDesc() const { return "lower(s) - Converts the string s to lowercase characters."; }
+const char *FunStrToLower::GetDesc() const { return "lower(s) - Returns the string s in lowercase characters."; }
 
 //------------------------------------------------------------------------------
 IToken *FunStrToLower::Clone() const { return new FunStrToLower(*this); }
@@ -167,10 +167,7 @@ void FunStrToDbl::Eval(ptr_val_type *stack, [[maybe_unused]] int a_iArgc, int /*
 }
 
 //------------------------------------------------------------------------------
-const char *FunStrToDbl::GetDesc() const
-{
-    return "str2double(s) - Converts the string stored in s into a floating point value.";
-}
+const char *FunStrToDbl::GetDesc() const { return "str2double(s) - Returns the number stored in the string s."; }
 
 //------------------------------------------------------------------------------
 IToken *FunStrToDbl::Clone() const { return new FunStrToDbl(*this); }
@@ -307,8 +304,8 @@ void FunFormat::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //------------------------------------------------------------------------------
 const char *FunFormat::GetDesc() const
 {
-    return "format(s,a,b,...) - Inserts values into the string s, uses the syntax of printf: format(\"%d: %.2f\", 1, "
-           "2.5)";
+    return "format(s, a, b, ...) - Returns the string s with inserted values, uses the syntax of printf: format(\"%d: "
+           "%.2f\", 1, 2.5).";
 }
 
 //------------------------------------------------------------------------------

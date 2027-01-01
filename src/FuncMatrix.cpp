@@ -135,7 +135,7 @@ void FunMatrixOnes::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char *FunMatrixOnes::GetDesc() const { return "ones(x [, y]) - Returns a matrix whose elements are all 1."; }
+const char *FunMatrixOnes::GetDesc() const { return "ones(m [, n]) - Returns a matrix whose elements are all 1."; }
 
 //-----------------------------------------------------------------------
 IToken *FunMatrixOnes::Clone() const { return new FunMatrixOnes(*this); }
@@ -178,7 +178,7 @@ void FunMatrixZeros::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char *FunMatrixZeros::GetDesc() const { return "zeros(x [, y]) - Returns a matrix whose elements are all 0."; }
+const char *FunMatrixZeros::GetDesc() const { return "zeros(m [, n]) - Returns a matrix whose elements are all 0."; }
 
 //-----------------------------------------------------------------------
 IToken *FunMatrixZeros::Clone() const { return new FunMatrixZeros(*this); }
@@ -224,7 +224,7 @@ void FunMatrixEye::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------
 const char *FunMatrixEye::GetDesc() const
 {
-    return "eye(x, y) - returns a matrix with ones on its diagonal and zeros elsewhere.";
+    return "eye(m [, n]) - Returns a matrix with ones on its diagonal and zeros elsewhere.";
 }
 
 //-----------------------------------------------------------------------
@@ -254,7 +254,7 @@ void FunMatrixRand::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------
 const char *FunMatrixRand::GetDesc() const
 {
-    return "rand([x, y]) - Returns a random number between 0 and 1 or a matrix of random numbers.";
+    return "rand(), rand(m [, n]) - Returns a random number between 0 and 1 or a matrix of random numbers.";
 }
 
 //-----------------------------------------------------------------------
@@ -284,8 +284,8 @@ void FunMatrixRandn::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------
 const char *FunMatrixRandn::GetDesc() const
 {
-    return "randn([x, y]) - Returns a normally distributed random number with the mean value 0 and the standard "
-           "deviation 1 or a matrix of them.";
+    return "randn(), randn(m [, n]) - Returns a normally distributed random number with the mean value 0 and the "
+           "standard deviation 1 or a matrix of them.";
 }
 
 //-----------------------------------------------------------------------
@@ -335,8 +335,8 @@ void FunMatrixRandi::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------
 const char *FunMatrixRandi::GetDesc() const
 {
-    return "randi(n [, x, y]), randi([a b] [, x, y]) - Returns a random integer from 1 to n or from a to b or a matrix "
-           "of them.";
+    return "randi(k [, m [, n]]), randi([a b] [, m [, n]]) - Returns a random integer from 1 to k or from a to b or a "
+           "matrix of them.";
 }
 
 //-----------------------------------------------------------------------
@@ -381,7 +381,10 @@ void FunMatrixSize::Eval(ptr_val_type *stack, int argc, int nret)
 }
 
 //-----------------------------------------------------------------------
-const char *FunMatrixSize::GetDesc() const { return "size(x) - returns the matrix dimensions."; }
+const char *FunMatrixSize::GetDesc() const
+{
+    return "size(x), [m, n] = size(x) - Returns the number of rows and columns.";
+}
 
 //-----------------------------------------------------------------------
 IToken *FunMatrixSize::Clone() const { return new FunMatrixSize(*this); }
@@ -435,7 +438,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int argc, int nret)
 //-----------------------------------------------------------------------
 const char *FunMatrixSort::GetDesc() const
 {
-    return "[s,k]=sort(v) - Returns the sorted elements of a vector and their original positions.";
+    return "sort(v), [s, k] = sort(v) - Returns the sorted elements of a vector and their original positions.";
 }
 
 //-----------------------------------------------------------------------
@@ -486,7 +489,7 @@ void FunMatrixFind::Eval(ptr_val_type *stack, int /*argc*/, int nret)
 //-----------------------------------------------------------------------
 const char *FunMatrixFind::GetDesc() const
 {
-    return "find(v), [r,c]=find(A) - Returns the positions of all elements that are true or not zero.";
+    return "find(v), [r, c] = find(A) - Returns the positions of all elements that are true or not zero.";
 }
 
 //-----------------------------------------------------------------------

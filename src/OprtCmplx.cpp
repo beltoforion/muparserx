@@ -83,7 +83,7 @@ void OprtSignCmplx::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtSignCmplx::GetDesc() const { return "negative sign operator"; }
+const char *OprtSignCmplx::GetDesc() const { return "-x - Returns x with the opposite sign."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtSignCmplx::Clone() const { return new OprtSignCmplx(*this); }
@@ -116,7 +116,7 @@ void OprtSignPosCmplx::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtSignPosCmplx::GetDesc() const { return "+x - positive sign operator"; }
+const char *OprtSignPosCmplx::GetDesc() const { return "+x - Returns x."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtSignPosCmplx::Clone() const { return new OprtSignPosCmplx(*this); }
@@ -163,7 +163,7 @@ void OprtAddCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtAddCmplx::GetDesc() const { return "addition"; }
+const char *OprtAddCmplx::GetDesc() const { return "x+y - Returns the sum of x and y."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtAddCmplx::Clone() const { return new OprtAddCmplx(*this); }
@@ -210,7 +210,7 @@ void OprtSubCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtSubCmplx::GetDesc() const { return "subtraction"; }
+const char *OprtSubCmplx::GetDesc() const { return "x-y - Returns the difference of x and y."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtSubCmplx::Clone() const { return new OprtSubCmplx(*this); }
@@ -240,7 +240,7 @@ void OprtMulCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtMulCmplx::GetDesc() const { return "foo*bar - multiplication"; }
+const char *OprtMulCmplx::GetDesc() const { return "x*y - Returns the product of x and y."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtMulCmplx::Clone() const { return new OprtMulCmplx(*this); }
@@ -281,7 +281,7 @@ void OprtDivCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nre
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtDivCmplx::GetDesc() const { return "division"; }
+const char *OprtDivCmplx::GetDesc() const { return "x/y - Returns the quotient of x and y."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtDivCmplx::Clone() const { return new OprtDivCmplx(*this); }
@@ -331,7 +331,7 @@ void OprtPowCmplx::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nr
 //-----------------------------------------------------------------------------------------------
 const char *OprtPowCmplx::GetDesc() const
 {
-    return "x^y - Raises x to the power of y. x may be a square matrix if y is an integer.";
+    return "x^y - Returns x to the power of y. x may be a square matrix if y is an integer.";
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -86,47 +86,36 @@ namespace mup
 static cmplx_type ToCmplx(const IValue &val) { return cmplx_type(val.GetFloat(), val.GetImag()); }
 
 //-----------------------------------------------------------------------
-MUP_CMPLX_FUNC(FunCmplxReal, "real", (float_type), x.GetFloat(),
-               "real(x) - Returns the real part of the complex number x.")
-MUP_CMPLX_FUNC(FunCmplxImag, "imag", 0 *, x.GetImag(), "imag(x) - Returns the imaginary part of the complex number x.")
+MUP_CMPLX_FUNC(FunCmplxReal, "real", (float_type), x.GetFloat(), "real(x) - Returns the real part of x.")
+MUP_CMPLX_FUNC(FunCmplxImag, "imag", 0 *, x.GetImag(), "imag(x) - Returns the imaginary part of x.")
 MUP_CMPLX_FUNC(FunCmplxConj, "conj", (float_type), cmplx_type(x.GetFloat(), -x.GetImag()),
-               "conj(x) - Returns the complex conjugate of the complex number x.")
-MUP_CMPLX_FUNC(
-    FunCmplxArg, "angle", std::arg, std::arg(ToCmplx(x)),
-    "angle(x) - Returns the phase angle (or angular component) of the complex number x, expressed in radians.")
+               "conj(x) - Returns the complex conjugate of x.")
+MUP_CMPLX_FUNC(FunCmplxArg, "angle", std::arg, std::arg(ToCmplx(x)),
+               "angle(x) - Returns the phase angle of x in radians.")
 MUP_CMPLX_FUNC(FunCmplxAbs, "abs", std::abs, std::abs(ToCmplx(x)), "abs(x) - Returns the absolute value of x.")
-MUP_CMPLX_FUNC(FunCmplxCos, "cos", std::cos, std::cos(ToCmplx(x)), "cos(x) - Returns the cosine of the number x.")
-MUP_CMPLX_FUNC(FunCmplxSin, "sin", std::sin, std::sin(ToCmplx(x)), "sin(x) - Returns the sine of the number x.")
-MUP_CMPLX_FUNC(FunCmplxTan, "tan", std::tan, std::tan(ToCmplx(x)), "tan(x) - Returns the tangens of the number x.")
-MUP_CMPLX_FUNC(FunCmplxCosH, "cosh", std::cosh, std::cosh(ToCmplx(x)),
-               "cosh(x) - Returns the hyperbolic cosine of the number x.")
-MUP_CMPLX_FUNC(FunCmplxSinH, "sinh", std::sinh, std::sinh(ToCmplx(x)),
-               "sinh(x) - Returns the hyperbolic sine of the complex number x.")
-MUP_CMPLX_FUNC(FunCmplxTanH, "tanh", std::tanh, std::tanh(ToCmplx(x)),
-               "tanh(x) - Returns the hyperbolic tangent of the complex number x.")
-MUP_CMPLX_FUNC(FunCmplxASin, "asin", std::asin, std::asin(ToCmplx(x)),
-               "asin(x) - Returns the arcus sine of the number x.")
-MUP_CMPLX_FUNC(FunCmplxACos, "acos", std::acos, std::acos(ToCmplx(x)),
-               "acos(x) - Returns the arcus cosine of the number x.")
-MUP_CMPLX_FUNC(FunCmplxATan, "atan", std::atan, std::atan(ToCmplx(x)),
-               "atan(x) - Returns the arcus tangens of the number x.")
+MUP_CMPLX_FUNC(FunCmplxCos, "cos", std::cos, std::cos(ToCmplx(x)), "cos(x) - Returns the cosine of x.")
+MUP_CMPLX_FUNC(FunCmplxSin, "sin", std::sin, std::sin(ToCmplx(x)), "sin(x) - Returns the sine of x.")
+MUP_CMPLX_FUNC(FunCmplxTan, "tan", std::tan, std::tan(ToCmplx(x)), "tan(x) - Returns the tangent of x.")
+MUP_CMPLX_FUNC(FunCmplxCosH, "cosh", std::cosh, std::cosh(ToCmplx(x)), "cosh(x) - Returns the hyperbolic cosine of x.")
+MUP_CMPLX_FUNC(FunCmplxSinH, "sinh", std::sinh, std::sinh(ToCmplx(x)), "sinh(x) - Returns the hyperbolic sine of x.")
+MUP_CMPLX_FUNC(FunCmplxTanH, "tanh", std::tanh, std::tanh(ToCmplx(x)), "tanh(x) - Returns the hyperbolic tangent of x.")
+MUP_CMPLX_FUNC(FunCmplxASin, "asin", std::asin, std::asin(ToCmplx(x)), "asin(x) - Returns the arc sine of x.")
+MUP_CMPLX_FUNC(FunCmplxACos, "acos", std::acos, std::acos(ToCmplx(x)), "acos(x) - Returns the arc cosine of x.")
+MUP_CMPLX_FUNC(FunCmplxATan, "atan", std::atan, std::atan(ToCmplx(x)), "atan(x) - Returns the arc tangent of x.")
 MUP_CMPLX_FUNC(FunCmplxASinH, "asinh", std::asinh, std::asinh(ToCmplx(x)),
-               "asinh(x) - Returns the hyperbolic arcus sine of the number x.")
+               "asinh(x) - Returns the inverse hyperbolic sine of x.")
 MUP_CMPLX_FUNC(FunCmplxACosH, "acosh", std::acosh, std::acosh(ToCmplx(x)),
-               "acosh(x) - Returns the hyperbolic arcus cosine of the number x.")
+               "acosh(x) - Returns the inverse hyperbolic cosine of x.")
 MUP_CMPLX_FUNC(FunCmplxATanH, "atanh", std::atanh, std::atanh(ToCmplx(x)),
-               "atanh(x) - Returns the hyperbolic arcus tangens of the number x.")
+               "atanh(x) - Returns the inverse hyperbolic tangent of x.")
 MUP_CMPLX_FUNC(FunCmplxSqrt, "sqrt", std::sqrt, std::sqrt(x.GetComplex()), "sqrt(x) - Returns the square root of x.")
-MUP_CMPLX_FUNC(FunCmplxExp, "exp", std::exp, std::exp(ToCmplx(x)),
-               "exp(x) - Returns the base-e exponential of the complex number x.")
-MUP_CMPLX_FUNC(FunCmplxLn, "ln", std::log, std::log(ToCmplx(x)),
-               "ln(x) - Returns the natural (base-e) logarithm of the complex number x.")
-MUP_CMPLX_FUNC(FunCmplxLog, "log", std::log, std::log(ToCmplx(x)),
-               "log(x) - Returns the natural (base-e) logarithm of the complex number x.")
+MUP_CMPLX_FUNC(FunCmplxExp, "exp", std::exp, std::exp(ToCmplx(x)), "exp(x) - Returns e to the power of x.")
+MUP_CMPLX_FUNC(FunCmplxLn, "ln", std::log, std::log(ToCmplx(x)), "ln(x) - Returns the natural logarithm of x.")
+MUP_CMPLX_FUNC(FunCmplxLog, "log", std::log, std::log(ToCmplx(x)), "log(x) - Returns the natural logarithm of x.")
 MUP_CMPLX_FUNC(FunCmplxLog10, "log10", std::log10, std::log10(ToCmplx(x)),
-               "log10(x) - Common logarithm of x, for values of x greater than zero.")
+               "log10(x) - Returns the base 10 logarithm of x.")
 MUP_CMPLX_FUNC(FunCmplxLog2, "log2", std::log2, std::log(ToCmplx(x)) * (float_type)1.0 / std::log((float_type)2.0),
-               "log2(x) - Logarithm to base 2 of x, for values of x greater than zero.")
+               "log2(x) - Returns the base 2 logarithm of x.")
 
 #undef MUP_CMPLX_FUNC
 
@@ -148,7 +137,7 @@ void FunCmplxPow::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------
-const char *FunCmplxPow::GetDesc() const { return "pow(x, y) - Raise x to the power of y."; }
+const char *FunCmplxPow::GetDesc() const { return "pow(x, y) - Returns x to the power of y."; }
 
 //-----------------------------------------------------------------------
 IToken *FunCmplxPow::Clone() const { return new FunCmplxPow(*this); }

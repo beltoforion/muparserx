@@ -38,7 +38,7 @@ void OprtFact::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtFact::GetDesc() const { return "x! - Returns factorial of a non-negative integer."; }
+const char *OprtFact::GetDesc() const { return "x! - Returns the factorial of a non-negative integer."; }
 
 //-----------------------------------------------------------
 IToken *OprtFact::Clone() const { return new OprtFact(*this); }
@@ -72,7 +72,7 @@ void OprtPercentage::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtPercentage::GetDesc() const { return "x% - Returns percentage of integer/float."; }
+const char *OprtPercentage::GetDesc() const { return "x% - Returns x divided by 100."; }
 
 //-----------------------------------------------------------
 IToken *OprtPercentage::Clone() const { return new OprtPercentage(*this); }

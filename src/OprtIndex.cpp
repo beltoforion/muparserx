@@ -239,7 +239,7 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtIndex::GetDesc() const { return "(,) - The index operator."; }
+const char *OprtIndex::GetDesc() const { return "m[i, j] - Returns an element or a part of a matrix."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtIndex::Clone() const { return new OprtIndex(*this); }

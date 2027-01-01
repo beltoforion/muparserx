@@ -13,6 +13,7 @@
   - New operators `+` and `-` for two values. Constant values can be converted into numbers and strings.
   - `GetType` returns `i` only for numbers that fit into an `int_type`. Numbers like `1e300` were either `i` or `f`, in the first case `GetInteger` returned a wrong number. This is an error now.
   - The product of two values was a complex number if one of them was infinite: `Value(INFINITY) * Value(2)`. Expressions were not affected.
+  - The descriptions of all functions and operators have the same form: `sin(x) - Returns the sine of x.` They are always English, see [Descriptions of the functions](#descriptions-of-the-functions).
   - `GetDim` was removed because it returned 1 for column vectors but 2 for row vectors. Use `GetRows` and `GetCols` instead.
   - `IPackage::GetPrefix` was removed because it was never used. Remove it from your own packages.
   - Without complex numbers expressions with functions are evaluated faster, especially if the result is `nan`
@@ -208,6 +209,20 @@ ParserX p({.messages = messagesFrench});
 ```
 
 Missing texts are English. `static_assert(IsComplete(messagesFrench));` reports them when compiling. The table must exist as long as the parser and its errors. Errors that do not come from a parser are always English, for example `parser.Eval().GetString()` if the result is a number.
+
+### Descriptions of the functions
+
+`GetDesc` returns an English description of each function. For another language write a table with the names of the functions:
+
+```cpp
+const std::map<std::string, std::string> french = {{"sin", "sin(x) - Retourne le sinus de x."}};
+
+for (const auto &[name, fun] : parser.GetFun())
+{
+    const auto it = french.find(name);
+    std::cout << (it != french.end() ? it->second : fun->AsICallback()->GetDesc()) << "\n";
+}
+```
 
 ### Using another linear algebra library
 

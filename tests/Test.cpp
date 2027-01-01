@@ -4606,7 +4606,12 @@ int ParserTester::TestInterface()
         for (ICallback *pCallback : callbacks)
         {
             const std::string &sIdent = pCallback->GetIdent();
-            check(std::string(pCallback->GetDesc()).length() > 0, "description of " + sIdent);
+            // "sin(x) - Returns the sine of x."
+            const std::string sDesc = pCallback->GetDesc(), sCall = sDesc.substr(0, sDesc.find(" - "));
+            check(sCall != sDesc && sDesc.back() == '.', "description of " + sIdent);
+            if (pCallback->GetCode() == cmFUNC)
+                check((" " + sCall).find(" " + sIdent + "(") != std::string::npos,
+                      "call in the description of " + sIdent);
             check(pCallback->AsciiDump().find(sIdent) != std::string::npos, "AsciiDump of " + sIdent);
 
             const ptr_tok_type copy(pCallback->Clone());

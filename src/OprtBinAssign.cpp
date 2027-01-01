@@ -75,7 +75,7 @@ OprtAssign::OprtAssign()
 }
 
 //---------------------------------------------------------------------
-const char *OprtAssign::GetDesc() const { return "'=' assignement operator"; }
+const char *OprtAssign::GetDesc() const { return "x=y - Assigns y to the variable x."; }
 
 //---------------------------------------------------------------------
 IToken *OprtAssign::Clone() const { return new OprtAssign(*this); }
@@ -115,7 +115,10 @@ void OprtMultiAssign::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //---------------------------------------------------------------------
-const char *OprtMultiAssign::GetDesc() const { return "'[a,b]=' multiple assignment operator"; }
+const char *OprtMultiAssign::GetDesc() const
+{
+    return "[a, b]=f(x) - Assigns the return values of a function to several variables.";
+}
 
 //---------------------------------------------------------------------
 IToken *OprtMultiAssign::Clone() const { return new OprtMultiAssign(*this); }
@@ -141,7 +144,7 @@ void OprtAssignAdd::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //---------------------------------------------------------------------
-const char *OprtAssignAdd::GetDesc() const { return "assignement operator"; }
+const char *OprtAssignAdd::GetDesc() const { return "x+=y - Adds y to the variable x."; }
 
 //---------------------------------------------------------------------
 IToken *OprtAssignAdd::Clone() const { return new OprtAssignAdd(*this); }
@@ -167,7 +170,7 @@ void OprtAssignSub::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //---------------------------------------------------------------------
-const char *OprtAssignSub::GetDesc() const { return "assignement operator"; }
+const char *OprtAssignSub::GetDesc() const { return "x-=y - Subtracts y from the variable x."; }
 
 //---------------------------------------------------------------------
 IToken *OprtAssignSub::Clone() const { return new OprtAssignSub(*this); }
@@ -196,7 +199,7 @@ void OprtAssignMul::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //---------------------------------------------------------------------
-const char *OprtAssignMul::GetDesc() const { return "multiply and assign operator"; }
+const char *OprtAssignMul::GetDesc() const { return "x*=y - Multiplies the variable x by y."; }
 
 //---------------------------------------------------------------------
 IToken *OprtAssignMul::Clone() const { return new OprtAssignMul(*this); }
@@ -224,7 +227,7 @@ void OprtAssignDiv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *OprtAssignDiv::GetDesc() const { return "multiply and divide operator"; }
+const char *OprtAssignDiv::GetDesc() const { return "x/=y - Divides the variable x by y."; }
 
 //------------------------------------------------------------------------------
 IToken *OprtAssignDiv::Clone() const { return new OprtAssignDiv(*this); }

@@ -55,7 +55,7 @@ void OprtStrAdd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtStrAdd::GetDesc() const { return "string concatenation"; }
+const char *OprtStrAdd::GetDesc() const { return "a//b - Returns the strings a and b joined together."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtStrAdd::Clone() const { return new OprtStrAdd(*this); }
@@ -110,12 +110,12 @@ OprtGE::OprtGE()
     SetRealForm(roCOMPARE, MUP_REAL_COMPARE(>=));
 }
 
-MUP_COMPARE_OPRT(OprtEQ, ==, "equals operator")
-MUP_COMPARE_OPRT(OprtNEQ, !=, "not equal operator")
-MUP_COMPARE_OPRT(OprtLT, <, "less than operator")
-MUP_COMPARE_OPRT(OprtGT, >, "greater than operator")
-MUP_COMPARE_OPRT(OprtLE, <=, "less or equal operator")
-MUP_COMPARE_OPRT(OprtGE, >=, "greater or equal operator")
+MUP_COMPARE_OPRT(OprtEQ, ==, "x==y - Returns true if x and y are equal.")
+MUP_COMPARE_OPRT(OprtNEQ, !=, "x!=y, x~=y - Returns true if x and y are not equal.")
+MUP_COMPARE_OPRT(OprtLT, <, "x<y - Returns true if x is less than y.")
+MUP_COMPARE_OPRT(OprtGT, >, "x>y - Returns true if x is greater than y.")
+MUP_COMPARE_OPRT(OprtLE, <=, "x<=y - Returns true if x is less than or equal to y.")
+MUP_COMPARE_OPRT(OprtGE, >=, "x>=y - Returns true if x is greater than or equal to y.")
 
 #undef MUP_COMPARE_OPRT
 #undef MUP_REAL_COMPARE
@@ -182,7 +182,10 @@ void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtAnd::GetDesc() const { return "bitwise and for integers, logical and for boolean values"; }
+const char *OprtAnd::GetDesc() const
+{
+    return "x&y - Returns the bitwise and of integers or the logical and of boolean values.";
+}
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtAnd::Clone() const { return new OprtAnd(*this); }
@@ -234,7 +237,10 @@ void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtOr::GetDesc() const { return "bitwise or for integers, logical or for boolean values"; }
+const char *OprtOr::GetDesc() const
+{
+    return "x|y - Returns the bitwise or of integers or the logical or of boolean values.";
+}
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtOr::Clone() const { return new OprtOr(*this); }
@@ -257,7 +263,7 @@ void OprtLogicOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtLogicOr::GetDesc() const { return "logical or"; }
+const char *OprtLogicOr::GetDesc() const { return "x||y - Returns true if x or y is true."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtLogicOr::Clone() const { return new OprtLogicOr(*this); }
@@ -280,7 +286,7 @@ void OprtLogicAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtLogicAnd::GetDesc() const { return "logical and"; }
+const char *OprtLogicAnd::GetDesc() const { return "x&&y - Returns true if x and y are true."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtLogicAnd::Clone() const { return new OprtLogicAnd(*this); }
@@ -331,7 +337,7 @@ void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtShl::GetDesc() const { return "shift left"; }
+const char *OprtShl::GetDesc() const { return "x<<n - Returns the integer x shifted left by n bits."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtShl::Clone() const { return new OprtShl(*this); }
@@ -378,7 +384,7 @@ void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtShr::GetDesc() const { return "shift right"; }
+const char *OprtShr::GetDesc() const { return "x>>n - Returns the integer x shifted right by n bits."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtShr::Clone() const { return new OprtShr(*this); }
@@ -403,7 +409,7 @@ void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtNot::GetDesc() const { return "~x, not x - logical not"; }
+const char *OprtNot::GetDesc() const { return "~x, not x - Returns true if x is false."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtNot::Clone() const { return new OprtNot(*this); }
@@ -439,7 +445,7 @@ void OprtCastToFloat::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtCastToFloat::GetDesc() const { return "cast a value into a floating point number"; }
+const char *OprtCastToFloat::GetDesc() const { return "(float)x - Returns x as a floating point number."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtCastToFloat::Clone() const { return new OprtCastToFloat(*this); }
@@ -475,7 +481,7 @@ void OprtCastToInt::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtCastToInt::GetDesc() const { return "cast a value into a floating point number"; }
+const char *OprtCastToInt::GetDesc() const { return "(int)x - Returns the integer part of x."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtCastToInt::Clone() const { return new OprtCastToInt(*this); }

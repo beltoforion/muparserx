@@ -72,7 +72,8 @@ void OprtTranspose::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 //-------------------------------------------------------------------------------------------------
 const char *OprtTranspose::GetDesc() const
 {
-    return m_bConjugate ? "foo' - Complex conjugate transpose of a matrix." : "foo.' - Transpose of a matrix.";
+    return m_bConjugate ? "A' - Returns the complex conjugate transpose of a matrix."
+                        : "A.' - Returns the transpose of a matrix.";
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -153,7 +154,7 @@ void OprtCreateArray::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtCreateArray::GetDesc() const { return "[,;] - Array construction operator."; }
+const char *OprtCreateArray::GetDesc() const { return "[a, b; c, d] - Returns a matrix with the given elements."; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtCreateArray::Clone() const { return new OprtCreateArray(*this); }
@@ -215,7 +216,7 @@ void OprtColon::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtColon::GetDesc() const { return "a:b, a:step:b - Creates a row vector from a range"; }
+const char *OprtColon::GetDesc() const { return "a:b, a:step:b - Returns a row vector with the numbers from a to b."; }
 
 //-----------------------------------------------------------
 IToken *OprtColon::Clone() const { return new OprtColon(*this); }
@@ -246,7 +247,8 @@ void OprtLeftDiv::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 //-----------------------------------------------------------------------------------------------
 const char *OprtLeftDiv::GetDesc() const
 {
-    return "A\\b - Solves the linear system A*x = b. Returns the least squares solution if A is not a square matrix.";
+    return "A\\b - Returns the solution of the linear system A*x=b or the least squares solution if A is not a square "
+           "matrix.";
 }
 
 //-----------------------------------------------------------------------------------------------

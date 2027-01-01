@@ -67,7 +67,7 @@ void OprtSign::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *OprtSign::GetDesc() const { return "-x - negative sign operator"; }
+const char *OprtSign::GetDesc() const { return "-x - Returns x with the opposite sign."; }
 
 //------------------------------------------------------------------------------
 IToken *OprtSign::Clone() const { return new OprtSign(*this); }
@@ -104,7 +104,7 @@ void OprtSignPos::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
 }
 
 //------------------------------------------------------------------------------
-const char *OprtSignPos::GetDesc() const { return "+x - positive sign operator"; }
+const char *OprtSignPos::GetDesc() const { return "+x - Returns x."; }
 
 //------------------------------------------------------------------------------
 IToken *OprtSignPos::Clone() const { return new OprtSignPos(*this); }
@@ -139,7 +139,7 @@ void OprtAdd::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtAdd::GetDesc() const { return "x+y - Addition for noncomplex values"; }
+const char *OprtAdd::GetDesc() const { return "x+y - Returns the sum of x and y."; }
 
 //-----------------------------------------------------------
 IToken *OprtAdd::Clone() const { return new OprtAdd(*this); }
@@ -174,7 +174,7 @@ void OprtSub::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtSub::GetDesc() const { return "subtraction"; }
+const char *OprtSub::GetDesc() const { return "x-y - Returns the difference of x and y."; }
 
 //-----------------------------------------------------------
 IToken *OprtSub::Clone() const { return new OprtSub(*this); }
@@ -213,7 +213,7 @@ void OprtMul::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtMul::GetDesc() const { return "multiplication"; }
+const char *OprtMul::GetDesc() const { return "x*y - Returns the product of x and y."; }
 
 //-----------------------------------------------------------
 IToken *OprtMul::Clone() const { return new OprtMul(*this); }
@@ -254,7 +254,7 @@ void OprtDiv::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
 }
 
 //-----------------------------------------------------------
-const char *OprtDiv::GetDesc() const { return "division"; }
+const char *OprtDiv::GetDesc() const { return "x/y - Returns the quotient of x and y."; }
 
 //-----------------------------------------------------------
 IToken *OprtDiv::Clone() const { return new OprtDiv(*this); }
@@ -293,7 +293,7 @@ void OprtPow::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
 //-----------------------------------------------------------
 const char *OprtPow::GetDesc() const
 {
-    return "x^y - Raises x to the power of y. x may be a square matrix if y is an integer.";
+    return "x^y - Returns x to the power of y. x may be a square matrix if y is an integer.";
 }
 
 //-----------------------------------------------------------
