@@ -288,7 +288,7 @@ public:
         console() << "\nParser functions:\n";
         console() << "----------------\n";
 
-        fun_maptype fmap = parser.GetFunDef();
+        fun_maptype fmap = parser.GetFun();
         if (!fmap.size())
         {
             console() << "No functions defined\n";

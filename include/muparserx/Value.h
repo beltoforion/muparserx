@@ -63,6 +63,10 @@ public:
     Value(const char *val);
     Value(const cmplx_type &v);
     Value(const matrix_type &val);
+    template <other_int_type T>
+    Value(T val)
+        : Value(static_cast<float_type>(val))
+    {}
 #ifdef MUP_LONG_DOUBLE
     Value(double val)
         : Value(static_cast<float_type>(val))
@@ -98,6 +102,7 @@ public:
     IValue &operator=(const matrix_type &a_vVal) override;
     IValue &operator=(const cmplx_type &val) override;
     virtual IValue &operator=(const char *a_szVal);
+    template <other_int_type T> IValue &operator=(T val) { return *this = static_cast<float_type>(val); }
 #ifdef MUP_LONG_DOUBLE
     IValue &operator=(double val) { return *this = static_cast<float_type>(val); }
 #endif
@@ -136,11 +141,11 @@ public:
     }
 
     // Conversion operators
-    operator cmplx_type();
-    operator int_type();
-    operator std::string();
-    operator float_type();
-    operator bool();
+    operator cmplx_type() const;
+    operator int_type() const;
+    operator std::string() const;
+    operator float_type() const;
+    operator bool() const;
 
 private:
     cmplx_type m_val;     ///< Member variable for storing the value of complex, float, int and boolean values

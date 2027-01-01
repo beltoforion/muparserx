@@ -70,7 +70,4 @@ void PackageMatrix::AddToParser(ParserXBase *pParser)
 //------------------------------------------------------------------------------
 std::string PackageMatrix::GetDesc() const { return "Operators and functions for matrix operations"; }
 
-//------------------------------------------------------------------------------
-std::string PackageMatrix::GetPrefix() const { return ""; }
-
 } // namespace mup

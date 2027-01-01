@@ -64,6 +64,12 @@ namespace mup
 std::ostream &operator<<(std::ostream &a_Stream, const IValue &a_Val) { return a_Stream << a_Val.ToString(); }
 
 //---------------------------------------------------------------------------------------------
+Value operator+(const IValue &lhs, const IValue &rhs) { return Value(lhs) += rhs; }
+
+//---------------------------------------------------------------------------------------------
+Value operator-(const IValue &lhs, const IValue &rhs) { return Value(lhs) -= rhs; }
+
+//---------------------------------------------------------------------------------------------
 Value operator*(const IValue &lhs, const IValue &rhs) { return Value(lhs) *= rhs; }
 
 //---------------------------------------------------------------------------

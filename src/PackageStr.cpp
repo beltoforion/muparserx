@@ -64,7 +64,4 @@ void PackageStr::AddToParser(ParserXBase *pParser)
 //------------------------------------------------------------------------------
 std::string PackageStr::GetDesc() const { return "A package for string operations."; }
 
-//------------------------------------------------------------------------------
-std::string PackageStr::GetPrefix() const { return ""; }
-
 } // namespace mup

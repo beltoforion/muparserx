@@ -4509,7 +4509,7 @@ int ParserTester::TestInterface()
         p.SetExpr("a+undef1!+undef2");
         check(p.GetExprVar().size() == 3 && p.GetVar().size() == 1, "GetExprVar");
         check(p.GetExpr() == "a+undef1!+undef2", "GetExpr");
-        check(p.GetConst().count("pi") == 1 && p.GetFunDef().count("sin") == 1, "GetConst and GetFunDef");
+        check(p.GetConst().count("pi") == 1 && p.GetFun().count("sin") == 1, "GetConst and GetFun");
         check(ParserXBase::GetVersion().substr(0, 2) == "5.", "GetVersion");
 
         p.SetExpr("parserid()");
@@ -4638,7 +4638,6 @@ int ParserTester::TestInterface()
     for (IPackage *pPackage : {PackageCmplx::Instance(), PackageCommon::Instance(), PackageMatrix::Instance(),
                                PackageNonCmplx::Instance(), PackageStr::Instance(), PackageUnit::Instance()})
     {
-        check(pPackage->GetPrefix().empty(), "prefix of a package");
         pPackage->GetDesc();
     }
 
@@ -4836,6 +4835,10 @@ int ParserTester::TestValueOprt()
 
         val = (int_type)3;
         check(val.GetType() == 'i' && val.GetInteger() == 3, sWhat + "= integer");
+        val = 4;
+        check(val.GetType() == 'i' && val.GetInteger() == 4, sWhat + "= int");
+        val = 5u;
+        check(val.GetType() == 'i' && val.GetInteger() == 5, sWhat + "= unsigned");
         val = 2.5;
         check(val.GetType() == 'f' && val.GetFloat() == 2.5, sWhat + "= double");
         val += Value(0.5);
@@ -4878,6 +4881,24 @@ int ParserTester::TestValueOprt()
         check(fails([&] { val = static_cast<const IValue &>(Value()); }), sWhat + "= void");
     }
 
+    // Integers of any type, sums and differences
+    {
+        const Value one = 1, two = (short)2, big = std::uint64_t(1) << 63, a = "a", b = "b";
+        check(one.GetType() == 'i' && one.GetInteger() == 1 && two.GetInteger() == 2, "integers");
+        check(Value(-3).GetInteger() == -3 && Value(0).GetType() == 'i' && Value('m').GetType() == 'm',
+              "more integers");
+        check(big.GetFloat() == std::pow((float_type)2, 63), "integer exceeding int_type");
+        check(one + two == Value(3) && one - two == Value(-1) && two * two == Value(4), "+, - and * of numbers");
+        check((a + b).GetString() == "ab" && fails([&] { a - b; }) && fails([&] { one + a; }), "+ and - of strings");
+        check((matrix + matrix).At(0, 1).GetFloat() == 10 && matrix - matrix == Value(2, 2, 0.), "+ and - of matrices");
+        check(one.GetInteger() == 1 && matrix.At(0, 1).GetFloat() == 5, "operands are not changed");
+
+        ParserX p;
+        p.DefineConst("n", 7);
+        p.SetExpr("n+1");
+        check(p.Eval().GetInteger() == 8, "constant defined by an int");
+    }
+
     // Comparisons
     {
         const Value one(1.), two(2.), a("a"), b("b"), yes(true), no(false), none, i(cmplx_type(1, 1));
@@ -4918,7 +4939,7 @@ int ParserTester::TestValueOprt()
 
     // Conversions
     {
-        Value number(3.), text("abc"), yes(true), complex(cmplx_type(1, 2));
+        const Value number(3.), text("abc"), yes(true), complex(cmplx_type(1, 2));
         check(static_cast<float_type>(number) == 3 && static_cast<int_type>(number) == 3, "conversion to a number");
         check(static_cast<std::string>(text) == "abc" && static_cast<bool>(yes), "conversion to string and bool");
         check(static_cast<cmplx_type>(complex) == cmplx_type(1, 2), "conversion to a complex number");

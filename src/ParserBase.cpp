@@ -250,15 +250,6 @@ const IValue &ParserXBase::EvalWithEngine(parse_function_type engine) const
 }
 
 //---------------------------------------------------------------------------
-/** \brief Return the strings of all Operator identifiers.
-      \return Returns a pointer to the c_DefaultOprt array of const char *.
-      \throw nothrow
-
-      GetOprt is a const function returning a pinter to an array of const char pointers.
-      */
-const char **ParserXBase::GetOprtDef() const { return (const char **)(&c_DefaultOprt[0]); }
-
-//---------------------------------------------------------------------------
 /** \brief Define the set of valid characters to be used in names of
               functions, variables, constants.
               */
@@ -492,7 +483,7 @@ void ParserXBase::DefineConst(const std::string &ident, const Value &val)
 /** \brief Add a callback object to the parser.
         \param a_pFunc Pointer to the intance of a parser callback object
         representing the function.
-        \sa GetFunDef, functions
+        \sa GetFun, functions
 
         The parser takes ownership over the callback object.
         */
@@ -675,7 +666,7 @@ const val_maptype &ParserXBase::GetConst() const { return m_valDef; }
       this map. The Prototype definition is encapsulated in objects of the class FunProt
       one per parser function each associated with function names via a map construct.
       */
-const fun_maptype &ParserXBase::GetFunDef() const { return m_FunDef; }
+const fun_maptype &ParserXBase::GetFun() const { return m_FunDef; }
 
 //---------------------------------------------------------------------------
 /** \brief Retrieve the mathematical expression. */
@@ -1396,7 +1387,7 @@ void ParserXBase::ClearInfixOprt()
 
 //---------------------------------------------------------------------------
 /** \brief Enable the dumping of bytecode amd stack content on the console.
-      \param bDumpCmd Flag to enable dumping of the current bytecode to the console.
+      \param bDumpRPN Flag to enable dumping of the current bytecode to the console.
       \param bDumpStack Flag to enable dumping of the stack content is written to the console.
 
       This function is for debug purposes only!

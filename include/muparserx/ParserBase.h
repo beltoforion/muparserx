@@ -138,7 +138,7 @@ private:
 
 public:
     static std::string GetVersion();
-    static void EnableDebugDump(bool bDumpCmd, bool bDumpRPN);
+    static void EnableDebugDump(bool bDumpRPN, bool bDumpStack);
 
     ParserXBase(const ParserOptions &options = {});
     ParserXBase(const ParserXBase &a_Parser);
@@ -190,10 +190,9 @@ public:
     const var_maptype &GetExprVar() const;
     const var_maptype &GetVar() const;
     const val_maptype &GetConst() const;
-    const fun_maptype &GetFunDef() const;
+    const fun_maptype &GetFun() const;
     const std::string &GetExpr() const;
 
-    const char **GetOprtDef() const;
     void DefineNameChars(const char *a_szCharset);
     void DefineOprtChars(const char *a_szCharset);
     void DefineInfixOprtChars(const char *a_szCharset);

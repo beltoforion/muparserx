@@ -6,7 +6,12 @@
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.
   - The operator `not` is the same as `~`: `not (a>b)`. The name can no longer be used for your own variables. Names like `note` are not affected.
   - The function `remainder` was removed because its name is too similar to `rem`, which returns something else. Use `x-y*round(x/y)` instead.
+  - The name of your own operator in front of a value must be separated from a following name or number: `neg x` instead of `negx`. This applies only to names consisting of letters.
   - `IValue::GetArray` is now `GetMatrix`
+  - `GetFunDef` is now `GetFun` like `GetVar` and `GetConst`. `GetOprtDef` was removed, it returned only brackets and separators.
+  - Values can be created from any type of integer: `Value v = 1;` and `parser.DefineConst("a", 1);` were ambiguous
+  - New operators `+` and `-` for two values. Constant values can be converted into numbers and strings.
+  - `IPackage::GetPrefix` was removed because it was never used. Remove it from your own packages.
   - Without complex numbers expressions with functions are evaluated faster, especially if the result is `nan`
   - Expressions with real numbers are evaluated faster, especially short ones. Equal parts like `sin(a+b)` in `sin(a+b)*(c+sin(a+b))` are usually calculated only once. Your own functions need the flag `IToken::flPURE` for this.
 

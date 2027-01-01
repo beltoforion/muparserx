@@ -93,7 +93,4 @@ void PackageCmplx::AddToParser(ParserXBase *pParser)
 //------------------------------------------------------------------------------
 std::string PackageCmplx::GetDesc() const { return ""; }
 
-//------------------------------------------------------------------------------
-std::string PackageCmplx::GetPrefix() const { return ""; }
-
 } // namespace mup

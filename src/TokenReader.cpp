@@ -430,7 +430,7 @@ int TokenReader::ExtractToken(const char *a_szCharSet, std::string &a_sTok, int 
 */
 bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 {
-    const char **pOprtDef = m_pParser->GetOprtDef(), *szFormula = m_sExpr.c_str();
+    const char **pOprtDef = ParserXBase::c_DefaultOprt, *szFormula = m_sExpr.c_str();
     int i;
 
     if (szFormula[m_nPos] == '{' || szFormula[m_nPos] == '}')

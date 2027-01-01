@@ -106,7 +106,4 @@ void PackageUnit::AddToParser(ParserXBase *pParser) { pParser->AddValueReader(ne
 //------------------------------------------------------------------------------
 std::string PackageUnit::GetDesc() const { return "Numbers with an SI prefix: 5k, 2.5m"; }
 
-//------------------------------------------------------------------------------
-std::string PackageUnit::GetPrefix() const { return ""; }
-
 } // namespace mup

@@ -72,6 +72,7 @@ public:
     virtual IValue &operator=(const cmplx_type &val) = 0;
     virtual IValue &operator=(const matrix_type &val) = 0;
     IValue &operator=(const IValue &ref);
+    template <other_int_type T> IValue &operator=(T val) { return *this = static_cast<float_type>(val); }
 #ifdef MUP_LONG_DOUBLE
     IValue &operator=(double val) { return *this = static_cast<float_type>(val); }
 #endif
@@ -172,6 +173,8 @@ protected:
     ~IValue() override;
 }; // class IValue
 
+Value operator+(const IValue &lhs, const IValue &rhs);
+Value operator-(const IValue &lhs, const IValue &rhs);
 Value operator*(const IValue &lhs, const IValue &rhs);
 
 } // namespace mup

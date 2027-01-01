@@ -753,17 +753,17 @@ void Value::Release()
 void Value::BindToCache(ValueCache *pCache) { m_pCache = pCache; }
 
 //-----------------------------------------------------------------------------------------------
-Value::operator cmplx_type() { return GetComplex(); }
+Value::operator cmplx_type() const { return GetComplex(); }
 
 //-----------------------------------------------------------------------------------------------
-Value::operator int_type() { return GetInteger(); }
+Value::operator int_type() const { return GetInteger(); }
 
 //-----------------------------------------------------------------------------------------------
-Value::operator std::string() { return GetString(); }
+Value::operator std::string() const { return GetString(); }
 
 //-----------------------------------------------------------------------------------------------
-Value::operator float_type() { return GetFloat(); }
+Value::operator float_type() const { return GetFloat(); }
 
 //-----------------------------------------------------------------------------------------------
-Value::operator bool() { return GetBool(); }
+Value::operator bool() const { return GetBool(); }
 } // namespace mup

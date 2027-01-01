@@ -86,7 +86,4 @@ void PackageNonCmplx::AddToParser(ParserXBase *pParser)
 //------------------------------------------------------------------------------
 std::string PackageNonCmplx::GetDesc() const { return ""; }
 
-//------------------------------------------------------------------------------
-std::string PackageNonCmplx::GetPrefix() const { return ""; }
-
 } // namespace mup

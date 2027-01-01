@@ -49,6 +49,7 @@
 #include <cstdlib>
 #include <limits>
 #include <stdexcept>
+#include <type_traits>
 
 //--- muParserX framework ---------------------------------------------------
 #include "SortPred.h" // We need the string utils sorting predicates
@@ -109,6 +110,11 @@ using float_type = double;
 
 /** \brief Parser datatype for integer values. */
 using int_type = std::int64_t;
+
+/** \brief Integers that are not an int_type. They are converted explicitly, otherwise "Value v = 1;" is ambiguous. */
+template <typename T>
+concept other_int_type =
+    std::is_integral_v<T> && !std::is_same_v<T, int_type> && !std::is_same_v<T, bool> && !std::is_same_v<T, char>;
 
 /** \brief Read a floating point number, works like strtod. */
 inline float_type ParseFloat(const char *szNum, char **szEnd)

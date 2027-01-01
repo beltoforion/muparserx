@@ -161,7 +161,4 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
 //------------------------------------------------------------------------------
 std::string PackageCommon::GetDesc() const { return ""; }
 
-//------------------------------------------------------------------------------
-std::string PackageCommon::GetPrefix() const { return ""; }
-
 } // namespace mup

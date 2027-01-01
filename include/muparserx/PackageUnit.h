@@ -61,7 +61,6 @@ public:
     static IPackage *Instance();
     void AddToParser(ParserXBase *pParser) override;
     std::string GetDesc() const override;
-    std::string GetPrefix() const override;
 };
 
 } // namespace mup
