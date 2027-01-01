@@ -2602,6 +2602,7 @@ int ParserTester::TestRealProgram()
         "(a>1 && b<3) ? sqrt(a) : a!=c ? c : 0",
         "a>b ? a : a>b",
         "a>b ? sqrt(b-a) : 1",
+        "a>0 ? sin(a) : cos(b)", // The first alternative checks for NaN and jumps over the second.
         "a && b",
         "(a>b)+1",
         "(a>b)==(b>c)",

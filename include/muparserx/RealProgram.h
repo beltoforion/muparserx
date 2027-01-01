@@ -97,7 +97,7 @@ public:
                 if ((p->nAction & acCHECK) && std::isnan(val) && IsInvalid())
                     return false;
 
-                if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
+                if (p->nAction != acCHECK && (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE)))
                     p += p->nOffset;
             }
         }
