@@ -2100,6 +2100,15 @@ int ParserTester::TestLogic()
         {"true&~false", "true"},
         {"~(a>b) ? 1 : 2", "1"},
         {"[true ~true]", "[true false]"},
+        {"not true", "false"},
+        {"not(a>b)", "true"},
+        {"not true==false", "true"},
+        {"not (va>1)", "[true;false;false]"},
+        {"true and not false or false", "true"},
+        {"true==not false", "true"},
+        {"not (a>b) ? 1 : 2", "1"},
+        {"[true,not true]", "[true false]"},
+        {"[true not true]", "[true false]"},
         // not equal
         {"a~=b", "true"},
         {"a ~= a", "false"},
@@ -2154,6 +2163,10 @@ int ParserTester::TestLogic()
     iNumErr += ThrowTest("va([true;1;false])", ecINDEX_OUT_OF_BOUNDS);
     iNumErr += ThrowTest("va(true)", ecTYPE_CONFLICT_IDX);
     iNumErr += ThrowTest("~1", ecEVAL);
+    iNumErr += ThrowTest("not 1", ecEVAL);
+    iNumErr += ThrowTest("true not true", ecUNEXPECTED_OPERATOR);
+    iNumErr += ThrowTest("nottrue", ecUNASSIGNABLE_TOKEN);
+    iNumErr += ThrowTest("remainder(5,3)", ecUNASSIGNABLE_TOKEN);
     iNumErr += ThrowTest("~va", ecEVAL);
     iNumErr += ThrowTest("true&1", ecEVAL);
     iNumErr += ThrowTest("va&va", ecEVAL);
@@ -2596,6 +2609,7 @@ int ParserTester::TestRealProgram()
         // Conditions
         "a>b",
         "~(a>b)",
+        "not (a>b) and not (b>c)",
         "a>b ? a : b",
         "a>b ? 2*a : b>c ? 3*b : 4*c",
         "(a>b ? a>c : b>c) ? a+b : a-b",
@@ -3799,7 +3813,6 @@ int ParserTester::TestFunctions()
         {"sum(hypot([3 6],[4 8]))", 15.0},
         {"sum(pow([1 2],2))", 5.0},
         {"cbrt(-8)", -2.0},
-        {"remainder(5,3)", -1.0},
         {"atan2(0,1)", 0.0},
         {"prod(2,3,a)", 15.0},
         {"prod(a)", 2.5},
@@ -4422,6 +4435,19 @@ int ParserTester::TestInterface()
         check(error([&] { p.DefinePostfixOprt(new OprtFact); }) == ecFUNOPRT_DEFINED, "DefinePostfixOprt (twice)");
     }
 
+    // Names can start with the name of an operator but must not be equal to it
+    {
+        ParserX p;
+        float_type val = 3;
+        for (const char *szName : {"note", "not_", "not1", "nothing", "notnot"})
+        {
+            p.DefineVar(szName, &val);
+            p.SetExpr(std::string("-") + szName + "+2*" + szName);
+            check(eval(p) == ecNONE && p.EvalFloat() == 3, szName);
+        }
+        check(error([&] { p.DefineVar("not", &val); }) == ecVARIABLE_DEFINED, "variable with the name of an operator");
+    }
+
     // Removing definitions affects expressions that have already been evaluated
     {
         const struct
@@ -4437,6 +4463,7 @@ int ParserTester::TestInterface()
             {"true||false", "||", &ParserXBase::RemoveOprt, &ParserXBase::ClearOprt},
             {"3!", "!", &ParserXBase::RemovePostfixOprt, &ParserXBase::ClearPostfixOprt},
             {"~true", "~", &ParserXBase::RemoveInfixOprt, &ParserXBase::ClearInfixOprt},
+            {"not true", "not", &ParserXBase::RemoveInfixOprt, &ParserXBase::ClearInfixOprt},
         };
 
         for (const auto &test : tests)

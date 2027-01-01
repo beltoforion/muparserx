@@ -109,7 +109,6 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunNormCdf());
     pParser->DefineFun(new FunMod());
     pParser->DefineFun(new FunFmod());
-    pParser->DefineFun(new FunRemainder());
     pParser->DefineFun(new FunCbrt());
     pParser->DefineFun(new FunHypot());
     pParser->DefineFun(new FunAtan2());
@@ -146,6 +145,7 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineInfixOprt(new OprtCastToFloat);
     pParser->DefineInfixOprt(new OprtCastToInt);
     pParser->DefineInfixOprt(new OprtNot);
+    pParser->DefineInfixOprt(new OprtNot("not"));
 
     // postfix operators
     pParser->DefinePostfixOprt(new OprtFact);

@@ -389,8 +389,8 @@ IToken *OprtShr::Clone() const { return new OprtShr(*this); }
 //
 //-----------------------------------------------------------------------------------------------
 
-OprtNot::OprtNot()
-    : IOprtInfix("~", prINFIX)
+OprtNot::OprtNot(const char *szIdent)
+    : IOprtInfix(szIdent, prINFIX)
 {
     SetRealForm(roNOT, [](const float_type *const *pArg) -> float_type { return *pArg[0] == 0; });
 }
@@ -403,7 +403,7 @@ void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 }
 
 //-----------------------------------------------------------------------------------------------
-const char *OprtNot::GetDesc() const { return "~x - logical not"; }
+const char *OprtNot::GetDesc() const { return "~x, not x - logical not"; }
 
 //-----------------------------------------------------------------------------------------------
 IToken *OprtNot::Clone() const { return new OprtNot(*this); }

@@ -4,6 +4,8 @@
 ### Changes since beta 3
 
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.
+  - The operator `not` is the same as `~`: `not (a>b)`. The name can no longer be used for your own variables. Names like `note` are not affected.
+  - The function `remainder` was removed because its name is too similar to `rem`, which returns something else. Use `x-y*round(x/y)` instead.
   - `IValue::GetArray` is now `GetMatrix`
   - Without complex numbers expressions with functions are evaluated faster, especially if the result is `nan`
   - Expressions with real numbers are evaluated faster, especially short ones. Equal parts like `sin(a+b)` in `sin(a+b)*(c+sin(a+b))` are usually calculated only once. Your own functions need the flag `IToken::flPURE` for this.
@@ -118,6 +120,7 @@
 | `strlen(s)`, `str2dbl(s)` | `strlength(s)`, `str2double(s)` | |
 | `toupper(s)`, `tolower(s)` | `upper(s)`, `lower(s)` | |
 | `fmod(x,y)` | `rem(x,y)` | `mod(x,y)` has the sign of y. |
+| `remainder(x,y)` | `x-y*round(x/y)` | The sign may differ if x/y is exactly between two integers. |
 | `arg(z)` | `angle(z)` | |
 | `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
 | `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
@@ -127,7 +130,7 @@
   - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
   - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.
   - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
-  - `end` is a reserved name. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn, randi, dot, cross, rem, angle, strlength, upper, lower and str2double.
+  - `end` is a reserved name and `not` is an operator. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn, randi, dot, cross, rem, angle, strlength, upper, lower and str2double.
   - Results with a single element are always scalars.
   - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray()` is now `GetMatrix()`. `GetMatrix().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetMatrix().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
   - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.

@@ -687,9 +687,16 @@ bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
     {
         // iteraterate over all infix operator strings
         // (in reverse order to find the longest match first, see IsPostOpTok)
+        const std::string nameChars = m_pParser->ValidNameChars();
+        const auto isNameChar = [&](char c) { return nameChars.find(c) != std::string::npos; };
         for (auto item = m_pInfixOprtDef->crbegin(); item != m_pInfixOprtDef->crend(); ++item)
         {
             if (!sTok.starts_with(item->first))
+                continue;
+
+            // "note" is a name and not the operator "not"
+            const std::size_t end = m_nPos + item->first.length();
+            if (end < m_sExpr.length() && isNameChar(item->first.back()) && isNameChar(m_sExpr[end]))
                 continue;
 
             a_Tok = ptr_tok_type(item->second->Clone());

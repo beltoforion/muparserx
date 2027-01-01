@@ -207,7 +207,7 @@ public:
 class OprtNot : public IOprtInfix
 {
 public:
-    OprtNot();
+    OprtNot(const char *szIdent = "~");
     void Eval(ptr_val_type *stack, int argc, int nret) override;
     const char *GetDesc() const override;
     IToken *Clone() const override;
