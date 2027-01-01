@@ -73,7 +73,15 @@ public:
     Value(int_type m, float_type v);
     Value(int_type m, int_type n, float_type v);
 
-    Value(const Value &a_Val);
+    Value(const Value &a_Val)
+        : IValue(cmVAL)
+        , m_psVal(nullptr)
+        , m_pvVal(nullptr)
+        , m_pCache(nullptr)
+    {
+        Assign(a_Val);
+    }
+
     Value(const IValue &a_Val);
     Value &operator=(const Value &a_Val);
 
@@ -143,7 +151,21 @@ private:
     ValueCache *m_pCache; ///< Pointer to the Value Cache
 
     void CheckType(char a_cType) const;
-    void Assign(const Value &a_Val);
+
+    // Keep scalar copies inline. Only strings and matrices need storage management.
+    void Assign(const Value &ref)
+    {
+        if (this == &ref)
+            return;
+
+        m_val = ref.m_val;
+        m_cType = ref.m_cType;
+        m_iFlags = ref.m_iFlags;
+        if (m_psVal || m_pvVal || ref.m_psVal || ref.m_pvVal)
+            AssignStorage(ref);
+    }
+
+    void AssignStorage(const Value &ref);
     void Reset();
 
     void Release() override;

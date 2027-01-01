@@ -163,16 +163,6 @@ Value::Value(const matrix_type &val)
 {}
 
 //---------------------------------------------------------------------------
-Value::Value(const Value &a_Val)
-    : IValue(cmVAL)
-    , m_psVal(nullptr)
-    , m_pvVal(nullptr)
-    , m_pCache(nullptr)
-{
-    Assign(a_Val);
-}
-
-//---------------------------------------------------------------------------
 Value::Value(const IValue &a_Val)
     : IValue(cmVAL)
     , m_psVal(nullptr)
@@ -287,16 +277,8 @@ IToken *Value::Clone() const { return new Value(*this); }
 Value *Value::AsValue() { return this; }
 
 //---------------------------------------------------------------------------
-/** \brief Copy constructor. */
-void Value::Assign(const Value &ref)
+void Value::AssignStorage(const Value &ref)
 {
-    if (this == &ref)
-        return;
-
-    m_val = ref.m_val;
-    m_cType = ref.m_cType;
-    m_iFlags = ref.m_iFlags;
-
     // allocate room for a string
     if (ref.m_psVal)
     {

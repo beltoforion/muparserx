@@ -4693,6 +4693,21 @@ int ParserTester::TestValueOprt()
     Value matrix(2, 2, 1.);
     matrix.At(0, 1) = 5.;
 
+    // A copy owns its data and starts with a fresh token identity.
+    {
+        Value original(cmplx_type(1, 2));
+        original.SetIdent("original");
+        const Value scalar(original);
+        original = "text";
+        const Value text(original);
+        original = matrix;
+        Value copy(original);
+        original.At(0, 1) = 7.;
+        check(scalar.GetComplex() == cmplx_type(1, 2) && scalar.GetIdent().empty(), "copy of a scalar");
+        check(text.GetString() == "text", "copy of a string");
+        check(copy.At(0, 1).GetFloat() == 5, "copy of a matrix");
+    }
+
     // Values and variables must behave in the same way
     for (bool bVariable : {false, true})
     {
