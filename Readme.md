@@ -61,7 +61,27 @@ ctest --test-dir build -C Release
 
 `cmake --install build` installs the library. Other projects find it with `find_package(muparserx CONFIG REQUIRED)`.
 
-The option `-DMUPARSERX_LONG_DOUBLE=ON` selects `long double` instead of `double`. This is more precise on x86 with GCC or Clang, but basic arithmetic takes about twice as long and functions like `sin` more than ten times as long. Variables must be of type `mup::float_type` then and the library is named `muparserxl`.
+The option `-DMUPARSERX_LONG_DOUBLE=ON` selects `long double` instead of `double`. This is more precise on x86 with GCC or Clang, but basic arithmetic takes about twice as long and functions like `sin` more than ten times as long. Variables must be of type `mup::float_type` then. The library and its package are named `muparserxl`: `find_package(muparserxl CONFIG REQUIRED)` provides the target `muparserxl::muparserxl`. Both variants can be installed at the same time.
+
+### Packaging for Linux distributions
+
+```
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_EXAMPLES=OFF -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+ctest --test-dir build
+DESTDIR=package cmake --install build --component runtime
+```
+
+| Component | Content |
+|---|---|
+| `runtime` | `libmuparserx.so.5.0` |
+| `dev` | Headers, files for CMake and pkg-config |
+| `cuda` | `libmuparserx_cuda.so` with its header, only with `-DMUPARSERX_CUDA=ON` |
+
+- There are no dependencies apart from the C++ standard library. Nothing is downloaded during the build.
+- Releases with the same major and minor version are binary compatible, the SONAME is `libmuparserx.so.5.0`.
+- `cuda` uses internals of the parser. It must have exactly the same version as `runtime`.
+- `JitSljit.h` requires [sljit](https://github.com/zherczeg/sljit), which is not installed.
 
 ## Speed
 

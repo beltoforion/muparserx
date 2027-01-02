@@ -10,6 +10,9 @@
   - Single assignments to variables bound to `double` run faster.
   - Sums of short products can reuse pure unary function calls across terms and run in a single loop after simplification.
   - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. CUDA errors use `ParserError` and the selected translation.
+  - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
+  - The installation is divided into the components `runtime`, `dev` and `cuda`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
+  - With `MUPARSERX_LONG_DOUBLE` the package for CMake and pkg-config is named `muparserxl` too, the target is `muparserxl::muparserxl`. Both variants can be installed at the same time.
   - The `long_expression_benchmark` target compares evaluation paths with and without common subexpression elimination.
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.
   - The operator `not` is the same as `~`: `not (a>b)`. The name can no longer be used for your own variables. Names like `note` are not affected.

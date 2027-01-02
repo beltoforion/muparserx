@@ -59,6 +59,15 @@ jobs:
     - name: Test the installed library
       run: |
         cmake --install build --config ${{ matrix.build_type }} --prefix "${{ github.workspace }}/installed"
-        cmake -S tests/install -B build_install -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_PREFIX_PATH="${{ github.workspace }}/installed"
+        cmake -S tests/install -B build_install -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_PREFIX_PATH="${{ github.workspace }}/installed" -DMUPARSERX_PACKAGE=${{ matrix.long_double == 'ON' && 'muparserxl' || 'muparserx' }}
         cmake --build build_install --config ${{ matrix.build_type }}
         ctest --test-dir build_install -C ${{ matrix.build_type }} --output-on-failure
+
+  package:
+    runs-on: ubuntu-22.04
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Test the packages for Linux distributions
+      run: tests/install/package.sh build_package

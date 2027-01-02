@@ -27,6 +27,9 @@ option(MUPARSERX_CUDA "Build the CUDA batch evaluator" OFF)
 
 include(GNUInstallDirs)
 
+# Releases with the same major and minor version are binary compatible
+set(so_version ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
+
 ########################################################################
 # Library
 ########################################################################
@@ -46,13 +49,15 @@ set_target_properties(muparserx PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     WINDOWS_EXPORT_ALL_SYMBOLS ON
     VERSION ${PROJECT_VERSION}
-    SOVERSION ${PROJECT_VERSION})
+    SOVERSION ${so_version})
 
-# Programs using the library need the same definition. The name differs because the variants are not compatible.
+# Programs using the library need the same definition. The name of the library and its package differs
+# because the variants are not compatible. Both can be installed at the same time.
 set(library_name muparserx)
 if(MUPARSERX_LONG_DOUBLE)
     set(library_name muparserxl)
-    set_target_properties(muparserx PROPERTIES OUTPUT_NAME ${library_name})
+    set_target_properties(muparserx PROPERTIES OUTPUT_NAME ${library_name} EXPORT_NAME ${library_name})
+    add_library(muparserxl::muparserxl ALIAS muparserx)
     target_compile_definitions(muparserx PUBLIC MUP_LONG_DOUBLE)
     set(pc_cflags " -DMUP_LONG_DOUBLE")
 endif()
@@ -106,7 +111,7 @@ if(MUPARSERX_CUDA)
         POSITION_INDEPENDENT_CODE ON
         WINDOWS_EXPORT_ALL_SYMBOLS ON
         VERSION ${PROJECT_VERSION}
-        SOVERSION ${PROJECT_VERSION})
+        SOVERSION ${so_version})
     target_link_libraries(muparserx_cuda PUBLIC muparserx::muparserx
         PRIVATE CUDA::cuda_driver CUDA::nvrtc $<BUILD_INTERFACE:muparserx_options>)
 endif()
@@ -154,37 +159,41 @@ if(BUILD_TESTS)
 endif()
 
 ########################################################################
-# Installation
+# Installation, the components are
+#   runtime  shared library
+#   dev      headers, static library and the files for CMake and pkg-config
+#   cuda     everything belonging to muparserx_cuda
 ########################################################################
 if(MUPARSERX_INSTALL)
     include(CMakePackageConfigHelpers)
-    set(config_dir ${CMAKE_INSTALL_LIBDIR}/cmake/muparserx)
+    set(config_dir ${CMAKE_INSTALL_LIBDIR}/cmake/${library_name})
 
     install(TARGETS muparserx EXPORT muparserxTargets
-        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-    install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx)
-    install(EXPORT muparserxTargets NAMESPACE muparserx:: DESTINATION ${config_dir})
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT runtime NAMELINK_COMPONENT dev
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT runtime)
+    install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx COMPONENT dev)
+    install(EXPORT muparserxTargets NAMESPACE ${library_name}:: FILE ${library_name}Targets.cmake
+        DESTINATION ${config_dir} COMPONENT dev)
     if(MUPARSERX_CUDA)
         install(TARGETS muparserx_cuda EXPORT muparserxCudaTargets
-            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-        install(FILES ${cuda_header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx)
-        install(EXPORT muparserxCudaTargets NAMESPACE muparserx:: DESTINATION ${config_dir})
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT cuda
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT cuda
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT cuda)
+        install(FILES ${cuda_header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx COMPONENT cuda)
+        install(EXPORT muparserxCudaTargets NAMESPACE muparserx:: DESTINATION ${config_dir} COMPONENT cuda)
     endif()
 
-    configure_package_config_file(cmake/muparserxConfig.cmake.in muparserxConfig.cmake
+    configure_package_config_file(cmake/muparserxConfig.cmake.in ${library_name}Config.cmake
         INSTALL_DESTINATION ${config_dir})
-    write_basic_package_version_file(muparserxConfigVersion.cmake COMPATIBILITY SameMajorVersion)
+    write_basic_package_version_file(${library_name}ConfigVersion.cmake COMPATIBILITY SameMajorVersion)
     install(FILES
-        ${PROJECT_BINARY_DIR}/muparserxConfig.cmake
-        ${PROJECT_BINARY_DIR}/muparserxConfigVersion.cmake
-        DESTINATION ${config_dir})
+        ${PROJECT_BINARY_DIR}/${library_name}Config.cmake
+        ${PROJECT_BINARY_DIR}/${library_name}ConfigVersion.cmake
+        DESTINATION ${config_dir} COMPONENT dev)
 
-    configure_file(cmake/muparserx.pc.in muparserx.pc @ONLY)
-    install(FILES ${PROJECT_BINARY_DIR}/muparserx.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+    configure_file(cmake/muparserx.pc.in ${library_name}.pc @ONLY)
+    install(FILES ${PROJECT_BINARY_DIR}/${library_name}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig COMPONENT dev)
 endif()
 
 message(STATUS "Building muparserx version: ${PROJECT_VERSION}")

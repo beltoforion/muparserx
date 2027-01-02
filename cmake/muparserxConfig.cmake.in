@@ -1,8 +1,9 @@
 @PACKAGE_INIT@
 
-include("${CMAKE_CURRENT_LIST_DIR}/muparserxTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/@library_name@Targets.cmake")
 
-if("cuda" IN_LIST muparserx_FIND_COMPONENTS AND @MUPARSERX_CUDA@)
+# The CUDA backend can be installed separately
+if("cuda" IN_LIST muparserx_FIND_COMPONENTS AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/muparserxCudaTargets.cmake")
     if(muparserx_FIND_REQUIRED_cuda)
         include(CMakeFindDependencyMacro)
         find_dependency(CUDAToolkit 11.2)
@@ -14,4 +15,4 @@ if("cuda" IN_LIST muparserx_FIND_COMPONENTS AND @MUPARSERX_CUDA@)
         set(muparserx_cuda_FOUND TRUE)
     endif()
 endif()
-check_required_components(muparserx)
+check_required_components(@library_name@)

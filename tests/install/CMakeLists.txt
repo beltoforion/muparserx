@@ -3,8 +3,9 @@ cmake_minimum_required(VERSION 3.17)
 project(muparserx_install_test LANGUAGES CXX)
 enable_testing()
 
-find_package(muparserx 5 CONFIG REQUIRED)
+set(MUPARSERX_PACKAGE muparserx CACHE STRING "muparserx or muparserxl, the variant using long double")
+find_package(${MUPARSERX_PACKAGE} 5 CONFIG REQUIRED)
 
 add_executable(install_test main.cpp)
-target_link_libraries(install_test PRIVATE muparserx::muparserx)
+target_link_libraries(install_test PRIVATE ${MUPARSERX_PACKAGE}::${MUPARSERX_PACKAGE})
 add_test(NAME install_test COMMAND install_test)
