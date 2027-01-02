@@ -148,6 +148,28 @@ public:
     const IValue &Eval() const;
     float_type EvalFloat() const;
 
+    /** \brief Compile a separate evaluator for a batch of input points.
+
+        The compiler may use the bytecode during this call only. Parsing a copy keeps
+        the scalar evaluator intact and avoids running the expression to compile it.
+      */
+    template <class Compiler> auto CompileBatch(const Compiler &compiler) const
+    {
+        ParserXBase copy(*this);
+        try
+        {
+            copy.CreateRPN();
+            if (m_options.optimize)
+                copy.m_rpn.FoldConstants();
+            return compiler.Compile(copy.m_rpn, m_options.optimize);
+        }
+        catch (ParserError &exc)
+        {
+            exc.SetMessages(m_options.messages);
+            throw;
+        }
+    }
+
     void SetExpr(const std::string &a_sExpr);
     void AddValueReader(IValueReader *a_pReader);
 

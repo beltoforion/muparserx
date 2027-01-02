@@ -379,6 +379,22 @@ int ParserTester::TestJit()
         }
     };
 
+    // Exercise the batch compiler interface even in builds without a GPU.
+    struct CountTokens
+    {
+        std::size_t Compile(const RPN &rpn, bool) const { return rpn.GetSize(); }
+    };
+    for (bool optimize : {false, true})
+    {
+        float_type x = 1;
+        ParserX parser({.optimize = optimize});
+        parser.DefineVar("x", &x);
+        parser.SetExpr("x=x+(2*3)");
+        check(parser.CompileBatch(CountTokens{}) == (optimize ? 5 : 7), "batch constant folding");
+        check(x == 1, "batch compilation must not assign to variables");
+        check(parser.EvalFloat() == 7, "scalar evaluation after batch compilation");
+    }
+
     // The implementation used for testing: (a+b)*b, returns c if the result is not a number
     for (bool bFail : {false, true})
     {

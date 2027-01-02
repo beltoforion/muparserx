@@ -94,6 +94,40 @@ An optional just-in-time compiler makes this about 1.6 times as fast for express
 
 Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
 
+## CUDA batch evaluation
+
+Build with `-DMUPARSERX_CUDA=ON` and link `muparserx::cuda`. For an installed library use
+`find_package(muparserx CONFIG REQUIRED COMPONENTS cuda)`. This option requires the CUDA Toolkit
+11.2 or newer with [NVRTC](https://docs.nvidia.com/cuda/nvrtc/) and is incompatible with
+`MUPARSERX_LONG_DOUBLE`. The default build has no CUDA dependency.
+
+```cpp
+#include <muparserx/Parser.h>
+#include <muparserx/JitCuda.h>
+
+int main()
+{
+    mup::ParserX parser({.autoCreateVar = true});
+    parser.SetExpr("sin(x) + y^2 / sqrt(z)");
+    auto gpu = parser.CompileBatch(mup::JitCuda{});
+
+    double x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16}, out[2];
+    gpu.Eval({{"x", x}, {"y", y}, {"z", z}}, out); // 4.5, 4
+}
+```
+
+Compile once and reuse `gpu` for large batches. Each call copies the input columns to the GPU
+and returns the results in host memory. Supply each variable once, in any order, with as many
+`double` values as there are results. The program owns its kernel and reuses its device buffer.
+It can outlive the parser. Use a separate program for each concurrent evaluation.
+
+- `JitCuda{}` uses device 0. Pass a device number to select another GPU.
+- A single expression can use real arithmetic, common math functions, comparisons, logical
+  operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
+- Unsupported expressions such as assignments, matrices, random numbers and custom callbacks
+  throw `std::invalid_argument`. CUDA and NVRTC errors throw `std::runtime_error`.
+- `Eval()` and `EvalFloat()` on the parser still run on the CPU.
+
 ## Documentation
 
 - [Documentation of version 5](https://beltoforion.de/en/muparserx/5.x)

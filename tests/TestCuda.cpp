@@ -1,0 +1,216 @@
+/*
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+  |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026, Ingo Berg
+                                       All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+*/
+
+#include "muparserx/Parser.h"
+#include "muparserx/JitCuda.h"
+#include <cuda.h>
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+
+using namespace mup;
+
+static void Check(bool success, const std::string &message)
+{
+    if (!success)
+        throw std::runtime_error(message);
+}
+
+template <class F> static void Reject(F test, const std::string &message)
+{
+    try
+    {
+        test();
+    }
+    catch (const std::invalid_argument &)
+    {
+        return;
+    }
+    throw std::runtime_error("Expected rejection of " + message);
+}
+
+static void TestUnsupported()
+{
+    double x = 2;
+    ParserX parser;
+    parser.DefineVar("x", &x);
+    for (const char *expr : {"x=3", "x=3\nx+1", "x\nx+2", "rand()+x", "[x,2]", "\"test\""})
+    {
+        parser.SetExpr(expr);
+        Reject([&] { parser.CompileBatch(JitCuda()); }, expr);
+        Check(x == 2, "compilation changed x");
+    }
+
+    class Replacement : public ICallback
+    {
+    public:
+        Replacement()
+            : ICallback(cmFUNC, "sin", 1)
+        {
+            AddFlags(flPURE);
+            SetRealForm(roFUNCTION, MUP_REAL_FUNC(2 *), false);
+        }
+        void Eval(ptr_val_type *stack, int, int) override { Return(stack, 0, 2 * stack[0]->GetFloat()); }
+        const char *GetDesc() const override { return ""; }
+        IToken *Clone() const override { return new Replacement(*this); }
+    };
+
+    parser.RemoveFun("sin");
+    parser.DefineFun(new Replacement);
+    parser.SetExpr("sin(x)");
+    Reject([&] { parser.CompileBatch(JitCuda()); }, "custom sin");
+    Check(parser.EvalFloat() == 4, "custom sin on CPU");
+
+    ParserX complex(pckALL_COMPLEX);
+    complex.DefineVar("x", &x);
+    complex.SetExpr("sqrt(x)");
+    Reject([&] { complex.CompileBatch(JitCuda()); }, "complex sqrt");
+}
+
+static void TestBatch()
+{
+    auto program = [] {
+        double x = 3;
+        ParserX parser;
+        parser.DefineVar("x", &x);
+        parser.DefineVar("y", &x);
+        parser.SetExpr("x - 2*y");
+        Check(parser.EvalFloat() == -3, "initial CPU evaluation");
+        auto gpu = parser.CompileBatch(JitCuda());
+        Check(parser.EvalFloat() == -3 && x == 3, "scalar evaluator after CUDA compilation");
+        parser.SetExpr("0");
+        return gpu;
+    }();
+
+    for (int n : {0, 1, 255, 256, 257, 1000003, 5})
+    {
+        std::vector<double> xs(n), ys(n), out(n);
+        for (int i = 0; i < n; ++i)
+        {
+            xs[i] = i + n;
+            ys[i] = i - 3;
+        }
+        program.Eval({{"y", ys}, {"x", xs}}, out);
+        for (int i = 0; i < n; ++i)
+            Check(out[i] == xs[i] - 2 * ys[i], "wrong batch result");
+    }
+
+    std::vector<double> a = {1, 2}, b = {3, 4};
+    Reject([&] { program.Eval({{"x", a}}, b); }, "missing column");
+    Reject([&] { program.Eval({{"x", a}, {"x", a}}, b); }, "duplicate column");
+    Reject([&] { program.Eval({{"x", a}, {"z", a}}, b); }, "unknown column");
+    Reject([&] { program.Eval({{"x", a}, {"y", {}}}, b); }, "short column");
+    program.Eval({{"x", a}, {"y", b}}, a);
+    Check(a[0] == -5 && a[1] == -6, "in-place results");
+
+    ParserX parser;
+    parser.SetExpr("1/3+pi");
+    auto constant = parser.CompileBatch(JitCuda());
+    constant.Eval({}, b);
+    Check(b[0] == parser.EvalFloat() && b[0] == b[1], "constant");
+
+    ParserX automatic({.autoCreateVar = true});
+    automatic.SetExpr("sin(x) + y^2 / sqrt(z)");
+    auto formula = automatic.CompileBatch(JitCuda());
+    Check(automatic.GetVar().empty(), "batch compilation created scalar variables");
+    const double x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16};
+    formula.Eval({{"x", x}, {"y", y}, {"z", z}}, b);
+    Check(b[0] == 4.5 && b[1] == 4, "automatic variables");
+}
+
+static void TestMath()
+{
+    const double inf = std::numeric_limits<double>::infinity();
+    const std::vector<double> xs = {-inf, -2.5, -1, -0.0, 0.0, 0.3, 1, 1.5, 2, 10, inf, std::nan("")};
+    for (bool optimize : {true, false})
+    {
+        double x = 0;
+        ParserX parser({.optimize = optimize});
+        parser.DefineVar("x", &x);
+        for (const char *expr :
+             {"x", "x^4-x*3+pi", "sin(x)+cos(x)+exp(x)", "sqrt(x)", "log(abs(x))", "x > 0 ? sqrt(x) : -x",
+              "x != 0 && 1/x > 0", "isnan(x) || isinf(x)", "(x > 0 && x < 2 ? sqrt(x) : (x == 0 ? 1 : -x))^2",
+              "x^5 + pow(x, 2)", "mod(x,3)", "min(x,0)", "max(x,2,3)", "sign(x)", "round(x)"})
+        {
+            parser.SetExpr(expr);
+            auto gpu = parser.CompileBatch(JitCuda());
+            std::vector<double> out(xs.size());
+            gpu.Eval({{"x", xs}}, out);
+            for (std::size_t i = 0; i < xs.size(); ++i)
+            {
+                x = xs[i];
+                const auto &value = parser.Eval();
+                const double expected = value.GetType() == 'b' ? value.GetBool() : value.GetFloat();
+                const double actual = out[i];
+                const bool equal = (std::isnan(expected) && std::isnan(actual)) ||
+                                   (expected == actual && std::signbit(expected) == std::signbit(actual)) ||
+                                   (expected != 0 && std::isfinite(expected) &&
+                                    std::abs(actual - expected) <= 1e-12 * std::abs(expected));
+                Check(equal, std::string(expr) + " at " + std::to_string(x) + " expected " + std::to_string(expected) +
+                                 " got " + std::to_string(actual));
+            }
+        }
+    }
+}
+
+int main()
+{
+    try
+    {
+        TestUnsupported();
+        const auto status = cuInit(0);
+        if (status == CUDA_ERROR_NO_DEVICE)
+        {
+            std::cout << "No CUDA device available\n";
+            return 77;
+        }
+        Check(status == CUDA_SUCCESS, "CUDA initialization failed with error " + std::to_string(status));
+        CUcontext before, after;
+        Check(cuCtxGetCurrent(&before) == CUDA_SUCCESS, "initial context");
+        TestBatch();
+        TestMath();
+        Check(cuCtxGetCurrent(&after) == CUDA_SUCCESS && before == after, "CUDA context changed");
+        std::cout << "CUDA batch tests passed\n";
+        return 0;
+    }
+    catch (const ParserError &error)
+    {
+        std::cerr << error.GetMsg() << "\n";
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << error.what() << "\n";
+    }
+    return 1;
+}

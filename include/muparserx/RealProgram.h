@@ -106,6 +106,7 @@ public:
 
 private:
     struct JitGenerator;
+    friend class JitCuda;
 
     bool EvalWithActions(float_type &result);
 

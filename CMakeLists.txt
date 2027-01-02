@@ -23,6 +23,7 @@ option(BUILD_TESTS "Build the tests" ${top_level})
 option(MUPARSERX_INSTALL "Install muparserx" ${top_level})
 option(MUPARSERX_LONG_DOUBLE "Calculate with long double instead of double" OFF)
 option(MUPARSERX_SLJIT "Build sljit and test the just-in-time compiler" OFF)
+option(MUPARSERX_CUDA "Build the CUDA batch evaluator" OFF)
 
 include(GNUInstallDirs)
 
@@ -31,6 +32,8 @@ include(GNUInstallDirs)
 ########################################################################
 file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
 file(GLOB headers CONFIGURE_DEPENDS include/muparserx/*.h)
+set(cuda_header "${CMAKE_CURRENT_SOURCE_DIR}/include/muparserx/JitCuda.h")
+list(REMOVE_ITEM headers "${cuda_header}")
 add_library(muparserx ${sources} ${headers})
 add_library(muparserx::muparserx ALIAS muparserx)
 
@@ -85,6 +88,30 @@ if(MUPARSERX_SLJIT)
 endif()
 
 ########################################################################
+# CUDA kernels are compiled at runtime. Only the optional target needs the toolkit.
+########################################################################
+if(MUPARSERX_CUDA)
+    if(MUPARSERX_LONG_DOUBLE)
+        message(FATAL_ERROR "MUPARSERX_CUDA can not be combined with MUPARSERX_LONG_DOUBLE")
+    endif()
+    find_package(CUDAToolkit 11.2 REQUIRED)
+    if(NOT TARGET CUDA::cuda_driver OR NOT TARGET CUDA::nvrtc)
+        message(FATAL_ERROR "MUPARSERX_CUDA requires the CUDA driver library and NVRTC")
+    endif()
+    add_library(muparserx_cuda src/cuda/JitCuda.cpp src/cuda/CudaProgram.cpp ${cuda_header})
+    add_library(muparserx::cuda ALIAS muparserx_cuda)
+    set_target_properties(muparserx_cuda PROPERTIES
+        EXPORT_NAME cuda
+        CXX_EXTENSIONS OFF
+        POSITION_INDEPENDENT_CODE ON
+        WINDOWS_EXPORT_ALL_SYMBOLS ON
+        VERSION ${PROJECT_VERSION}
+        SOVERSION ${PROJECT_VERSION})
+    target_link_libraries(muparserx_cuda PUBLIC muparserx::muparserx
+        PRIVATE CUDA::cuda_driver CUDA::nvrtc $<BUILD_INTERFACE:muparserx_options>)
+endif()
+
+########################################################################
 # Examples and tests
 ########################################################################
 if(BUILD_EXAMPLES)
@@ -97,6 +124,12 @@ if(BUILD_TESTS)
     add_executable(muparserx_test tests/main.cpp tests/Test.cpp tests/TestJit.cpp)
     target_link_libraries(muparserx_test PRIVATE muparserx::muparserx muparserx_options)
     add_test(NAME muparserx_test COMMAND muparserx_test)
+    if(MUPARSERX_CUDA)
+        add_executable(muparserx_cuda_test tests/TestCuda.cpp)
+        target_link_libraries(muparserx_cuda_test PRIVATE muparserx::cuda muparserx_options CUDA::cuda_driver)
+        add_test(NAME muparserx_cuda_test COMMAND muparserx_cuda_test)
+        set_tests_properties(muparserx_cuda_test PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
     if(MUPARSERX_SLJIT)
         target_link_libraries(muparserx_test PRIVATE muparserx_sljit)
         target_compile_definitions(muparserx_test PRIVATE MUP_TEST_SLJIT)
@@ -116,6 +149,14 @@ if(MUPARSERX_INSTALL)
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx)
     install(EXPORT muparserxTargets NAMESPACE muparserx:: DESTINATION ${config_dir})
+    if(MUPARSERX_CUDA)
+        install(TARGETS muparserx_cuda EXPORT muparserxCudaTargets
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+        install(FILES ${cuda_header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx)
+        install(EXPORT muparserxCudaTargets NAMESPACE muparserx:: DESTINATION ${config_dir})
+    endif()
 
     configure_package_config_file(cmake/muparserxConfig.cmake.in muparserxConfig.cmake
         INSTALL_DESTINATION ${config_dir})
