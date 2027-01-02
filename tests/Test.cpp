@@ -2935,6 +2935,28 @@ int ParserTester::TestRealProgram()
         "(b=a)+1",
         "b+=a",
         "b=a\nb+1",
+        // Several statements
+        "b=a+1; b*c",
+        "b=a+1; c=b*2; b+c",
+        "b=a*2; b=b+c; a-b",
+        "b=a; b=b+1; b=b*2",
+        "b=a+1; c=b+1; b=c+1; a+b+c",
+        "b=a+c; b=b+a+c; b",
+        "b=a+1\n\nb+a",
+        "a+c; b=a-c",
+        "b=a+1; c=a>b ? b : a; b+c",
+        "b=a<c ? a : c; b*b",
+        "b=a+1; b>c ? a : c",
+        "b=a+1; sin(b)*sin(b)+sin(a+1)",
+        "b=c+0; c=a*0; b+c+0",
+        // A boolean value or a complex number is assigned
+        "b=a>c; b ? 1 : 2",
+        "b=a>c; b+1",
+        "b=sqrt(a); b+c",
+        "b=(a<c ? 1 : sqrt(-1)); b+1",
+        // The general engine can not start again once a variable was changed
+        "b=a+1; sqrt(b-c)",
+        "b=a+1; c=2*b; ln(a)+b+c",
         // Not real
         "[a,b]",
         "a+\"a\"",
@@ -3078,13 +3100,16 @@ int ParserTester::TestRealProgram()
     class FunTwice : public ICallback
     {
     public:
-        FunTwice()
+        explicit FunTwice(bool bCheckNan = true)
             : ICallback(cmFUNC, "twice", 1)
         {
-            SetRealForm(roFUNCTION, [](const float_type *const *args) {
-                ++nRealCalls;
-                return 2 * *args[0];
-            });
+            SetRealForm(
+                roFUNCTION,
+                [](const float_type *const *args) {
+                    ++nRealCalls;
+                    return 2 * *args[0];
+                },
+                bCheckNan);
         }
 
         void Eval(ptr_val_type * /*stack*/, int /*argc*/, int /*nret*/) override { throw ParserError("general"); }
@@ -3118,6 +3143,43 @@ int ParserTester::TestRealProgram()
                     *m_stream << "\n  unexpected result or call count for " << expression << ", pure=" << pure;
                     ++iNumErr;
                 }
+            }
+        }
+    }
+
+    // Several statements are evaluated the fast way too, Eval of the callback is never called. After an assignment
+    // this requires a callback that never needs the general engine. The variable v is bound to a value, the other
+    // ones to a double.
+    for (const char *szExpr : {"y=twice(x); z=twice(y)+x; z-y", "y=twice(x); z=twice(y)+x",
+                               "v=twice(x); y=v; z=twice(v)+x", "y=twice(x); v=y; z=twice(v)+x; v=z-y",
+                               "y=x>2 ? twice(x) : x+x; z=y+y+x; z-y", "twice(x); y=twice(x); z=x; z=z+twice(y)"})
+    {
+        float_type x = 0, y = 0, z = 0;
+        Value v = 0.0;
+        ParserX parser;
+        parser.DefineVar("x", &x);
+        parser.DefineVar("y", &y);
+        parser.DefineVar("z", &z);
+        parser.DefineVar("v", Variable(&v));
+        parser.DefineFun(new FunTwice(false));
+        parser.SetExpr(szExpr);
+        for (int i = 1; i <= 4; ++i)
+        {
+            ++ParserTester::c_iCount;
+            x = i, y = 0, z = 0;
+            try
+            {
+                parser.Eval();
+                if (y != 2 * x || z != 5 * x)
+                {
+                    *m_stream << "\n  " << szExpr << " : y=" << y << "; z=" << z << " for x=" << x;
+                    ++iNumErr;
+                }
+            }
+            catch (ParserError &e)
+            {
+                *m_stream << "\n  " << szExpr << " : " << e.GetMsg();
+                ++iNumErr;
             }
         }
     }

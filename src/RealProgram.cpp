@@ -256,10 +256,10 @@ int RealProgram::AddCallback(const RealForm &form, const int *pArg, int nArgs)
 }
 
 //---------------------------------------------------------------------------
-/** \brief Create the expression tree.
-      \return Index of the root node or -1 if the expression can not be evaluated by this class
+/** \brief Create the expression tree of each statement.
+      \return false if the expression can not be evaluated by this class
   */
-int RealProgram::BuildTree(const RPN &rpn)
+bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
 {
     struct Pending
     {
@@ -268,7 +268,9 @@ int RealProgram::BuildTree(const RPN &rpn)
     };
 
     std::vector<int> stack;
-    std::vector<Pending> pending; // Conditions and first alternatives of ?:, first operands of && and ||
+    std::vector<Pending> pending;        // Conditions and first alternatives of ?:, first operands of && and ||
+    std::vector<const Value *> boolVars; // Variables currently holding a boolean value assigned by a statement
+    Statement statement;
     const token_vec_type &tokens = rpn.GetData();
 
     // Move the topmost node to the pending ones
@@ -284,6 +286,18 @@ int RealProgram::BuildTree(const RPN &rpn)
     // Make sure there is exactly one new node on the stack
     const auto isComplete = [&]() { return !pending.empty() && stack.size() == pending.back().stackSize + 1; };
 
+    // The end of a statement
+    const auto finish = [&]() {
+        if (stack.size() != 1 || !pending.empty() || m_nodes[stack[0]].nDepth > MAX_DEPTH)
+            return false;
+
+        statement.root = stack[0];
+        statements.push_back(statement);
+        statement = {};
+        stack.clear();
+        return true;
+    };
+
     for (std::size_t i = 0; i < tokens.size(); ++i)
     {
         IToken *pTok = tokens[i].Get();
@@ -296,7 +310,7 @@ int RealProgram::BuildTree(const RPN &rpn)
             {
                 const char type = pVal->GetType();
                 if (type != 'i' && type != 'f' && type != 'b')
-                    return -1;
+                    return false;
 
                 stack.push_back(AddConst(pVal->GetFloat(), type == 'b'));
                 break;
@@ -304,7 +318,7 @@ int RealProgram::BuildTree(const RPN &rpn)
 
             const Variable *pVariable = dynamic_cast<Variable *>(pVal);
             if (pVariable == nullptr)
-                return -1;
+                return false;
 
             Node node{roVALUE, false};
             node.pReal = pVariable->GetRealPtr();
@@ -313,12 +327,22 @@ int RealProgram::BuildTree(const RPN &rpn)
             {
                 node.pVar = pVariable->GetPtr()->AsValue();
                 if (node.pVar == nullptr)
-                    return -1;
+                    return false;
                 node.pVal = node.pVar->GetRealPtr();
+
+                // The types are checked only once, a previous statement must not turn a number into a boolean value
+                if (!pTok->IsFlagSet(IToken::flTARGET) &&
+                    std::find(boolVars.begin(), boolVars.end(), node.pVar) != boolVars.end())
+                    return false;
             }
             stack.push_back(AddNode(node));
             break;
         }
+
+        case cmNEWLINE:
+            if ((!stack.empty() || !pending.empty()) && !finish())
+                return false;
+            break;
 
         case cmFUNC:
         case cmOPRT_BIN:
@@ -328,18 +352,28 @@ int RealProgram::BuildTree(const RPN &rpn)
             ICallback *pFun = pTok->AsICallback();
             const int nArgs = pFun->GetArgsPresent();
             if (pFun->GetRetsPresent() != 1 || nArgs < 1 || nArgs > (int)stack.size())
-                return -1;
+                return false;
 
-            // An assignment must be the last operation. Nothing can go wrong once it is done.
+            // An assignment must be the last operation of its statement
             if (pFun->GetRealForm().eOp == roASSIGN)
             {
-                m_pTarget = m_nodes[stack[0]].pVar;
-                m_pRealTarget = m_nodes[stack[0]].pReal;
-                if (i + 1 != tokens.size() || stack.size() != 2 || (!m_pTarget && !m_pRealTarget))
-                    return -1;
+                statement.pTarget = m_nodes[stack[0]].pVar;
+                statement.pRealTarget = m_nodes[stack[0]].pReal;
+                const bool bLast = i + 1 == tokens.size() || tokens[i + 1]->GetCode() == cmNEWLINE;
+                const bool bBool = m_nodes[stack.back()].bBool;
+                if (!bLast || stack.size() != 2 || !pending.empty() || (!statement.pTarget && !statement.pRealTarget))
+                    return false;
 
                 // A double can not store a boolean value
-                return (m_pRealTarget && m_nodes[stack[1]].bBool) ? -1 : stack[1];
+                if (statement.pRealTarget && bBool)
+                    return false;
+
+                std::erase(boolVars, statement.pTarget);
+                if (statement.pTarget && bBool)
+                    boolVars.push_back(statement.pTarget);
+
+                stack.erase(stack.begin());
+                break;
             }
 
             if (!pFun->IsFlagSet(IToken::flPURE))
@@ -347,7 +381,7 @@ int RealProgram::BuildTree(const RPN &rpn)
 
             const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
             if (node < 0)
-                return -1;
+                return false;
 
             stack.resize(stack.size() - nArgs);
             stack.push_back(node);
@@ -357,20 +391,20 @@ int RealProgram::BuildTree(const RPN &rpn)
         case cmIF:
         case cmSHORTCUT_BEGIN:
             if (stack.empty() || !m_nodes[stack.back()].bBool)
-                return -1;
+                return false;
             suspend();
             break;
 
         case cmELSE:
             if (!isComplete())
-                return -1;
+                return false;
             suspend();
             break;
 
         case cmENDIF:
         {
             if (!isComplete() || pending.size() < 2)
-                return -1;
+                return false;
 
             Node node{roIF, m_nodes[stack.back()].bBool};
             node.nArgs = 3;
@@ -380,7 +414,7 @@ int RealProgram::BuildTree(const RPN &rpn)
             node.arg[0] = pending.back().node;
             pending.pop_back();
             if (m_nodes[node.arg[1]].bBool != node.bBool)
-                return -1;
+                return false;
 
             stack.back() = AddNode(node);
             break;
@@ -389,7 +423,7 @@ int RealProgram::BuildTree(const RPN &rpn)
         case cmSHORTCUT_END:
         {
             if (!isComplete() || !m_nodes[stack.back()].bBool)
-                return -1;
+                return false;
 
             Node node{pTok->AsIPrecedence()->GetPri() == prLOGIC_OR ? roOR : roAND, true};
             node.nArgs = 2;
@@ -400,11 +434,11 @@ int RealProgram::BuildTree(const RPN &rpn)
             break;
         }
 
-        default: return -1;
+        default: return false;
         }
     }
 
-    return (stack.size() == 1 && pending.empty()) ? stack[0] : -1;
+    return finish();
 }
 
 //---------------------------------------------------------------------------
@@ -439,6 +473,23 @@ bool RealProgram::IsSame(int a, int b) const
     }
 
     return true;
+}
+
+//---------------------------------------------------------------------------
+/** \brief Returns true if a function of this node or below may need the general parser engine. */
+bool RealProgram::HasCheck(int n) const
+{
+    const Node &node = m_nodes[n];
+    if (node.bCheckNan)
+        return true;
+
+    for (int i = 0; i < node.nArgs; ++i)
+    {
+        if ((i == 0 || node.arg[i] != node.arg[i - 1]) && HasCheck(node.arg[i]))
+            return true;
+    }
+
+    return false;
 }
 
 //---------------------------------------------------------------------------
@@ -645,7 +696,8 @@ void RealProgram::SplitIntoFormulas(int n)
 
 //---------------------------------------------------------------------------
 /** \brief Reuse a recent result in the same basic block if the destination is free.
-    Only pure callbacks can be shared. Variables are only written at the end of the program.
+    Only pure callbacks can be shared. Variables are only written at the end of a statement,
+    which is a block of its own.
   */
 const float_type *RealProgram::AddInstruction(Instruction instr)
 {
@@ -714,6 +766,37 @@ int RealProgram::EmitFormula(int n, const float_type **pArg, int &nArgs)
     }
 
     return JoinFormula(node.eOp, size[0], index[0], size[1], index[1]);
+}
+
+//---------------------------------------------------------------------------
+/** \brief Create the instructions for a statement. */
+void RealProgram::EmitStatement(const Statement &statement)
+{
+    m_nBlockStart = (int)m_program.size();
+
+    // A double is the destination of the result, unless a function must be checked before
+    const bool bDirect = statement.pRealTarget != nullptr && !statement.bCheck;
+    float_type *pResult = bDirect ? statement.pRealTarget : &m_values.emplace_back(0);
+    Emit(statement.root, pResult);
+    if (m_pCode != nullptr)
+    {
+        m_program.clear();
+        m_nBlockStart = 0;
+        AddInstruction({m_pCode.get(), {}, pResult, m_pInvalid != nullptr ? acCHECK : 0});
+    }
+
+    if (statement.pTarget != nullptr)
+    {
+        // The instruction calculating the value can assign it unless it may have been skipped
+        if ((int)m_program.size() <= m_nBlockStart || m_program.back().pResult != pResult)
+            AddInstruction({GetFormula(1, 0), {pResult}, pResult});
+
+        m_program.back().nAction |= acSTORE;
+        m_program.back().nOffset = (int)m_stores.size();
+        m_stores.push_back({statement.pTarget, m_nodes[statement.root].bBool});
+    }
+    else if (statement.pRealTarget != nullptr && !bDirect)
+        AddInstruction({GetFormula(1, 0), {pResult}, statement.pRealTarget});
 }
 
 //---------------------------------------------------------------------------
@@ -792,20 +875,18 @@ bool RealProgram::EvalWithActions(float_type &result)
             if ((p->nAction & acCHECK) && std::isnan(val) && IsInvalid())
                 return false;
 
-            if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
+            if (p->nAction & acSTORE)
+            {
+                const Store &store = m_stores[p->nOffset];
+                if (store.bBool)
+                    *store.pTarget = (val != 0);
+                else
+                    *store.pTarget = val;
+            }
+            else if (p->nAction & (val != 0 ? acJUMP_TRUE : acJUMP_FALSE))
                 p += p->nOffset;
         }
     }
-
-    if (m_pTarget != nullptr)
-    {
-        if (m_bBool)
-            *m_pTarget = (val != 0);
-        else
-            *m_pTarget = val;
-    }
-    else if (m_pRealTarget != nullptr)
-        *m_pRealTarget = val;
 
     result = val;
     return true;
@@ -821,8 +902,7 @@ void RealProgram::Reset()
     m_jitArgs.clear();
     m_types.clear();
     m_values.clear();
-    m_pTarget = nullptr;
-    m_pRealTarget = nullptr;
+    m_stores.clear();
     m_nBlockStart = 0;
     m_bCanReuse = true;
     m_bSimple = false;
@@ -837,30 +917,41 @@ void RealProgram::Reset()
 bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
 {
     Reset();
-    int root = BuildTree(rpn);
-    if (root < 0 || m_nodes[root].nDepth > MAX_DEPTH)
+    std::vector<Statement> statements;
+    bool bValid = BuildTree(rpn, statements);
+
+    // Equal constants share their location: simplify all statements before the first intermediate result is created.
+    // Once a variable was changed the general parser engine can not start again.
+    bool bAssigned = false;
+    for (std::size_t i = 0; bValid && i < statements.size(); ++i)
+    {
+        Statement &statement = statements[i];
+        statement.root = Simplify(statement.root);
+        statement.bCheck = HasCheck(statement.root);
+        bValid = !bAssigned || !statement.bCheck;
+        bAssigned = bAssigned || statement.pTarget || statement.pRealTarget;
+    }
+
+    if (!bValid)
     {
         Reset();
         return false;
     }
 
-    root = Simplify(root);
-    if (pJit != nullptr)
-        CompileJit(root, *pJit);
+    if (pJit != nullptr && statements.size() == 1)
+        CompileJit(statements[0].root, *pJit);
 
-    SplitIntoFormulas(root);
-    m_bBool = m_nodes[root].bBool;
-    m_values.push_back(0);
-    Emit(root, &m_values.back());
+    for (const Statement &statement : statements)
+        SplitIntoFormulas(statement.root);
+
+    for (const Statement &statement : statements)
+        EmitStatement(statement);
+
+    // The result of the last instruction is only stored if there are actions
+    const Statement &last = statements.back();
+    m_bBool = m_nodes[last.root].bBool;
     m_nodes.clear();
-
-    if (m_pCode != nullptr)
-    {
-        m_program.clear();
-        AddInstruction({m_pCode.get(), {}, &m_values.back(), m_pInvalid != nullptr ? acCHECK : 0});
-    }
-
-    m_bSimple = !m_pTarget && !m_pRealTarget &&
+    m_bSimple = !last.pTarget && !last.pRealTarget &&
                 std::none_of(m_program.begin(), m_program.end(), [](const Instruction &op) { return op.nAction != 0; });
 
     std::sort(m_types.begin(), m_types.end());

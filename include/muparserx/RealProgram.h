@@ -58,6 +58,10 @@ class RPN;
     a variable is not a real number at the time of the evaluation or if the result of a
     function is not a real number, i.e. sqrt(-1).
 
+    An expression may consist of several statements, each of them may end with an assignment.
+    Once a variable was changed the general parser engine can not start again: no function
+    in the following statements may need it.
+
     A just-in-time compiler can translate the expression into machine code, which is used
     instead of the precompiled formulas then.
   */
@@ -113,9 +117,10 @@ private:
 
     enum EAction
     {
-        acCHECK = 1,     ///< The general parser engine must be used if the result is not a number
-        acJUMP_TRUE = 2, ///< Skip nOffset instructions if the result is not zero
-        acJUMP_FALSE = 4 ///< Skip nOffset instructions if the result is zero
+        acCHECK = 1,      ///< The general parser engine must be used if the result is not a number
+        acJUMP_TRUE = 2,  ///< Skip nOffset instructions if the result is not zero
+        acJUMP_FALSE = 4, ///< Skip nOffset instructions if the result is zero
+        acSTORE = 8       ///< Assign the result to the variable of m_stores[nOffset]
     };
 
     using Arguments = std::array<const float_type *, MAX_OPERANDS>;
@@ -149,6 +154,22 @@ private:
         float_type *pReal = nullptr;      ///< The variable if it is bound to a double
     };
 
+    /** \brief A statement of the expression. */
+    struct Statement
+    {
+        int root = -1;                     ///< The node calculating the value
+        Value *pTarget = nullptr;          ///< Target of an assignment
+        float_type *pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
+        bool bCheck = false;               ///< A function may need the general parser engine
+    };
+
+    /** \brief An assignment to a variable bound to a Value. */
+    struct Store
+    {
+        Value *pTarget;
+        bool bBool; ///< The result is a boolean value
+    };
+
     struct Term
     {
         float_type factor;
@@ -174,7 +195,7 @@ private:
     static constexpr int REUSE_WINDOW = 16; ///< Limit the search for equal constants and instructions
     static constexpr int MAX_DEPTH = 500;   ///< Limits the recursion, deeper trees use the general engine
 
-    int BuildTree(const RPN &rpn);
+    bool BuildTree(const RPN &rpn, std::vector<Statement> &statements);
     int AddNode(const Node &node);
     void UpdateCost(int n);
     int AddConst(float_type val, bool bBool = false);
@@ -183,6 +204,7 @@ private:
     int AddCallback(const RealForm &form, const int *pArg, int nArgs);
     bool IsConst(int n) const;
     bool IsSame(int a, int b) const;
+    bool HasCheck(int n) const;
 
     int Simplify(int n);
     int SimplifySum(int n);
@@ -192,6 +214,7 @@ private:
     void AddTerm(Sum &sum, float_type factor, int n) const;
     void SplitIntoFormulas(int n);
 
+    void EmitStatement(const Statement &statement);
     const float_type *Emit(int n, float_type *pResult = nullptr);
     int EmitFormula(int n, const float_type **pArg, int &nArgs);
     const float_type *AddInstruction(Instruction instr);
@@ -202,13 +225,12 @@ private:
 
     std::vector<Node> m_nodes;
     std::vector<Instruction> m_program;
-    std::vector<const char *> m_types;   ///< The types of the variables
-    std::deque<float_type> m_values;     ///< Constants and intermediate results
-    Value *m_pTarget = nullptr;          ///< Target of an assignment
-    float_type *m_pRealTarget = nullptr; ///< Target of an assignment if it is bound to a double
-    int m_nBlockStart = 0;               ///< First instruction after a jump or at its target
-    bool m_bCanReuse = true;             ///< All callbacks depend only on their arguments
-    bool m_bSimple = false;              ///< No jumps, checks for Nan or assignments
+    std::vector<const char *> m_types; ///< The types of the variables
+    std::deque<float_type> m_values;   ///< Constants and intermediate results
+    std::vector<Store> m_stores;       ///< Assignments to variables bound to a Value
+    int m_nBlockStart = 0;             ///< First instruction of a statement, after a jump or at its target
+    bool m_bCanReuse = true;           ///< All callbacks depend only on their arguments
+    bool m_bSimple = false;            ///< No jumps or checks for Nan, the last statement is no assignment
     bool m_bBool = false;
 
     /// Machine code, m_program is a single call of it. A null pointer if there is none
