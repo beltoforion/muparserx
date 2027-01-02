@@ -5229,7 +5229,16 @@ int ParserTester::TestInterface()
         ParserX small({.maxExpressionLength = 3});
         small.SetExpr("1+2");
         check(small.EvalFloat() == 3, "expression at configured length limit");
-        check(error([&] { small.SetExpr("1+23"); }) == ecEXPRESSION_TOO_LONG, "configured length limit");
+        try
+        {
+            small.SetExpr("1+23");
+            check(false, "configured length limit");
+        }
+        catch (const ParserError &error)
+        {
+            check(error.GetCode() == ecEXPRESSION_TOO_LONG && error.GetMsg().find("3 bytes") != std::string::npos,
+                  "configured byte limit in the error message");
+        }
     }
 
     // The short-product loop must keep the original grouping and read current values.
