@@ -95,6 +95,10 @@ private:
 
     bool CheckTypes() const
     {
+        // Keep the common case of direct double bindings out of the type-check loop.
+        if (m_types.empty()) [[likely]]
+            return true;
+
         for (const char *pType : m_types)
         {
             if (*pType != 'i' && *pType != 'f')
