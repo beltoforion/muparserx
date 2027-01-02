@@ -62,6 +62,7 @@ public:
     using token_buf_type = std::vector<ptr_tok_type>;
 
     static const char *c_ReservedName; ///< The last valid index: v(end)
+    static constexpr char c_DefaultNameChars[] = "0123456789_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 private:
     /** \brief An open bracket. */
@@ -142,6 +143,7 @@ public:
 
     void AddValueReader(IValueReader *a_pReader);
     void AddSynFlags(int flag);
+    bool IsNameChar(char c) const;
     int GetPos() const;
     const std::string &GetExpr() const;
     const var_maptype &GetUsedVar() const;

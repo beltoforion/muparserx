@@ -38,6 +38,8 @@
 #include "IToken.h"
 #include "TokenReader.h"
 
+#include <cstring>
+
 /** \defgroup valreader Value reader classes
 
   This group lists all classes that detect and parse values in an expression string.
@@ -84,6 +86,14 @@ public:
     virtual void SetParent(TokenReader *pTokenReader);
 
 protected:
+    bool IsNameChar(char c) const
+    {
+        if (m_pTokenReader)
+            return m_pTokenReader->IsNameChar(c);
+
+        return c != '\0' && std::strchr(TokenReader::c_DefaultNameChars, c);
+    }
+
 private:
     TokenReader *m_pTokenReader; ///< Pointer to the TokenReader class used for token recognition
 }; // class IValueReader

@@ -110,6 +110,7 @@ ParserXBase::ParserXBase(const ParserOptions &options)
     if (m_options.seed)
         m_pRandom = std::make_unique<std::mt19937_64>(*m_options.seed);
 
+    DefineNameChars(TokenReader::c_DefaultNameChars);
     InitTokenReader();
 }
 
