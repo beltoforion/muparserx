@@ -33,9 +33,10 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include "muparserx/IValReader.h"
-#include "muparserx/TokenReader.h"
+#include "TokenReader.h"
 
 #include <cassert>
+#include <cstring>
 
 namespace mup
 {
@@ -56,6 +57,14 @@ void IValueReader::SetParent(TokenReader *pTokenReader)
 {
     assert(pTokenReader);
     m_pTokenReader = pTokenReader;
+}
+
+//--------------------------------------------------------------------------------------------
+bool IValueReader::IsNameChar(char c) const
+{
+    if (m_pTokenReader)
+        return m_pTokenReader->IsNameChar(c);
+    return c != '\0' && std::strchr(TokenReader::c_DefaultNameChars, c);
 }
 
 } // namespace mup

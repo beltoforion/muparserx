@@ -32,7 +32,7 @@
     POSSIBILITY OF SUCH DAMAGE.
     </pre>
     */
-#include "muparserx/ValReader.h"
+#include "ValReader.h"
 #include "muparserx/Error.h"
 
 #include <charconv>

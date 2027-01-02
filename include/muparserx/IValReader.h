@@ -36,9 +36,6 @@
 
 #include "Value.h"
 #include "IToken.h"
-#include "TokenReader.h"
-
-#include <cstring>
 
 /** \defgroup valreader Value reader classes
 
@@ -86,13 +83,7 @@ public:
     virtual void SetParent(TokenReader *pTokenReader);
 
 protected:
-    bool IsNameChar(char c) const
-    {
-        if (m_pTokenReader)
-            return m_pTokenReader->IsNameChar(c);
-
-        return c != '\0' && std::strchr(TokenReader::c_DefaultNameChars, c);
-    }
+    bool IsNameChar(char c) const;
 
 private:
     TokenReader *m_pTokenReader; ///< Pointer to the TokenReader class used for token recognition

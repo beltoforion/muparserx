@@ -1,0 +1,301 @@
+/*
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+   /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+  |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+  |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+        \/                     \/           \/     \/           \_/
+                                       Copyright (C) 2026 Ingo Berg
+                                       All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+  INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+*/
+#include "OprtNonCmplx.h"
+#include "../LinAlg.h"
+#include "muparserx/ParserBase.h"
+
+namespace mup
+{
+
+//------------------------------------------------------------------------------
+//
+//  Sign operator
+//
+//------------------------------------------------------------------------------
+
+OprtSign::OprtSign()
+    : IOprtInfix("-", prINFIX)
+{
+    SetRealForm(roNEGATE);
+}
+
+//------------------------------------------------------------------------------
+void OprtSign::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
+{
+    MUP_VERIFY(a_iArgc == 1);
+
+    if (stack[0]->IsScalar())
+    {
+        Return(stack, 0, -stack[0]->GetFloat());
+    }
+    else if (!EvalElementwise(stack, a_iArgc))
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_TYPE;
+        err.Type1 = stack[0]->GetType();
+        err.Type2 = 's';
+        throw ParserError(err);
+    }
+}
+
+//------------------------------------------------------------------------------
+const char *OprtSign::GetDesc() const { return "-x - Returns x with the opposite sign."; }
+
+//------------------------------------------------------------------------------
+IToken *OprtSign::Clone() const { return new OprtSign(*this); }
+
+//------------------------------------------------------------------------------
+//
+//  Sign operator
+//
+//------------------------------------------------------------------------------
+
+OprtSignPos::OprtSignPos()
+    : IOprtInfix("+", prINFIX)
+{
+    SetRealForm(roADD);
+}
+
+//------------------------------------------------------------------------------
+void OprtSignPos::Eval(ptr_val_type *stack, int a_iArgc, int /*nret*/)
+{
+    MUP_VERIFY(a_iArgc == 1);
+
+    if (stack[0]->IsScalar())
+    {
+        Return(stack, 0, stack[0]->GetFloat());
+    }
+    else if (!EvalElementwise(stack, a_iArgc))
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_TYPE;
+        err.Type1 = stack[0]->GetType();
+        err.Type2 = 's';
+        throw ParserError(err);
+    }
+}
+
+//------------------------------------------------------------------------------
+const char *OprtSignPos::GetDesc() const { return "+x - Returns x."; }
+
+//------------------------------------------------------------------------------
+IToken *OprtSignPos::Clone() const { return new OprtSignPos(*this); }
+
+//-----------------------------------------------------------
+//
+// class OprtAdd
+//
+//-----------------------------------------------------------
+
+OprtAdd::OprtAdd()
+    : IOprtBin("+", (int)prADD_SUB, oaLEFT)
+{
+    SetRealForm(roADD);
+}
+
+//-----------------------------------------------------------
+void OprtAdd::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
+{
+    assert(argc == 2);
+
+    if (EvalElementwise(stack, argc))
+        return;
+
+    if (!stack[0]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1));
+
+    if (!stack[1]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2));
+
+    Return(stack, 0, stack[0]->GetFloat() + stack[1]->GetFloat());
+}
+
+//-----------------------------------------------------------
+const char *OprtAdd::GetDesc() const { return "x+y - Returns the sum of x and y."; }
+
+//-----------------------------------------------------------
+IToken *OprtAdd::Clone() const { return new OprtAdd(*this); }
+
+//-----------------------------------------------------------
+//
+// class OprtSub
+//
+//-----------------------------------------------------------
+
+OprtSub::OprtSub()
+    : IOprtBin("-", (int)prADD_SUB, oaLEFT)
+{
+    SetRealForm(roSUB);
+}
+
+//-----------------------------------------------------------
+void OprtSub::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
+{
+    assert(argc == 2);
+
+    if (EvalElementwise(stack, argc))
+        return;
+
+    if (!stack[0]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1));
+
+    if (!stack[1]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2));
+
+    Return(stack, 0, stack[0]->GetFloat() - stack[1]->GetFloat());
+}
+
+//-----------------------------------------------------------
+const char *OprtSub::GetDesc() const { return "x-y - Returns the difference of x and y."; }
+
+//-----------------------------------------------------------
+IToken *OprtSub::Clone() const { return new OprtSub(*this); }
+
+//-----------------------------------------------------------
+//
+// class OprtMul
+//
+//-----------------------------------------------------------
+
+OprtMul::OprtMul()
+    : IOprtBin("*", (int)prMUL_DIV, oaLEFT)
+{
+    SetRealForm(roMUL);
+}
+
+//-----------------------------------------------------------
+void OprtMul::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
+{
+    assert(num == 2);
+    const IValue *arg1 = stack[0].Get();
+    const IValue *arg2 = stack[1].Get();
+    if (arg1->IsMatrix() || arg2->IsMatrix())
+    {
+        Return(stack, 0, (*arg1) * (*arg2));
+        return;
+    }
+
+    if (!arg1->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg1->GetType(), 'f', 1));
+
+    if (!arg2->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), arg2->GetType(), 'f', 2));
+
+    Return(stack, 0, arg1->GetFloat() * arg2->GetFloat());
+}
+
+//-----------------------------------------------------------
+const char *OprtMul::GetDesc() const { return "x*y - Returns the product of x and y."; }
+
+//-----------------------------------------------------------
+IToken *OprtMul::Clone() const { return new OprtMul(*this); }
+
+//-----------------------------------------------------------
+//
+// class OprtDiv
+//
+//-----------------------------------------------------------
+
+OprtDiv::OprtDiv()
+    : IOprtBin("/", (int)prMUL_DIV, oaLEFT)
+{
+    SetRealForm(roDIV);
+}
+
+//-----------------------------------------------------------
+/** \brief Implements the Division operator.
+      \throw ParserError in case one of the arguments if
+             nonnumeric or an array.
+
+  */
+void OprtDiv::Eval(ptr_val_type *stack, [[maybe_unused]] int num, int /*nret*/)
+{
+    assert(num == 2);
+
+    // Dividing by a matrix is not supported
+    if (!stack[1]->IsMatrix() && EvalElementwise(stack, num))
+        return;
+
+    if (!stack[0]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'f', 1));
+
+    if (!stack[1]->IsNonComplexScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'f', 2));
+
+    Return(stack, 0, stack[0]->GetFloat() / stack[1]->GetFloat());
+}
+
+//-----------------------------------------------------------
+const char *OprtDiv::GetDesc() const { return "x/y - Returns the quotient of x and y."; }
+
+//-----------------------------------------------------------
+IToken *OprtDiv::Clone() const { return new OprtDiv(*this); }
+
+//-----------------------------------------------------------
+//
+// class OprtPow
+//
+//-----------------------------------------------------------
+
+OprtPow::OprtPow()
+    : IOprtBin("^", (int)prPOW, oaRIGHT)
+{
+    SetRealForm(roPOWER, [](const float_type *const *pArg) { return Power(*pArg[0], *pArg[1]); }, false);
+}
+
+//-----------------------------------------------------------
+void OprtPow::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
+{
+    assert(argc == 2);
+
+    if (stack[0]->IsMatrix())
+    {
+        if (!stack[1]->IsInteger())
+            throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+        const float_type n = stack[1]->GetFloat();
+        matrix_type m = (n < 0) ? LinInverse(*GetParent()->GetOptions().linAlg, *stack[0]) : stack[0]->GetMatrix();
+        Return(stack, 0, m.Pow(static_cast<unsigned long long>(std::abs(n))));
+        return;
+    }
+
+    Return(stack, 0, Power(stack[0]->GetFloat(), stack[1]->GetFloat()));
+}
+
+//-----------------------------------------------------------
+const char *OprtPow::GetDesc() const
+{
+    return "x^y - Returns x to the power of y. x may be a square matrix if y is an integer.";
+}
+
+//-----------------------------------------------------------
+IToken *OprtPow::Clone() const { return new OprtPow(*this); }
+} // namespace mup

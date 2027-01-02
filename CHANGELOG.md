@@ -10,6 +10,7 @@
   - Single assignments to variables bound to `double` run faster.
   - Sums of short products can reuse pure unary function calls across terms and run in a single loop after simplification.
   - Everything belonging to just-in-time compilers moved into a folder: `muparserx/JitSljit.h` is now `muparserx/jit/JitSljit.h` and `muparserx/IJit.h` is `muparserx/jit/IJit.h`.
+  - Headers used only by the library itself are no longer installed: the built-in functions, operators and packages, `TokenReader.h`, `Stack.h`, `ValReader.h`, `LinAlg.h`, `ScriptTokens.h`, `IfThenElse.h` and `Generic.h`. Select the built-in functions with `ParserOptions::packages`.
   - `JitSljit` is a library now: link `muparserx::sljit` instead of `muparserx_sljit`. It contains sljit and is installed too. The CMake option `MUPARSERX_SLJIT` was removed.
   - `JitWasm`, the just-in-time compiler for WebAssembly, is no longer a part of the demo only. Link `muparserx::wasm` with Emscripten.
   - Debug builds can use several parsers in different threads. The list of all tokens was not thread safe, `MUP_LEAKAGE_REPORT` and `IToken::LeakageReport` were removed.

@@ -1,0 +1,241 @@
+/*
+                __________                                 ____  ___
+     _____  __ _\______   \_____ _______  ______ __________\   \/  /
+    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+    |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+    |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+          \/                     \/           \/     \/           \_/
+    Copyright (C) 2026 Ingo Berg, et al.
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+    INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+    NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+    WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+    */
+#pragma once
+
+/** \file
+    \brief Definitions of classes used as callbacks for standard binary operators.
+    */
+
+/** \defgroup binop Binary operator callbacks
+
+  This group lists the objects representing the binary operators of muParserX.
+  */
+
+#include <cmath>
+#include "muparserx/IOprt.h"
+#include "muparserx/Value.h"
+#include "muparserx/Error.h"
+
+namespace mup
+{
+
+class OprtStrAdd : public IOprtBin
+{
+public:
+    OprtStrAdd();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback object for testing if two values are equal.
+    \ingroup binop
+    */
+class OprtEQ : public IOprtBin
+{
+public:
+    OprtEQ();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback object for testing if two values are not equal.
+    \ingroup binop
+    */
+class OprtNEQ : public IOprtBin
+{
+public:
+    OprtNEQ(const char *a_szIdent = "!=");
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback object class for the "Less than" operator.
+    \ingroup binop
+    */
+class OprtLT : public IOprtBin
+{
+public:
+    OprtLT();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback object class for the "Greater than" operator.
+    \ingroup binop
+    */
+class OprtGT : public IOprtBin
+{
+public:
+    OprtGT();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback object class for the "Less or equal" operator.
+    \ingroup binop
+    */
+class OprtLE : public IOprtBin
+{
+public:
+    OprtLE();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback object class for the "Greater or or equal" operator.
+    \ingroup binop
+    */
+class OprtGE : public IOprtBin
+{
+public:
+    OprtGE();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback class for a logic and operator.
+    \ingroup binop
+    */
+class OprtAnd : public IOprtBin
+{
+public:
+    OprtAnd();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback class for a logic or operator.
+    \ingroup binop
+    */
+class OprtOr : public IOprtBin
+{
+public:
+    OprtOr();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback class for a logical or operator.
+    \ingroup binop
+*/
+class OprtLogicOr : public IOprtBin
+{
+public:
+    OprtLogicOr(const char *szIdent = "||");
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback class for a logical and operator.
+    \ingroup binop
+*/
+class OprtLogicAnd : public IOprtBin
+{
+public:
+    OprtLogicAnd(const char *szIdent = "&&");
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback class for the shift left operator.
+    \ingroup binop
+    */
+class OprtShl : public IOprtBin
+{
+public:
+    OprtShl();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+/** \brief Callback class for the shift right operator.
+    \ingroup binop
+    */
+class OprtShr : public IOprtBin
+{
+public:
+    OprtShr();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+};
+
+//------------------------------------------------------------------------------
+/** \brief Logical not, only defined for boolean values.
+    \ingroup infix
+*/
+class OprtNot : public IOprtInfix
+{
+public:
+    OprtNot(const char *szIdent = "~");
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class OprtNot
+
+/** \brief Callback for an operator allowing to cast values to floating
+           point values.
+           \ingroup infix
+           */
+class OprtCastToFloat : public IOprtInfix
+{
+public:
+    OprtCastToFloat();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class OprtCastToFloat
+
+/** \brief Callback for an operator allowing to cast values to integer values.
+    \ingroup infix
+*/
+class OprtCastToInt : public IOprtInfix
+{
+public:
+    OprtCastToInt();
+    void Eval(ptr_val_type *stack, int argc, int nret) override;
+    const char *GetDesc() const override;
+    IToken *Clone() const override;
+}; // class OprtCastToInt
+
+} // namespace mup

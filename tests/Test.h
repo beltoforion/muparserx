@@ -33,7 +33,7 @@
 #include <string>
 #include <numeric> // for accumulate
 #include "muparserx/Parser.h"
-#include "muparserx/OprtBinCommon.h"
+#include "../src/operators/OprtBinCommon.h"
 #include "muparserx/jit/IJit.h"
 
 namespace mup

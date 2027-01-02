@@ -34,7 +34,7 @@
     POSSIBILITY OF SUCH DAMAGE.
     </pre>
     */
-#include "muparserx/LinAlg.h"
+#include "LinAlg.h"
 
 //--- Standard includes ----------------------------------------------------
 #include <algorithm>

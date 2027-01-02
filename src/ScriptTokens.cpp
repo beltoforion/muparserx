@@ -28,7 +28,7 @@
   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 */
-#include "muparserx/ScriptTokens.h"
+#include "ScriptTokens.h"
 #include "muparserx/Types.h"
 
 namespace mup

@@ -37,12 +37,12 @@
 #include <numeric>
 
 //--- Parser framework -----------------------------------------------------
-#include "muparserx/PackageUnit.h"
-#include "muparserx/PackageStr.h"
-#include "muparserx/PackageCmplx.h"
-#include "muparserx/PackageNonCmplx.h"
-#include "muparserx/PackageCommon.h"
-#include "muparserx/PackageMatrix.h"
+#include "functions/PackageUnit.h"
+#include "functions/PackageStr.h"
+#include "functions/PackageCmplx.h"
+#include "functions/PackageNonCmplx.h"
+#include "functions/PackageCommon.h"
+#include "functions/PackageMatrix.h"
 
 using namespace std;
 

@@ -33,7 +33,12 @@ set(so_version ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 ########################################################################
 # Library
 ########################################################################
-file(GLOB sources CONFIGURE_DEPENDS src/*.cpp src/jit/*.cpp)
+file(GLOB sources CONFIGURE_DEPENDS
+    src/*.cpp src/*.h
+    src/functions/*.cpp src/functions/*.h
+    src/operators/*.cpp src/operators/*.h
+    src/real/*.cpp src/real/*.h
+    src/jit/*.cpp src/jit/*.h)
 file(GLOB headers CONFIGURE_DEPENDS include/muparserx/*.h)
 set(jit_headers include/muparserx/jit/IJit.h include/muparserx/jit/Batch.h)
 add_library(muparserx ${sources} ${headers} ${jit_headers})

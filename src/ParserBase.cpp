@@ -39,15 +39,17 @@
 #include <vector>
 #include <sstream>
 
-#include "muparserx/Generic.h"
-#include "muparserx/LinAlg.h"
+#include "Generic.h"
+#include "LinAlg.h"
 #include "muparserx/Defines.h"
-#include "muparserx/IfThenElse.h"
-#include "muparserx/OprtBinAssign.h"
-#include "muparserx/OprtIndex.h"
-#include "muparserx/OprtMatrix.h"
-#include "muparserx/ScriptTokens.h"
-#include "muparserx/OprtBinShortcut.h"
+#include "operators/IfThenElse.h"
+#include "operators/OprtBinAssign.h"
+#include "operators/OprtIndex.h"
+#include "operators/OprtMatrix.h"
+#include "ScriptTokens.h"
+#include "Stack.h"
+#include "TokenReader.h"
+#include "operators/OprtBinShortcut.h"
 
 using namespace std;
 

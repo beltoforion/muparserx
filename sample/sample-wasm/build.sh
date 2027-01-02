@@ -19,7 +19,7 @@ OUT=${1:-build-demo}
 mkdir -p "$OUT/obj"
 
 FLAGS="-std=c++20 -O3 -DNDEBUG -fwasm-exceptions -Iinclude"
-for f in src/*.cpp src/jit/*.cpp src/jit/wasm/*.cpp sample/sample-wasm/kernel.cpp; do
+for f in src/*.cpp src/functions/*.cpp src/operators/*.cpp src/real/*.cpp src/jit/*.cpp src/jit/wasm/*.cpp sample/sample-wasm/kernel.cpp; do
     echo "$f"
 done | xargs -P 8 -I{} sh -c "em++ $FLAGS -c {} -o $OUT/obj/\$(basename {}).o"
 

@@ -1,0 +1,489 @@
+/*
+               __________                                 ____  ___
+    _____  __ _\______   \_____ _______  ______ __________\   \/  /
+    /     \|  |  \     ___/\__  \\_  __ \/  ___// __ \_  __ \     /
+    |  Y Y  \  |  /    |     / __ \|  | \/\___ \\  ___/|  | \/     \
+    |__|_|  /____/|____|    (____  /__|  /____  >\___  >__| /___/\  \
+          \/                     \/           \/     \/           \_/
+    Copyright (C) 2026 Ingo Berg, et al.
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+    INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+    NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+    WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+*/
+#include "OprtBinCommon.h"
+#include <cmath>
+#include <limits>
+
+namespace mup
+{
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtStrAdd
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtStrAdd::OprtStrAdd()
+    : IOprtBin("//", (int)prADD_SUB, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtStrAdd::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    MUP_VERIFY(argc == 2);
+    std::string a = stack[0]->GetString();
+    std::string b = stack[1]->GetString();
+    Return(stack, 0, a + b);
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtStrAdd::GetDesc() const { return "a//b - Returns the strings a and b joined together."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtStrAdd::Clone() const { return new OprtStrAdd(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// Comparison operators
+//
+//-----------------------------------------------------------------------------------------------
+
+#define MUP_COMPARE_OPRT(CLASS, OPRT, DESC)                       \
+    void CLASS::Eval(ptr_val_type *stack, int argc, int /*nret*/) \
+    {                                                             \
+        if (!EvalElementwise(stack, argc))                        \
+            Return(stack, 0, *stack[0] OPRT *stack[1]);           \
+    }                                                             \
+                                                                  \
+    const char *CLASS::GetDesc() const { return DESC; }           \
+                                                                  \
+    IToken *CLASS::Clone() const { return new CLASS(*this); }
+
+#define MUP_REAL_COMPARE(OPRT) [](const float_type *const *pArg) -> float_type { return *pArg[0] OPRT * pArg[1]; }
+
+OprtEQ::OprtEQ()
+    : IOprtBin("==", (int)prRELATIONAL1, oaLEFT)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(==));
+}
+OprtNEQ::OprtNEQ(const char *a_szIdent)
+    : IOprtBin(a_szIdent, (int)prRELATIONAL1, oaLEFT)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(!=));
+}
+OprtLT::OprtLT()
+    : IOprtBin("<", (int)prRELATIONAL2, oaLEFT)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(<));
+}
+OprtGT::OprtGT()
+    : IOprtBin(">", (int)prRELATIONAL2, oaLEFT)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(>));
+}
+OprtLE::OprtLE()
+    : IOprtBin("<=", (int)prRELATIONAL2, oaLEFT)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(<=));
+}
+OprtGE::OprtGE()
+    : IOprtBin(">=", (int)prRELATIONAL2, oaLEFT)
+{
+    SetRealForm(roCOMPARE, MUP_REAL_COMPARE(>=));
+}
+
+MUP_COMPARE_OPRT(OprtEQ, ==, "x==y - Returns true if x and y are equal.")
+MUP_COMPARE_OPRT(OprtNEQ, !=, "x!=y, x~=y - Returns true if x and y are not equal.")
+MUP_COMPARE_OPRT(OprtLT, <, "x<y - Returns true if x is less than y.")
+MUP_COMPARE_OPRT(OprtGT, >, "x>y - Returns true if x is greater than y.")
+MUP_COMPARE_OPRT(OprtLE, <=, "x<=y - Returns true if x is less than or equal to y.")
+MUP_COMPARE_OPRT(OprtGE, >=, "x>=y - Returns true if x is greater than or equal to y.")
+
+#undef MUP_COMPARE_OPRT
+#undef MUP_REAL_COMPARE
+
+//-----------------------------------------------------------------------------------------------
+/** \brief Make sure a value or all elements of a matrix are boolean. */
+static void CheckBool(const IValue &val, const std::string &ident, int arg)
+{
+    for (int i = 0; i < val.GetRows(); ++i)
+    {
+        for (int j = 0; j < val.GetCols(); ++j)
+        {
+            const char type = val.IsMatrix() ? val.GetMatrix().At(i, j).GetType() : val.GetType();
+            if (type != 'b')
+                throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, ident, type, 'b', arg));
+        }
+    }
+}
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtAnd
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtAnd::OprtAnd()
+    : IOprtBin("&", (int)prBIT_AND, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
+{
+    MUP_VERIFY(num == 2);
+
+    if (stack[0]->IsMatrix() || stack[1]->IsMatrix())
+    {
+        CheckBool(*stack[0], GetIdent(), 1);
+        CheckBool(*stack[1], GetIdent(), 2);
+        EvalElementwise(stack, num);
+        return;
+    }
+
+    if (stack[0]->GetType() == 'b' && stack[1]->GetType() == 'b')
+    {
+        Return(stack, 0, stack[0]->GetBool() && stack[1]->GetBool());
+        return;
+    }
+
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
+
+    if (a != ToInteger(a))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (b != ToInteger(b))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    Return(stack, 0, (float_type)(ToInteger(a) & ToInteger(b)));
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtAnd::GetDesc() const
+{
+    return "x&y - Returns the bitwise and of integers or the logical and of boolean values.";
+}
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtAnd::Clone() const { return new OprtAnd(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtOr
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtOr::OprtOr()
+    : IOprtBin("|", (int)prBIT_OR, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
+{
+    MUP_VERIFY(num == 2);
+
+    if (stack[0]->IsMatrix() || stack[1]->IsMatrix())
+    {
+        CheckBool(*stack[0], GetIdent(), 1);
+        CheckBool(*stack[1], GetIdent(), 2);
+        EvalElementwise(stack, num);
+        return;
+    }
+
+    if (stack[0]->GetType() == 'b' && stack[1]->GetType() == 'b')
+    {
+        Return(stack, 0, stack[0]->GetBool() || stack[1]->GetBool());
+        return;
+    }
+
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
+
+    if (a != ToInteger(a))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (b != ToInteger(b))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, -1, GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    Return(stack, 0, (float_type)(ToInteger(a) | ToInteger(b)));
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtOr::GetDesc() const
+{
+    return "x|y - Returns the bitwise or of integers or the logical or of boolean values.";
+}
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtOr::Clone() const { return new OprtOr(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtLOr
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtLogicOr::OprtLogicOr(const char *szIdent)
+    : IOprtBin(szIdent, (int)prLOGIC_OR, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtLogicOr::Eval(ptr_val_type *stack, int num, int /*nret*/)
+{
+    MUP_VERIFY(num == 2);
+    Return(stack, 0, stack[0]->GetBool() || stack[1]->GetBool());
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtLogicOr::GetDesc() const { return "x||y - Returns true if x or y is true."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtLogicOr::Clone() const { return new OprtLogicOr(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtLAnd
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtLogicAnd::OprtLogicAnd(const char *szIdent)
+    : IOprtBin(szIdent, (int)prLOGIC_AND, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtLogicAnd::Eval(ptr_val_type *stack, int num, int /*nret*/)
+{
+    MUP_VERIFY(num == 2);
+    Return(stack, 0, stack[0]->GetBool() && stack[1]->GetBool());
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtLogicAnd::GetDesc() const { return "x&&y - Returns true if x and y are true."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtLogicAnd::Clone() const { return new OprtLogicAnd(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtShl
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtShl::OprtShl()
+    : IOprtBin("<<", (int)prSHIFT, oaLEFT)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtShl::Eval(ptr_val_type *stack, int num, int /*nret*/)
+{
+    MUP_VERIFY(num == 2);
+
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
+
+    if (a != ToInteger(a))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (b != ToInteger(b))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    float_type result = a * std::pow(2, b);
+    int numDigits = std::numeric_limits<float_type>::digits10;
+
+    if (std::fabs(result) >= std::fabs(std::pow(10.0, numDigits)))
+        throw ParserError(ErrorContext(ecOVERFLOW, GetExprPos(), GetIdent()));
+
+    if (result > 0)
+    {
+        Return(stack, 0, std::floor(result));
+    }
+    else
+    {
+        Return(stack, 0, std::ceil(result) + 0); // Adding zero turns -0 into 0
+    }
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtShl::GetDesc() const { return "x<<n - Returns the integer x shifted left by n bits."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtShl::Clone() const { return new OprtShl(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtShr
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtShr::OprtShr()
+    : IOprtBin(">>", (int)prSHIFT, oaLEFT)
+{}
+
+//-----------------------------------------------------------
+void OprtShr::Eval(ptr_val_type *stack, int num, int /*nret*/)
+{
+    MUP_VERIFY(num == 2);
+
+    if (!stack[0]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (!stack[1]->IsScalar())
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    float_type a = stack[0]->GetFloat(), b = stack[1]->GetFloat();
+
+    if (a != ToInteger(a))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[0]->GetType(), 'i', 1));
+
+    if (b != ToInteger(b))
+        throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
+
+    float_type result = a * std::pow(2, -b);
+    int numDigits = std::numeric_limits<float_type>::digits10;
+
+    if (std::fabs(result) >= std::fabs(std::pow(10.0, numDigits)))
+        throw ParserError(ErrorContext(ecOVERFLOW, GetExprPos(), GetIdent()));
+
+    if (result > 0)
+        Return(stack, 0, std::floor(result));
+    else
+        Return(stack, 0, std::ceil(result) + 0); // Adding zero turns -0 into 0
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtShr::GetDesc() const { return "x>>n - Returns the integer x shifted right by n bits."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtShr::Clone() const { return new OprtShr(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+// class OprtNot
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtNot::OprtNot(const char *szIdent)
+    : IOprtInfix(szIdent, prINFIX)
+{
+    SetRealForm(roNOT, [](const float_type *const *pArg) -> float_type { return *pArg[0] == 0; });
+}
+
+//-----------------------------------------------------------------------------------------------
+void OprtNot::Eval(ptr_val_type *stack, int argc, int /*nret*/)
+{
+    if (!EvalElementwise(stack, argc))
+        Return(stack, 0, !stack[0]->GetBool());
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtNot::GetDesc() const { return "~x, not x - Returns true if x is false."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtNot::Clone() const { return new OprtNot(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+//  Cast To Float
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtCastToFloat::OprtCastToFloat()
+    : IOprtInfix("(float)", prINFIX)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtCastToFloat::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+{
+    switch (stack[0]->GetType())
+    {
+    case 'i':
+    case 'f':
+    case 'b': Return(stack, 0, stack[0]->GetFloat()); break;
+
+    default:
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_TYPECAST;
+        err.Type1 = stack[0]->GetType();
+        err.Type2 = 'f';
+        throw ParserError(err);
+    }
+    } // switch value type
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtCastToFloat::GetDesc() const { return "(float)x - Returns x as a floating point number."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtCastToFloat::Clone() const { return new OprtCastToFloat(*this); }
+
+//-----------------------------------------------------------------------------------------------
+//
+//  Cast To Int
+//
+//-----------------------------------------------------------------------------------------------
+
+OprtCastToInt::OprtCastToInt()
+    : IOprtInfix("(int)", prINFIX)
+{}
+
+//-----------------------------------------------------------------------------------------------
+void OprtCastToInt::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
+{
+    switch (stack[0]->GetType())
+    {
+    case 'f':
+    case 'i':
+    case 'b': Return(stack, 0, std::trunc(stack[0]->GetFloat()) + 0.0); break;
+
+    default:
+    {
+        ErrorContext err;
+        err.Errc = ecINVALID_TYPECAST;
+        err.Type1 = stack[0]->GetType();
+        err.Type2 = 'i';
+        throw ParserError(err);
+    }
+    } // switch value type
+}
+
+//-----------------------------------------------------------------------------------------------
+const char *OprtCastToInt::GetDesc() const { return "(int)x - Returns the integer part of x."; }
+
+//-----------------------------------------------------------------------------------------------
+IToken *OprtCastToInt::Clone() const { return new OprtCastToInt(*this); }
+
+} // namespace mup

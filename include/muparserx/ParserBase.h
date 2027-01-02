@@ -50,8 +50,6 @@
 #include "IOprtBinShortcut.h"
 #include "IValReader.h"
 #include "IPackage.h"
-#include "Stack.h"
-#include "TokenReader.h"
 #include "Error.h"
 #include "Value.h"
 #include "Variable.h"
@@ -62,6 +60,9 @@
 
 namespace mup
 {
+
+class TokenReader;
+template <typename TVal> class Stack;
 
 /** \brief The settings of a parser.
 

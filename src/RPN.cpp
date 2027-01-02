@@ -38,9 +38,9 @@
 #include "muparserx/ICallback.h"
 #include "muparserx/IOprtBinShortcut.h"
 #include "muparserx/Error.h"
-#include "muparserx/Stack.h"
-#include "muparserx/IfThenElse.h"
-#include "muparserx/ScriptTokens.h"
+#include "Stack.h"
+#include "operators/IfThenElse.h"
+#include "ScriptTokens.h"
 #include "muparserx/Value.h"
 
 namespace mup

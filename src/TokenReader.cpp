@@ -34,7 +34,7 @@
     </pre>
 */
 
-#include "muparserx/TokenReader.h"
+#include "TokenReader.h"
 
 #include <cassert>
 #include <cctype>
@@ -44,11 +44,11 @@
 
 #include "muparserx/ParserBase.h"
 #include "muparserx/IValReader.h"
-#include "muparserx/IfThenElse.h"
-#include "muparserx/ScriptTokens.h"
-#include "muparserx/OprtIndex.h"
-#include "muparserx/OprtMatrix.h"
-#include "muparserx/OprtBinAssign.h"
+#include "operators/IfThenElse.h"
+#include "ScriptTokens.h"
+#include "operators/OprtIndex.h"
+#include "operators/OprtMatrix.h"
+#include "operators/OprtBinAssign.h"
 
 namespace mup
 {
