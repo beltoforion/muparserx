@@ -23,9 +23,9 @@
   - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
   - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.
   - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
-  - `end` is a reserved name and `not` is an operator. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn, randi, dot, cross, rem, angle, strlength, upper, lower and str2double.
+  - `end` is a reserved name and `not` is an operator. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, gamma, gammaln, log1p, expm1, rand, randn, randi, dot, cross, cumsum, find, linspace, isinf, nchoosek, lcm, bitxor, bitcmp, rem, angle, strlength, upper, lower and str2double.
   - Results with a single element are always scalars.
-  - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray()` is now `GetMatrix()`. `GetMatrix().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetMatrix().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
+  - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray()` is now `GetMatrix()` and `GetFunDef()` is `GetFun()`. `GetDim()` was removed, use `GetRows()` and `GetCols()`. `GetMatrix().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetMatrix().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
   - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.
 
 Callbacks need the new signature:
