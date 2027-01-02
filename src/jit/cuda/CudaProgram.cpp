@@ -122,6 +122,7 @@ struct CudaProgram::Impl
     CUcontext context = nullptr;
     CUmodule module = nullptr;
     CUfunction function = nullptr;
+    CUfunction fill = nullptr;
     CUdeviceptr data = 0;
     CUdeviceptr table = 0;
     CUfunction prepare = nullptr;
@@ -180,6 +181,7 @@ CudaProgram::CudaProgram(int device, const std::string &source, std::vector<std:
     const ScopedCudaContext current(gpu.context);
     Check(cuModuleLoadData(&gpu.module, ptx.data()));
     Check(cuModuleGetFunction(&gpu.function, gpu.module, "evaluate"));
+    Check(cuModuleGetFunction(&gpu.fill, gpu.module, "fill"));
     if (!table.empty())
     {
         Check(cuMemAlloc(&gpu.table, table.size_bytes()));
@@ -205,8 +207,8 @@ try
         throw ParserError(ErrorContext(ecGPU_COLUMN_COUNT));
 
     // Validate all columns before writing anything, including for empty batches.
-    std::vector<const double *> columns(inputs.size());
-    std::vector<double *> targets(gpu.outputs.size());
+    std::vector<std::span<const double>> columns(inputs.size());
+    std::vector<std::span<double>> targets(gpu.outputs.size());
     BindColumns(gpu.names, inputs, results.size(), columns);
     BindColumns(gpu.outputs, outputs, results.size(), targets);
     if (!results.empty())
@@ -224,8 +226,8 @@ catch (const std::bad_alloc &)
     throw error;
 }
 
-void CudaProgram::EvalColumns(std::span<const double *const> columns, std::size_t rows, std::span<double> results,
-                              std::span<double *const> outputs)
+void CudaProgram::EvalColumns(std::span<const std::span<const double>> columns, std::size_t rows,
+                              std::span<double> results, std::span<const std::span<double>> outputs)
 {
     Impl &gpu = *m_impl;
     constexpr unsigned threads = 256;
@@ -246,33 +248,39 @@ void CudaProgram::EvalColumns(std::span<const double *const> columns, std::size_
     const ScopedCudaContext current(gpu.context);
     const std::size_t bytes = rows * sizeof(double);
     gpu.Reserve((columns.size() + 1 + gpu.outputs.size()) * bytes + extra * sizeof(double));
-    const auto packSize = std::min<std::size_t>(columns.size(), 32 * 1024 * 1024 / bytes);
-    if (rows == 1 && !columns.empty())
+    unsigned long long count = rows;
+    if (bytes <= 64 * 1024)
     {
-        gpu.packed.resize(columns.size());
-        std::transform(columns.begin(), columns.end(), gpu.packed.begin(), [](const double *p) { return *p; });
-        Check(cuMemcpyHtoD(gpu.data, gpu.packed.data(), columns.size() * bytes));
-    }
-    else if (packSize > 16)
-    {
-        // Avoid a separate driver call for each of thousands of small columns.
-        gpu.packed.resize(packSize * rows);
+        // A single transfer is faster than one driver call for each of many small columns
+        const std::size_t packSize = 32 * 1024 * 1024 / bytes;
         for (std::size_t j = 0; j < columns.size(); j += packSize)
         {
-            const auto width = std::min(packSize, columns.size() - j);
+            const auto part = columns.subspan(j, std::min(packSize, columns.size() - j));
+            gpu.packed.resize(part.size() * rows);
             auto dest = gpu.packed.begin();
-            for (std::size_t k = j; k < j + width; ++k)
-                dest = std::copy_n(columns[k], rows, dest);
-            Check(cuMemcpyHtoD(gpu.data + j * bytes, gpu.packed.data(), width * bytes));
+            for (const auto &column : part)
+                dest = column.size() == 1 ? std::fill_n(dest, rows, column[0]) : std::copy_n(column.data(), rows, dest);
+            Check(cuMemcpyHtoD(gpu.data + j * bytes, gpu.packed.data(), part.size() * bytes));
         }
     }
     else
     {
         for (std::size_t j = 0; j < columns.size(); ++j)
-            Check(cuMemcpyHtoD(gpu.data + j * bytes, columns[j], bytes));
+        {
+            CUdeviceptr dest = gpu.data + j * bytes;
+            if (columns[j].size() == rows)
+            {
+                Check(cuMemcpyHtoD(dest, columns[j].data(), bytes));
+                continue;
+            }
+            // Repeat the value on the GPU instead of transferring copies of it
+            double value = columns[j][0];
+            void *args[] = {&dest, &value, &count};
+            Check(cuLaunchKernel(gpu.fill, static_cast<unsigned>(blocks), 1, 1, threads, 1, 1, 0, nullptr, args,
+                                 nullptr));
+        }
     }
 
-    unsigned long long count = rows;
     if (gpu.table)
     {
         // Kernel boundaries synchronize the three stages across all blocks.
@@ -299,8 +307,8 @@ void CudaProgram::EvalColumns(std::span<const double *const> columns, std::size_
     const auto first = gpu.data + columns.size() * bytes;
     Check(cuMemcpyDtoH(results.data(), first, results.size_bytes()));
     for (std::size_t j = 0; j < outputs.size(); ++j)
-        if (outputs[j])
-            Check(cuMemcpyDtoH(outputs[j], first + (j + 1) * bytes, bytes));
+        if (!outputs[j].empty())
+            Check(cuMemcpyDtoH(outputs[j].data(), first + (j + 1) * bytes, bytes));
 }
 
 } // namespace mup

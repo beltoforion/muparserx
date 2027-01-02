@@ -183,7 +183,8 @@ struct WebGpuProgram::Impl
     Buffer data; ///< Used by the kernel, which can not access memory visible to the CPU
     Buffer upload;
     Buffer download;
-    std::size_t capacity = 0; ///< Number of rows
+    std::size_t inputCapacity = 0;
+    std::size_t resultCapacity = 0;
 
     Impl(std::shared_ptr<WebGpuDevice> device, WebGpuKernel &&source)
         : gpu(std::move(device))
@@ -217,6 +218,9 @@ struct WebGpuProgram::Impl
         pipeline.reset(wgpuDeviceCreateComputePipeline(gpu->device.get(), &compute));
     }
 
+    /** \brief Number of elements in front of the values, see WebGpuKernel. */
+    std::size_t HeaderSize() const { return 2 + 2 * kernel.names.size(); }
+
     Buffer CreateBuffer(std::size_t size, WGPUBufferUsage usage)
     {
         WGPUBufferDescriptor descriptor = {};
@@ -225,14 +229,18 @@ struct WebGpuProgram::Impl
         return Buffer(wgpuDeviceCreateBuffer(gpu->device.get(), &descriptor));
     }
 
-    void Reserve(std::size_t rows)
+    void Reserve(std::size_t inputs, std::size_t results)
     {
-        if (rows <= capacity)
+        if (inputs <= inputCapacity && results <= resultCapacity)
             return;
 
-        capacity = 0;
-        const std::size_t inputs = 1 + kernel.names.size() * rows;
-        const std::size_t results = (1 + kernel.outputs.size()) * rows;
+        // Keep the larger size of both if possible, calls with columns and single values may alternate
+        if ((std::max)(inputs, inputCapacity) + (std::max)(results, resultCapacity) <= MAX_SIZE)
+        {
+            inputs = (std::max)(inputs, inputCapacity);
+            results = (std::max)(results, resultCapacity);
+        }
+        inputCapacity = resultCapacity = 0;
         gpu->Check(ecGPU_DRIVER, [&] {
             data = CreateBuffer(inputs + results,
                                 WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc);
@@ -250,7 +258,8 @@ struct WebGpuProgram::Impl
             descriptor.entries = &entry;
             bindings.reset(wgpuDeviceCreateBindGroup(gpu->device.get(), &descriptor));
         });
-        capacity = rows;
+        inputCapacity = inputs;
+        resultCapacity = results;
     }
 
     /** \brief Access a buffer until the returned object is destroyed. */
@@ -272,24 +281,30 @@ struct WebGpuProgram::Impl
     }
 
     /** \brief Calculate the rows beginning with FIRST. */
-    void EvalRows(std::size_t first, std::size_t rows, const std::vector<const float *> &columns,
-                  std::span<float> results, const std::vector<float *> &targets)
+    void EvalRows(std::size_t first, std::size_t rows, const std::vector<std::span<const float>> &columns,
+                  std::size_t inputs, std::span<float> results, const std::vector<std::span<float>> &targets)
     {
         std::size_t width = 1 + targets.size();
-        while (width > 1 && !targets[width - 2])
+        while (width > 1 && targets[width - 2].empty())
             --width;
-        const std::size_t inputBytes = (1 + columns.size() * rows) * sizeof(float);
+        const std::size_t inputBytes = inputs * sizeof(float);
         const std::size_t resultBytes = width * rows * sizeof(float);
 
         {
             const auto mapped = Map(upload, WGPUMapMode_Write, inputBytes);
-            auto *dest = static_cast<float *>(wgpuBufferGetMappedRange(upload.get(), 0, inputBytes));
-            if (!dest)
+            auto *const begin = static_cast<float *>(wgpuBufferGetMappedRange(upload.get(), 0, inputBytes));
+            if (!begin)
                 throw ParserError(ErrorContext(ecGPU_DRIVER, -1, "wgpuBufferGetMappedRange"));
-            const auto count = static_cast<std::uint32_t>(rows);
-            std::memcpy(dest++, &count, sizeof(count));
-            for (const float *column : columns)
-                dest = std::copy_n(column + first, rows, dest);
+            std::vector<std::uint32_t> header = {static_cast<std::uint32_t>(rows), static_cast<std::uint32_t>(inputs)};
+            float *dest = begin + HeaderSize();
+            for (const auto &column : columns)
+            {
+                const bool single = column.size() == 1;
+                header.push_back(static_cast<std::uint32_t>(dest - begin));
+                header.push_back(single ? 0 : UINT32_MAX);
+                dest = single ? std::copy_n(column.data(), 1, dest) : std::copy_n(column.data() + first, rows, dest);
+            }
+            std::memcpy(begin, header.data(), header.size() * sizeof(header[0]));
         }
 
         gpu->Check(ecGPU_DRIVER, [&] {
@@ -327,7 +342,7 @@ struct WebGpuProgram::Impl
             for (const auto &variable : kernel.variables)
                 variable->SetScalar(0, false);
             for (std::size_t j = 0; j < columns.size(); ++j)
-                kernel.inputs[j]->SetScalar(columns[j][first + i], false);
+                kernel.inputs[j]->SetScalar(columns[j][columns[j].size() == 1 ? 0 : first + i], false);
             float_type result;
             if (!kernel.cpu.Eval(result))
                 throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
@@ -339,10 +354,10 @@ struct WebGpuProgram::Impl
 
         for (std::size_t j = 0; j < width; ++j)
         {
-            float *dest = j ? targets[j - 1] : results.data();
-            if (!dest)
+            const auto dest = j ? targets[j - 1] : results;
+            if (dest.empty())
                 continue;
-            std::copy_n(values + j * rows, rows, dest + first);
+            std::copy_n(values + j * rows, rows, dest.data() + first);
             for (std::size_t k = 0; k < invalid.size(); ++k)
                 dest[first + invalid[k]] = corrected[k * (1 + targets.size()) + j];
         }
@@ -371,22 +386,30 @@ try
         throw ParserError(ErrorContext(ecGPU_COLUMN_COUNT));
 
     // Validate all columns before writing anything, including for empty batches.
-    std::vector<const float *> columns(inputs.size());
-    std::vector<float *> targets(kernel.outputs.size());
+    std::vector<std::span<const float>> columns(inputs.size());
+    std::vector<std::span<float>> targets(kernel.outputs.size());
     BindColumns(kernel.names, inputs, results.size(), columns);
     BindColumns(kernel.outputs, outputs, results.size(), targets);
     if (results.empty())
         return;
 
-    const std::size_t width = columns.size() + 1 + targets.size();
-    const std::size_t maxRows = std::min(Impl::MAX_ROWS, (Impl::MAX_SIZE - 1) / width);
+    const std::size_t singles =
+        std::ranges::count(columns, std::size_t(1), [](const auto &column) { return column.size(); });
+    const std::size_t fixed = m_impl->HeaderSize() + singles;
+    const std::size_t width = columns.size() - singles;
+    const std::size_t maxRows =
+        fixed < Impl::MAX_SIZE ? std::min(Impl::MAX_ROWS, (Impl::MAX_SIZE - fixed) / (width + 1 + targets.size())) : 0;
     if (maxRows == 0)
         throw ParserError(ErrorContext(ecGPU_TOO_LARGE));
 
     const std::scoped_lock lock(m_impl->gpu->mutex);
-    m_impl->Reserve(std::min(maxRows, results.size()));
+    const std::size_t most = std::min(maxRows, results.size());
+    m_impl->Reserve(fixed + width * most, (1 + targets.size()) * most);
     for (std::size_t first = 0; first < results.size(); first += maxRows)
-        m_impl->EvalRows(first, std::min(maxRows, results.size() - first), columns, results, targets);
+    {
+        const std::size_t rows = std::min(maxRows, results.size() - first);
+        m_impl->EvalRows(first, rows, columns, fixed + width * rows, results, targets);
+    }
 }
 catch (ParserError &error)
 {

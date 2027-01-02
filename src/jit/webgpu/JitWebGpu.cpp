@@ -111,7 +111,7 @@ fn exact(x: f32) -> f32 { return bitcast<f32>(bitcast<u32>(x) | (rows >> 31u)); 
 
 // No branches in the operations used most, compiling thousands of them takes too long otherwise
 fn load(column: u32) -> f32 {
-    let bits = data[1u + column * rows + row];
+    let bits = data[data[2u + 2u * column] + (row & data[3u + 2u * column])];
     let magnitude = bits & 0x7fffffffu;
     let invalid = (magnitude != 0u) & (magnitude - 0x00800000u >= 0x7f000000u);
     bad = bad | invalid;
@@ -525,8 +525,8 @@ WebGpuKernel KernelGenerator<JitWebGpu>::Compile(const RPN &rpn, bool optimize, 
     }
 
     const auto store = [&](int root) {
-        const std::string column = std::to_string(kernel.names.size() + kernel.outputs.size());
-        source += "    data[1u + " + column + "u * rows + row] = select(bitcast<u32>(" + temp(root) + "), " +
+        const std::string column = std::to_string(kernel.outputs.size());
+        source += "    data[data[1] + " + column + "u * rows + row] = select(bitcast<u32>(" + temp(root) + "), " +
                   WebGpuKernel::INVALID + ", bad);\n";
     };
     store(statements.back().root);

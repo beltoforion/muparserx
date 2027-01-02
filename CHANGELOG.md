@@ -17,6 +17,7 @@
   - `EnableDebugDump` applies to a single parser and its copies: `p.EnableDebugDump(true, true)`
   - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, their codes `ecGPU_*` do not depend on the backend.
   - Build with `MUPARSERX_WEBGPU=ON` for the optional `muparserx::webgpu` library. `JitWebGpu` evaluates batches in single precision on any GPU and in the browser, see [WebGPU evaluation](Readme.md#webgpu-evaluation).
+  - Batches for CUDA and WebGPU accept a single value for all points: `gpu.Eval({{"a", {&a, 1}}, {"x", x}}, out)`. This is faster than a column filled with the same number.
   - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
   - The installation is divided into the components `runtime`, `dev`, `sljit`, `cuda` and `webgpu`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
   - With `MUPARSERX_LONG_DOUBLE` the package for CMake and pkg-config is named `muparserxl` too, the target is `muparserxl::muparserxl`. Both variants can be installed at the same time.

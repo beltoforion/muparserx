@@ -17,7 +17,9 @@ struct WebGpuKernel
     /// Written instead of the result if the CPU must calculate the point, a valid result is always finite
     static constexpr const char *INVALID = "0x7fc00000u";
 
-    /** The buffer "data" contains the number of rows followed by the columns of names, the result and outputs. */
+    /** The buffer "data" contains the number of rows and the position of the results. For each of names follow the
+        position of its values and a mask for the row, which is 0 if there is a single value for all rows. Then come
+        the values, the result and outputs. */
     std::string source;
     std::vector<std::string> names;
     std::vector<std::string> outputs;

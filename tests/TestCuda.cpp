@@ -310,6 +310,66 @@ static void TestBatch()
     Check(b[0] == 4.5 && b[1] == 4, "automatic variables");
 }
 
+/** \brief A column with a single value applies to all points. */
+static void TestSingleValues()
+{
+    ParserX parser({.autoCreateVar = true});
+    parser.SetExpr("s=a*x+b\ns-c*y");
+    auto program = parser.CompileBatch(JitCuda());
+    const double a = 2, b = 5, c = 3, one = 1;
+    for (int n : {0, 1, 2, 257, 8192, 8193, 1000003, 5})
+    {
+        std::vector<double> x(n), y(n), out(n), s(n);
+        for (int i = 0; i < n; ++i)
+        {
+            x[i] = i % 1000;
+            y[i] = i % 77;
+        }
+        program.Eval({{"a", {&a, 1}}, {"b", {&b, 1}}, {"c", {&c, 1}}, {"x", x}, {"y", y}}, out, {{"s", s}});
+        for (int i = 0; i < n; ++i)
+            Check(s[i] == 2 * x[i] + 5 && out[i] == s[i] - 3 * y[i], "single values");
+
+        // The other way round, columns and single values may change with each call
+        const std::vector<double> as(n, 4), bs(n, 1), cs(n, 1);
+        program.Eval({{"a", as}, {"b", bs}, {"c", cs}, {"x", {&one, 1}}, {"y", y}}, out);
+        for (int i = 0; i < n; ++i)
+            Check(out[i] == 5 - y[i], "other single values");
+    }
+
+    std::vector<double> x(4), out(4), two(2), single(1);
+    const auto eval = [&](std::span<const double> y, std::span<double> s) {
+        program.Eval({{"a", x}, {"b", x}, {"c", x}, {"x", x}, {"y", y}}, out, {{"s", s}});
+    };
+    Reject([&] { eval(two, x); }, "two values for four points");
+    Reject([&] { eval(x, single); }, "one value for an output");
+
+    // Many columns and an expression evaluated in several stages
+    std::string sum = "x*x";
+    for (int i = 0; i < 1000; ++i)
+        sum += "+a" + std::to_string(i) + "*x";
+    parser.SetExpr(sum);
+    auto large = parser.CompileBatch(JitCuda());
+    std::vector<std::string> names;
+    std::vector<double> values(1000);
+    for (int i = 0; i < 1000; ++i)
+    {
+        names.push_back("a" + std::to_string(i));
+        values[i] = i;
+    }
+    for (int n : {3, 10000})
+    {
+        std::vector<double> x(n), out(n);
+        for (int i = 0; i < n; ++i)
+            x[i] = i;
+        std::vector<CudaProgram::Input> inputs = {{"x", x}};
+        for (int i = 0; i < 1000; ++i)
+            inputs.push_back({names[i], {&values[i], 1}});
+        large.Eval(inputs, out);
+        for (int i = 0; i < n; ++i)
+            Check(out[i] == x[i] * x[i] + 499500 * x[i], "many single values");
+    }
+}
+
 static void TestLargeArguments()
 {
     ParserX parser({.autoCreateVar = true});
@@ -462,6 +522,7 @@ int main()
         TestStatements();
         TestScalar();
         TestBatch();
+        TestSingleValues();
         TestLongProducts();
         TestMath();
         Check(cuCtxGetCurrent(&after) == CUDA_SUCCESS && before == after, "CUDA context changed");

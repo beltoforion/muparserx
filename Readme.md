@@ -198,6 +198,14 @@ and returns the results in host memory. Supply each variable once, in any order,
 `double` values as there are results. The program owns its kernel and reuses its device buffer.
 It can outlive the parser. Use a separate program for each concurrent evaluation.
 
+Pass a parameter with the same value for all points as a column with a single value. It may change with each
+call and is not copied for each point. Most of the time is spent on transfers, so this can be more than twice as fast:
+
+```cpp
+double a = 2;
+gpu.Eval({{"a", {&a, 1}}, {"x", x}}, out); // a*x for all x
+```
+
 - `JitCuda{}` uses device 0. Pass a device number to select another GPU.
 - Each statement can use real arithmetic, common math functions, comparisons, logical
   operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
@@ -261,7 +269,8 @@ int main()
 }
 ```
 
-Several statements and output variables work [like in CUDA](#multiple-statements-and-output-variables).
+Columns with a [single value](#explicit-batches), several statements and [output variables](#multiple-statements-and-output-variables)
+work like in CUDA.
 
 - WebGPU does not guarantee correct results for infinity and Nan. Points with such an intermediate
   result, i.e. `1/0` or `sqrt(-1)`, and those with numbers above 8e37 are calculated by the CPU in

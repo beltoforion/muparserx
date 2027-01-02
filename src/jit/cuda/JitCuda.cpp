@@ -157,6 +157,13 @@ __device__ double maximum(double a, double b) { return a == b ? a : fmax(a, b); 
 __device__ double minimum(double a, double b) { return a == b ? a : fmin(a, b); }
 __device__ double signum(double a) { return isnan(a) ? a : (a > 0) - (a < 0); }
 
+extern "C" __global__ void fill(double *column, double value, unsigned long long count)
+{
+    const unsigned long long i = (unsigned long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < count)
+        column[i] = value;
+}
+
 )cuda";
 
 static constexpr char kernel[] = R"cuda(
@@ -253,7 +260,7 @@ extern "C" __global__ void evaluate(double *data, unsigned long long count, unsi
 struct JitCuda::Scalar final : IJitProgram
 {
     std::optional<CudaProgram> gpu;
-    std::vector<const double *> inputs;
+    std::vector<std::span<const double>> inputs;
     std::vector<const char *> types;
     struct Target
     {
@@ -378,7 +385,7 @@ CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool o
         names.emplace_back(name);
         if (scalar)
         {
-            scalar->inputs.push_back(column.data);
+            scalar->inputs.emplace_back(column.data, 1);
             if (column.type)
                 scalar->types.push_back(column.type);
         }

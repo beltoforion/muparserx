@@ -31,6 +31,7 @@
 
 #include "muparserx/Parser.h"
 #include "muparserx/jit/JitWebGpu.h"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -204,6 +205,65 @@ static void TestBatch(const JitWebGpu &gpu)
     const float x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16};
     formula.Eval({{"x", x}, {"y", y}, {"z", z}}, b);
     Check(b[0] == 4.5 && b[1] == 4, "automatic variables");
+}
+
+/** \brief A column with a single value applies to all points. */
+static void TestSingleValues(const JitWebGpu &gpu)
+{
+    constexpr float inf = std::numeric_limits<float>::infinity();
+    ParserX parser({.autoCreateVar = true});
+    parser.SetExpr("s=a*x+b\ns-c*y");
+    auto program = parser.CompileBatch(gpu);
+    const float a = 2, c = 3;
+
+    // The last but one is split into several parts
+    for (int n : {0, 1, 2, 257, 9000001, 5})
+    {
+        std::vector<float> x(n), y(n), out(n), s(n);
+        for (int i = 0; i < n; ++i)
+        {
+            x[i] = static_cast<float>(i % 1000);
+            y[i] = static_cast<float>(i % 77);
+        }
+        // The CPU calculates some or all of the points
+        for (int i = 0; i < n; i += 100000)
+            x[i] = inf;
+        for (float b : {5.f, inf})
+        {
+            program.Eval({{"a", {&a, 1}}, {"b", {&b, 1}}, {"c", {&c, 1}}, {"x", x}, {"y", y}}, out, {{"s", s}});
+            for (int i = 0; i < n; ++i)
+                Check(s[i] == a * x[i] + b && out[i] == s[i] - c * y[i], "single values");
+        }
+        // The other way round, columns and single values may change with each call
+        const std::vector<float> as(n, 4), bs(n, 1), cs(n, 1);
+        const float one = 1;
+        program.Eval({{"a", as}, {"b", bs}, {"c", cs}, {"x", {&one, 1}}, {"y", y}}, out);
+        for (int i = 0; i < n; ++i)
+            Check(out[i] == 5 - y[i], "other single values");
+        program.Eval({{"a", {&a, 1}}, {"b", {&one, 1}}, {"c", {&c, 1}}, {"x", {&one, 1}}, {"y", {&one, 1}}}, out);
+        for (int i = 0; i < n; ++i)
+            Check(out[i] == 0, "only single values");
+    }
+
+    std::vector<float> x(4), out(4), two(2), single(1);
+    const auto eval = [&](std::span<const float> y, std::span<float> s) {
+        program.Eval({{"a", x}, {"b", x}, {"c", x}, {"x", x}, {"y", y}}, out, {{"s", s}});
+    };
+    Reject(ecGPU_COLUMN_SIZE, [&] { eval(two, x); }, "two values for four points");
+    Reject(ecGPU_COLUMN_SIZE, [&] { eval(x, single); }, "one value for an output");
+
+    // The first call needs the largest inputs and the second one the largest results, together they exceed the limit
+    parser.SetExpr("s=a+b+c+d+f+g+h+k+x\ns");
+    auto large = parser.CompileBatch(gpu);
+    const std::vector<float> column(4500000, 2);
+    std::vector<float> result(column.size());
+    for (std::size_t size : {column.size(), std::size_t(1), column.size()})
+    {
+        const std::span<const float> v(column.data(), size);
+        large.Eval({{"a", v}, {"b", v}, {"c", v}, {"d", v}, {"f", v}, {"g", v}, {"h", v}, {"k", v}, {"x", column}},
+                   result);
+        Check(std::ranges::all_of(result, [](float value) { return value == 18; }), "changing sizes");
+    }
 }
 
 static void TestStatements(const JitWebGpu &gpu)
@@ -450,6 +510,7 @@ int main()
             return 77;
         }
         TestBatch(gpu);
+        TestSingleValues(gpu);
         TestStatements(gpu);
         TestNesting(gpu);
         TestManyVariables(gpu);

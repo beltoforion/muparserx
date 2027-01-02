@@ -67,8 +67,8 @@ public:
 
     /** \brief Evaluate one point per result. Supply variables read before their first assignment.
         Results contain the last statement. Optionally receive the final values of assigned variables.
-        All columns must have the same size. An output may use the memory of an input but must not overlap it
-        partially. Results are ready on return.
+        Inputs have one value per point or a single value for all points. An output may use the memory of an input
+        with the same size but must not overlap it partially. Results are ready on return.
       */
     void Eval(std::span<const Input> inputs, std::span<float> results, std::span<const Output> outputs = {});
     void Eval(std::initializer_list<Input> inputs, std::span<float> results, std::initializer_list<Output> outputs = {})

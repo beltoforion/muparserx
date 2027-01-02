@@ -65,7 +65,8 @@ public:
 
     /** \brief Evaluate one point per result. Supply variables read before their first assignment.
         Results contain the last statement. Optionally receive the final values of assigned variables.
-        All columns refer to host memory and must have the same size. Results are ready on return.
+        Inputs have one value per point or a single value for all points. All columns refer to host memory.
+        Results are ready on return.
       */
     void Eval(std::span<const Input> inputs, std::span<double> results, std::span<const Output> outputs = {});
     void Eval(std::initializer_list<Input> inputs, std::span<double> results,
@@ -83,8 +84,8 @@ private:
     CudaProgram(int device, const std::string &source, std::vector<std::string> names,
                 std::vector<std::string> outputs = {}, std::span<const std::uint32_t> table = {}, unsigned operands = 0,
                 unsigned terms = 0);
-    void EvalColumns(std::span<const double *const> columns, std::size_t rows, std::span<double> results,
-                     std::span<double *const> outputs = {});
+    void EvalColumns(std::span<const std::span<const double>> columns, std::size_t rows, std::span<double> results,
+                     std::span<const std::span<double>> outputs = {});
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;
