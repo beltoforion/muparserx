@@ -7,7 +7,7 @@
 muparserx 5
 ===========
 
-muparserx is a C++20 library for evaluating mathematical expressions with real and complex numbers, matrices, strings and boolean values. It is faster than the original muparser out of the box, but if that is not enough, you can turbocharge it with an optional [just-in-time compiler](CHANGELOG.md#using-a-just-in-time-compiler). It is one of the fastest and most versatile math expression parsers around.
+muparserx is a C++20 library for evaluating mathematical expressions with real and complex numbers, matrices, strings and boolean values. It is faster than the original muparser out of the box, but if that is not enough, you can turbocharge it with an optional [just-in-time compiler](doc/just-in-time-compiler.md). It is one of the fastest and most versatile math expression parsers around.
 
 The matrix syntax follows MATLAB.
 
@@ -37,7 +37,7 @@ int main()
 }
 ```
 
-Complex numbers are turned off by default, `mup::ParserX parser(mup::pckALL_COMPLEX);` turns them on. All settings are listed in the [changelog](CHANGELOG.md#settings-of-the-parser).
+Complex numbers are turned off by default, `mup::ParserX parser(mup::pckALL_COMPLEX);` turns them on. All settings are listed in [Settings of the parser](doc/settings.md).
 
 Add the library to your CMake project:
 
@@ -115,7 +115,7 @@ double result = parser.Eval().GetFloat();
 
 `EvalFloat()` returns the `double` directly and saves a few nanoseconds per call, which matters mostly for short expressions. It reports an error if the result is not a real number.
 
-An optional just-in-time compiler makes this about 1.6 times as fast for expressions that are evaluated many times. It uses the library [sljit](https://github.com/zherczeg/sljit), which is included, see [Using a just-in-time compiler](CHANGELOG.md#using-a-just-in-time-compiler).
+An optional just-in-time compiler makes this about 1.6 times as fast for expressions that are evaluated many times. It uses the library [sljit](https://github.com/zherczeg/sljit), which is included, see [Using a just-in-time compiler](doc/just-in-time-compiler.md).
 
 Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
 
@@ -279,7 +279,10 @@ Several statements and output variables work [like in CUDA](#multiple-statements
 ## Documentation
 
 - [Documentation of version 5](https://beltoforion.de/en/muparserx/5.x)
-- [Migrating from version 4](CHANGELOG.md#migrating-from-version-4). Expressions with matrices, your own callbacks and the build of your project have to be adapted.
+- [Migrating from version 4](doc/migrating-from-version-4.md). Expressions with matrices, your own callbacks and the build of your project have to be adapted.
+- [Settings of the parser](doc/settings.md), including the language of the error messages and other linear algebra libraries
+- [Using a just-in-time compiler](doc/just-in-time-compiler.md)
+- [Empty matrices](doc/empty-matrices.md)
 - [Changelog](CHANGELOG.md)
 
 ## Version 4

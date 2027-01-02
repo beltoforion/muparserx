@@ -144,179 +144,31 @@
 
 ### Migrating from version 4
 
-| 4.x | 5.0 | Remarks |
-|---|---|---|
-| `{1,2,3}` | `[1,2,3]` | Curly brackets are an error. |
-| `{1,2,3}'` | `[1;2;3]` | Column vector, [1,2,3]' works too. |
-| `5 k`, `(a)k` | `5k`, `a*1k` | The prefixes n, u, m, k, M and G are a part of the number and no longer operators. Their names can be used for variables. `ParserX p(pckALL_NON_COMPLEX & ~pckUNIT)` turns the prefixes off. |
-| `va*vb` | `va'*vb` | Scalar product of two column vectors, only affects the non-complex package. |
-| `A*2.*B` | `A*2.0*B` | "2.*B" is the new operator ".*" now. This does not raise an error! |
-| `A'` | `A.'` | Only for complex values: `A'` yields the complex conjugate now. This does not raise an error! |
-| `norm(x)` | `abs(x)^2` | `norm` is the length of a vector now. This does not raise an error! |
-| `sizeof(v)` | `numel(v)` | Number of elements |
-| `strlen(s)`, `str2dbl(s)` | `strlength(s)`, `str2double(s)` | |
-| `toupper(s)`, `tolower(s)` | `upper(s)`, `lower(s)` | |
-| `fmod(x,y)` | `rem(x,y)` | `mod(x,y)` has the sign of y. |
-| `remainder(x,y)` | `x-y*round(x/y)` | The sign may differ if x/y is exactly between two integers. |
-| `arg(z)` | `angle(z)` | |
-| `A==B` | - | Returns a matrix of boolean values now instead of a single value. |
-| `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
-
-  - Complex numbers are no longer the default, this does not raise an error: `sqrt(-1)` is `nan` instead of `i`. `ParserX p(pckALL_COMPLEX);` works like `ParserX p;` in version 4. The functions `real`, `imag`, `conj` and `angle` and the constant `i` require it. In return functions like `asin`, `atan2` and `hypot` are available by default.
-  - Settings are passed to the constructor: replace `EnableOptimizer(false)` with `ParserX p({.optimize = false});` and `EnableAutoCreateVar(true)` with `ParserX p({.autoCreateVar = true});`.
-  - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
-  - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.
-  - Wide strings are no longer supported, replace `_T("a")` with `"a"` and use UTF-8.
-  - `end` is a reserved name and `not` is an operator. The names of functions and variables must be different, new functions are any, all, inv, det, sort, gcd, format, cart2pol, pol2cart, round, floor, ceil, fix, sign, mod, mean, prod, isnan, numel, median, var, std, erf, erfc, normpdf, normcdf, rand, randn, randi, dot, cross, rem, angle, strlength, upper, lower and str2double.
-  - Results with a single element are always scalars.
-  - Matrices use packed storage. `matrix_type` is a class now, not a template. `GetArray()` is now `GetMatrix()`. `GetMatrix().At(row, col)` returns a copy of the element, use `Set(row, col, value)` for changing it. `GetMatrix().GetData<float_type>()` gives direct access to the numbers, column by column. `Value::At` still returns a reference, but the matrix can no longer be packed then.
-  - IValue::ToString writes matrices as `[1, 2; 3, 4]` instead of `{{1, 2}; {3, 4}}`.
-
-Callbacks need the new signature:
-
-```cpp
-// 4.x
-void MyFun::Eval(ptr_val_type &ret, const ptr_val_type *a_pArg, int a_iArgc)
-{
-  *ret = a_pArg[0]->GetFloat() + a_pArg[1]->GetFloat();
-}
-
-// 5.0
-void MyFun::Eval(ptr_val_type *stack, int argc, int nret)
-{
-  Return(stack, 0, stack[0]->GetFloat() + stack[1]->GetFloat());
-}
-```
-
-Arguments and return values share the same stack positions: read all arguments before the first call to `Return` and never write to `stack[i]` directly. The maximum number of return values is the last argument of the ICallback constructor, `nret` is the number of values requested by the expression.
+See [doc/migrating-from-version-4.md](doc/migrating-from-version-4.md).
 
 ### Empty matrices
 
-Conditions like `v[v>5]` may select nothing. The results follow MATLAB:
-
-| Expression | Result |
-|---|---|
-| `[]`, `zeros(0)`, `5:1` | an empty matrix |
-| `v[v>5]`, `find(v>5)` without a match | an empty matrix |
-| `[1 2 []]` | `[1 2]` |
-| `numel([])`, `sum([])`, `prod([])` | `0`, `0`, `1` |
-| `any([])`, `all([])` | `false`, `true` |
-| `mean([])`, `median([])`, `std([])`, `var([])` | `nan` |
-| `max([])`, `min([])`, `sort([])`, `cumsum([])` | an empty matrix |
-| `[]+1`, `sin([])` | an empty matrix |
-| `sum(zeros(0,3))` | `[0 0 0]` |
-
-Unlike in MATLAB `[] ? 1 : 2` is an error and `v[0]=[]` does not delete elements.
+See [doc/empty-matrices.md](doc/empty-matrices.md).
 
 ### Settings of the parser
 
-Settings are passed to the constructor and can not be changed later. Everything that is not specified has its default value:
-
-```cpp
-ParserX a;                                                   // default
-ParserX b(pckALL_COMPLEX);                                   // short form, selects only the packages
-ParserX c({.indexStyle = idxPARENTHESES, .indexBase = 1});   // m(1,2) like in MATLAB
-
-int base = c.GetOptions().indexBase;
-```
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `packages` | `pckALL_NON_COMPLEX` | The built-in functions and operators. `pckALL_COMPLEX` calculates with complex numbers. |
-| `indexStyle` | `idxBRACKETS` | `m[0,1]`. Use `idxPARENTHESES` for `m(0,1)`. |
-| `indexBase` | 0 | Index of the first element, 0 or 1. Everything else is an error. |
-| `autoCreateVar` | `false` | Create unknown variables automatically |
-| `optimize` | `true` | Calculate constant parts only once and evaluate real numbers the fast way |
-| `seed` | - | Start value of the random numbers, without one they are different for each run |
-| `linAlg` | `nullptr` | [Another linear algebra library](#using-another-linear-algebra-library) |
-| `jit` | `nullptr` | [A just-in-time compiler](#using-a-just-in-time-compiler) |
-| `messages` | `messagesEnglish()` | [Language of the error messages](#language-of-the-error-messages) |
-
-C++ requires the order of this table.
+See [doc/settings.md](doc/settings.md).
 
 ### Language of the error messages
 
-English, German and Spanish are included:
-
-```cpp
-ParserX p({.messages = messagesGerman()});   // or messagesSpanish()
-```
-
-For another language write a table with one text for each error code. The texts in `src/ErrorMessages.cpp` are a good start:
-
-```cpp
-static constexpr ErrorMessage messagesFrench[] = {
-    {ecMISSING_PARENS, "Parenthèse manquante."},
-    {ecTOO_FEW_PARAMS, "Trop peu d'arguments pour la fonction \"$IDENT$\"."},
-    // ...
-};
-
-ParserX p({.messages = messagesFrench});
-```
-
-Missing texts are English. `static_assert(IsComplete(messagesFrench));` reports them when compiling. The table must exist as long as the parser and its errors. Errors that do not come from a parser are always English, for example `parser.Eval().GetString()` if the result is a number.
+See [doc/settings.md](doc/settings.md#language-of-the-error-messages).
 
 ### Descriptions of the functions
 
-`GetDesc` returns an English description of each function. For another language write a table with the names of the functions:
-
-```cpp
-const std::map<std::string, std::string> french = {{"sin", "sin(x) - Retourne le sinus de x."}};
-
-for (const auto &[name, fun] : parser.GetFun())
-{
-    const auto it = french.find(name);
-    std::cout << (it != french.end() ? it->second : fun->AsICallback()->GetDesc()) << "\n";
-}
-```
+See [doc/settings.md](doc/settings.md#descriptions-of-the-functions).
 
 ### Using another linear algebra library
 
-`A\b`, `inv`, `det` and `A^-1` work without other libraries. Specialized libraries solve large systems faster. The file `muparserx/LinAlgEigen.h` is an adapter for [Eigen](https://eigen.tuxfamily.org), for all other libraries implement the interface `ILinAlg`:
-
-```cpp
-#include <muparserx/Parser.h>
-#include <muparserx/LinAlgEigen.h>   // requires Eigen, not used by muparserx itself
-
-ParserX p({.linAlg = std::make_shared<LinAlgEigen>()});
-```
+See [doc/settings.md](doc/settings.md#using-another-linear-algebra-library).
 
 ### Using a just-in-time compiler
 
-Expressions with real numbers can be translated into machine code. In the benchmark of the Readme this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. It is based on [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM64 and is included in the folder `third_party/sljit`. Turn it on with the setting `jit`:
-
-```cpp
-#include <muparserx/Parser.h>
-#include <muparserx/jit/JitSljit.h>
-
-double x = 0;
-
-ParserX p({.jit = std::make_shared<JitSljit>()});
-p.DefineVar("x", Variable(&x));
-p.SetExpr("x*(x+1)/1000");
-```
-
-`Eval` and `EvalFloat` use the generated code automatically.
-
-Link the library `muparserx::sljit` in addition. sljit is a part of it:
-
-```cmake
-target_link_libraries(myapp PRIVATE muparserx::sljit)
-```
-
-Without CMake add the files `src/jit/sljit/JitSljit.cpp` and `third_party/sljit/sljit_src/sljitLir.c` to your program. Both need the define `SLJIT_CONFIG_AUTO=1` and the include path `third_party/sljit/sljit_src`. The license of sljit (BSD 2-Clause) requires its copyright notice in the documentation of your program.
-
-Programs compiled with Emscripten use `JitWasm` from `muparserx/jit/JitWasm.h` and the library `muparserx::wasm` instead. It creates WebAssembly in the browser or in Node.js.
-
-For all other libraries implement the interface `IJit`.
-
-Everything that can not be translated is evaluated like before. Please note:
-
-- The last digits of a result may differ if the C++ compiler uses FMA instructions, which the generated code does not. This is the case with `-march=native` and on ARM64.
-- Functions registered with `SetRealForm` must not throw exceptions, they can not pass through the generated code.
-- Programs for macOS using the hardened runtime need the entitlement `com.apple.security.cs.allow-jit`.
-- By default sljit uses memory that is writable and executable at the same time. See `sljitConfig.h` for the options for systems that do not allow this.
-- It can not be combined with `MUPARSERX_LONG_DOUBLE`.
+See [doc/just-in-time-compiler.md](doc/just-in-time-compiler.md).
 
 ## V4.0.14 (20261231)
 ### Bugfixes
