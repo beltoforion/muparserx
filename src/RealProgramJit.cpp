@@ -221,8 +221,11 @@ struct RealProgram::JitGenerator
 };
 
 //---------------------------------------------------------------------------
-/** \brief Generate the machine code. If this is not possible m_pCode remains a null pointer. */
-void RealProgram::CompileJit(int root, const IJit &jit)
+/** \brief Generate the machine code. If this is not possible m_pCode remains a null pointer.
+
+    The code assigns to the variables bound to a double and returns the result of the last statement.
+  */
+void RealProgram::CompileJit(const std::vector<Statement> &statements, const IJit &jit)
 {
     static const float_type nan = std::numeric_limits<float_type>::quiet_NaN();
 
@@ -231,7 +234,13 @@ void RealProgram::CompileJit(int root, const IJit &jit)
         return;
 
     JitGenerator generator{*this, *pComp, {}, true};
-    generator.ToRegister(root);
+    for (const Statement &statement : statements)
+    {
+        generator.ToRegister(statement.root);
+        if (statement.pRealTarget != nullptr)
+            pComp->Store(0, statement.pRealTarget);
+    }
+
     if (!generator.m_bValid)
         return;
 

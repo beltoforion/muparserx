@@ -24,7 +24,7 @@
   - `<<` and `>>` returned -0 if all bits of a negative number were shifted out: `1/(-1>>1)` was `-inf`
   - New functions `log1p`, `expm1` and `gammaln`: `log1p(x)` is `log(1+x)` and `expm1(x)` is `exp(x)-1`, both are accurate for small `x` too. `gammaln(x)` is `log(gamma(x))` without overflow. The names can no longer be used for your own variables and functions.
   - Reading a variable without a value is the new error `ecVARIABLE_WITHOUT_VALUE`: `Variable "alhpa" has no value.` With `autoCreateVar` this is most likely a misspelled name. `sin(alhpa)` was 0, `alhpa==1` was `false` and `alhpa+1` was an error that did not contain the name.
-  - Several statements are evaluated the fast way too if they contain only real numbers: `t=x*2; y=t+1`. This is about twenty times faster than before. Each statement may end with an assignment. No function may need the general evaluation after the first assignment: with complex numbers this applies to functions like `sqrt` and `ln`, for your own functions call `SetRealForm` with `bCheckNan = false`. The just-in-time compiler is only used for a single statement.
+  - Several statements are evaluated the fast way too if they contain only real numbers: `t=x*2; y=t+1`. This is about twenty times faster than before. Each statement may end with an assignment. No function may need the general evaluation after the first assignment: with complex numbers this applies to functions like `sqrt` and `ln`, for your own functions call `SetRealForm` with `bCheckNan = false`. The just-in-time compiler translates all statements into a single function. It is not used if a statement other than the last one assigns to a variable that is not bound to a `double`.
 
 ## V5.0.0 (beta 3, 20270101)
 ### Changes since beta 2

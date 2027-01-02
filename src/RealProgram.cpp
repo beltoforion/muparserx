@@ -778,13 +778,6 @@ void RealProgram::EmitStatement(const Statement &statement)
     const bool bDirect = statement.pRealTarget != nullptr && !statement.bCheck;
     float_type *pResult = bDirect ? statement.pRealTarget : &m_values.emplace_back(0);
     Emit(statement.root, pResult);
-    if (m_pCode != nullptr)
-    {
-        m_program.clear();
-        m_nBlockStart = 0;
-        AddInstruction({m_pCode.get(), {}, pResult, m_pInvalid != nullptr ? acCHECK : 0});
-    }
-
     if (statement.pTarget != nullptr)
     {
         // The instruction calculating the value can assign it unless it may have been skipped
@@ -938,8 +931,11 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
         return false;
     }
 
-    if (pJit != nullptr && statements.size() == 1)
-        CompileJit(statements[0].root, *pJit);
+    // Machine code can not assign to a Value, the last statement leaves this to its instruction
+    const Statement &last = statements.back();
+    if (pJit != nullptr && std::none_of(statements.begin(), statements.end() - 1,
+                                        [](const Statement &st) { return st.pTarget != nullptr; }))
+        CompileJit(statements, *pJit);
 
     for (const Statement &statement : statements)
         SplitIntoFormulas(statement.root);
@@ -947,11 +943,22 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
     for (const Statement &statement : statements)
         EmitStatement(statement);
 
-    // The result of the last instruction is only stored if there are actions
-    const Statement &last = statements.back();
     m_bBool = m_nodes[last.root].bBool;
+    if (m_pCode != nullptr)
+    {
+        m_program.clear();
+        m_stores.clear();
+        AddInstruction({m_pCode.get(), {}, &m_values.emplace_back(0), m_pInvalid != nullptr ? acCHECK : 0});
+        if (last.pTarget != nullptr)
+        {
+            m_program.back().nAction |= acSTORE;
+            m_stores.push_back({last.pTarget, m_bBool});
+        }
+    }
+
+    // The result of the last instruction is only stored if there are actions, machine code assigns to a double itself
     m_nodes.clear();
-    m_bSimple = !last.pTarget && !last.pRealTarget &&
+    m_bSimple = (m_pCode != nullptr || (!last.pTarget && !last.pRealTarget)) &&
                 std::none_of(m_program.begin(), m_program.end(), [](const Instruction &op) { return op.nAction != 0; });
 
     std::sort(m_types.begin(), m_types.end());

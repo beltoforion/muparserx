@@ -63,7 +63,8 @@ class RPN;
     in the following statements may need it.
 
     A just-in-time compiler can translate the expression into machine code, which is used
-    instead of the precompiled formulas then.
+    instead of the precompiled formulas then. Machine code can not assign to a Value: only
+    the last statement may do so.
   */
 class RealProgram
 {
@@ -221,7 +222,7 @@ private:
     int AddJump(const float_type *pCondition, int nAction);
     void SetJumpTarget(int nInstruction);
 
-    void CompileJit(int root, const IJit &jit);
+    void CompileJit(const std::vector<Statement> &statements, const IJit &jit);
 
     std::vector<Node> m_nodes;
     std::vector<Instruction> m_program;
@@ -230,10 +231,10 @@ private:
     std::vector<Store> m_stores;       ///< Assignments to variables bound to a Value
     int m_nBlockStart = 0;             ///< First instruction of a statement, after a jump or at its target
     bool m_bCanReuse = true;           ///< All callbacks depend only on their arguments
-    bool m_bSimple = false;            ///< No jumps or checks for Nan, the last statement is no assignment
+    bool m_bSimple = false;            ///< No actions, the result of the last instruction is not stored
     bool m_bBool = false;
 
-    /// Machine code, m_program is a single call of it. A null pointer if there is none
+    /// Machine code of all statements, m_program is a single call of it. A null pointer if there is none
     std::shared_ptr<jit_fun_type> m_pCode;
 
     /// Set to Nan by the machine code if a function returned Nan. A null pointer if there is no such function

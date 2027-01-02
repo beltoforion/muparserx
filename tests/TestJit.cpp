@@ -33,6 +33,7 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -307,6 +308,57 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
         p.SetExpr("x+1");
         check(Evaluate(p) == Result{'f', 1.5}, "x+1 without the optimizer");
         check(pCounter->GetCreated() == nCount, "code without the optimizer");
+    }
+
+    // Several statements are a single function. Only the last one can assign to a variable bound to a Value,
+    // there is no code otherwise.
+    struct
+    {
+        const char *szExpr;
+        bool bCode;
+    } statements[] = {{"s=a*x+b; t=s*s-c; s+t", true},
+                      {"s=a*x+b; t=s*s-c", true},
+                      {"s=x>y ? x-y : y-x; t=s+1; t*2", true},
+                      {"s=a+x; s*2; t=s+y", true},
+                      {"s=a+x; t=sin(s)*sin(s)+y; v=s*t", true},
+                      {"x>y ? a : b; s=x+y; v=s>1", true},
+                      {"v=a+x; s=v*2; t=s+y", false},
+                      {"s=a+x; v=s*2; t=v+y", false}};
+    for (const auto &test : statements)
+    {
+        float_type s = 0, t = 0;
+        Value v;
+        ParserX p(pJitBase), pInterpreter(pBase);
+        for (ParserX *pParser : {&p, &pInterpreter})
+        {
+            pParser->DefineVar("s", &s);
+            pParser->DefineVar("t", &t);
+            pParser->DefineVar("v", Variable(&v));
+            pParser->SetExpr(test.szExpr);
+        }
+
+        // Result and variables after an evaluation
+        const auto eval = [&](const ParserX &parser) {
+            s = -1, t = -2, v = (float_type)-3;
+            std::stringstream ss;
+            const Result res = Evaluate(parser);
+            ss << res.type << " " << res.val << " s=" << s << " t=" << t << " v=" << v.GetType() << v;
+            return ss.str();
+        };
+
+        const int nCount = pCounter->GetCreated();
+        for (float_type vx : {-2.5, 0.0, 1.0, 3.25})
+        {
+            for (float_type vy : {-2.5, 1.0})
+            {
+                x = vx, y = vy;
+                const std::string res = eval(p), expected = eval(pInterpreter);
+                check(res == expected, std::string(test.szExpr) + " (x=" + std::to_string(x) +
+                                           "; y=" + std::to_string(y) + ") : " + res + "; expected=" + expected);
+            }
+        }
+        check(pCounter->GetCreated() - nCount == (test.bCode && nMaxCreated > 0 ? 1 : 0),
+              std::string("number of functions for ") + test.szExpr);
     }
 
     return iNumErr;
