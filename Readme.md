@@ -67,7 +67,7 @@ The option `-DMUPARSERX_LONG_DOUBLE=ON` selects `long double` instead of `double
 
 Version 5 translates expressions with real numbers into precompiled formulas. In a benchmark with 150 formulas from physics, engineering, finance and statistics it is about 22 times as fast as version 4 and 2.4 times as fast as [muparser](https://github.com/beltoforion/muparser):
 
-![Evaluations per second of muparserx 5 with and without just-in-time compiler, muparser and muparserx 4 for formulas of different lengths](doc/benchmark.png)
+![Evaluations per second of muparserx 5 with and without just-in-time compiler and on CUDA, muparser and muparserx 4 for formulas of different lengths](doc/benchmark.png)
 
 Each point is one formula, the lines show the trend.
 
@@ -76,8 +76,11 @@ Each point is one formula, the lines show the trend.
 | **muparserx 5, `Eval()`** | **62.7** | **37.6** | **28.0** |
 | muparserx 5, `EvalFloat()` | 92.7 | 45.7 | 33.7 |
 | muparserx 5, `EvalFloat()` with just-in-time compiler | 132.6 | 66.2 | 72.3 |
+| muparserx 5, CUDA batch of 1 million points | 308.1 | 196.8 | 152.8 |
 | muparser 2.4.1 (development) | 32.7 | 11.0 | 6.7 |
 | muparserx 4.0.14 | 3.6 | 1.3 | 0.7 |
+
+The CPU rows evaluate one point per call on a single core. The CUDA row evaluates one million points per call on an NVIDIA GeForce RTX 4060 Ti, including the data transfer. Small batches are slower: with 1,000 points the medians are 42.3, 25.4 and 20.2. See [CUDA evaluation](#cuda-evaluation).
 
 Bind variables directly to a `double` to get this speed:
 
