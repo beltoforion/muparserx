@@ -35,12 +35,10 @@
 #include "muparserx/ValReader.h"
 #include "muparserx/Error.h"
 
-#include <cctype>
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
-
-#include <string_view>
+#include <cstring>
 
 namespace mup
 {
@@ -111,30 +109,18 @@ BoolValReader::BoolValReader()
 
 BoolValReader::~BoolValReader() {}
 
-/** \brief Check if an expression starts with a word.
-
-    "true_value" is a name and not the value "true"
-    */
-static bool StartsWithWord(std::string_view sExpr, std::string_view sWord)
-{
-    if (!sExpr.starts_with(sWord))
-        return false;
-
-    const char next = sExpr.size() > sWord.size() ? sExpr[sWord.size()] : ' ';
-    return !std::isalnum((unsigned char)next) && next != '_';
-}
-
 bool BoolValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 {
-    const std::basic_string_view<char> sExpr(a_szExpr + a_iPos);
+    const char *szExpr = a_szExpr + a_iPos;
 
-    if (StartsWithWord(sExpr, "true"))
+    // "true_value" is a name, just like "note" for the operator "not".
+    if (std::strncmp(szExpr, "true", 4) == 0 && !IsNameChar(szExpr[4]))
     {
         a_Val = true;
         a_iPos += 4;
         return true;
     }
-    else if (StartsWithWord(sExpr, "false"))
+    else if (std::strncmp(szExpr, "false", 5) == 0 && !IsNameChar(szExpr[5]))
     {
         a_Val = false;
         a_iPos += 5;

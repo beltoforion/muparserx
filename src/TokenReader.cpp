@@ -38,6 +38,7 @@
 
 #include <cassert>
 #include <cctype>
+#include <cstring>
 #include <algorithm>
 
 #include "muparserx/ParserBase.h"
@@ -188,6 +189,9 @@ void TokenReader::AddValueReader(IValueReader *a_pReader)
 
 //---------------------------------------------------------------------------
 void TokenReader::AddSynFlags(int flag) { m_nSynFlags |= flag; }
+
+//---------------------------------------------------------------------------
+bool TokenReader::IsNameChar(char c) const { return c != '\0' && std::strchr(m_pParser->ValidNameChars(), c); }
 
 //---------------------------------------------------------------------------
 const TokenReader::token_buf_type &TokenReader::GetTokens() const { return m_vTokens; }
@@ -691,8 +695,6 @@ bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
     {
         // iteraterate over all infix operator strings
         // (in reverse order to find the longest match first, see IsPostOpTok)
-        const std::string nameChars = m_pParser->ValidNameChars();
-        const auto isNameChar = [&](char c) { return nameChars.find(c) != std::string::npos; };
         for (auto item = m_pInfixOprtDef->crbegin(); item != m_pInfixOprtDef->crend(); ++item)
         {
             if (!sTok.starts_with(item->first))
@@ -700,7 +702,7 @@ bool TokenReader::IsInfixOpTok(ptr_tok_type &a_Tok)
 
             // "note" is a name and not the operator "not"
             const std::size_t end = m_nPos + item->first.length();
-            if (end < m_sExpr.length() && isNameChar(item->first.back()) && isNameChar(m_sExpr[end]))
+            if (end < m_sExpr.length() && IsNameChar(item->first.back()) && IsNameChar(m_sExpr[end]))
                 continue;
 
             a_Tok = ptr_tok_type(item->second->Clone());
