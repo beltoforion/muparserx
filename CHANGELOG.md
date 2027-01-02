@@ -9,6 +9,7 @@
   - The name of your own operator in front of a value must be separated from a following name or number: `neg x` instead of `negx`. This applies only to names consisting of letters.
   - `IValue::GetArray` is now `GetMatrix`
   - `GetFunDef` is now `GetFun` like `GetVar` and `GetConst`. `GetOprtDef` was removed, it returned only brackets and separators.
+  - `DefineNameChars` is now private. Use `ValidNameChars()` to read the characters allowed in names.
   - Values can be created from any type of integer: `Value v = 1;` and `parser.DefineConst("a", 1);` were ambiguous
   - New operators `+` and `-` for two values. Constant values can be converted into numbers and strings.
   - `GetType` returns `i` only for numbers that fit into an `int_type`. Numbers like `1e300` were either `i` or `f`, in the first case `GetInteger` returned a wrong number. This is an error now.

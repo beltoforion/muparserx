@@ -4773,16 +4773,15 @@ int ParserTester::TestInterface()
         p.SetExpr("false ? 1 : trueconst");
         check(eval(p) == ecNONE && p.EvalFloat() == 7, "trueconst");
 
-        p.DefineNameChars((std::string(p.ValidNameChars()) + "@").c_str());
-        p.DefineVar("true@x", &val);
-        p.SetExpr("true@x+1");
-        check(eval(p) == ecNONE && p.EvalFloat() == 4, "true@x");
+        p.DefineVar("trueandfalse", &val);
+        p.SetExpr("trueandfalse+1");
+        check(eval(p) == ecNONE && p.EvalFloat() == 4, "trueandfalse");
 
         ptr_cal_type fun(new FunTest0);
-        fun->SetIdent("false@f");
+        fun->SetIdent("false_f");
         p.DefineFun(fun);
-        p.SetExpr("false@f()");
-        check(eval(p) == ecNONE && p.EvalFloat() == 0, "false@f()");
+        p.SetExpr("false_f()");
+        check(eval(p) == ecNONE && p.EvalFloat() == 0, "false_f()");
     }
 
     // Removing definitions affects expressions that have already been evaluated

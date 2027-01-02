@@ -193,7 +193,6 @@ public:
     const fun_maptype &GetFun() const;
     const std::string &GetExpr() const;
 
-    void DefineNameChars(const char *a_szCharset);
     void DefineOprtChars(const char *a_szCharset);
     void DefineInfixOprtChars(const char *a_szCharset);
 
@@ -228,6 +227,7 @@ private:
     void CheckForEntityExistence(const std::string &ident, EErrorCodes error_code);
 
     void Assign(const ParserXBase &a_Parser);
+    void DefineNameChars(const char *a_szCharset);
     void InitTokenReader();
 
     void ApplyFunc(Stack<ptr_tok_type> &a_stOpt, int a_iArgCount) const;
