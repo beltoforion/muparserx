@@ -68,6 +68,29 @@ jobs:
         cmake --build build --parallel 4
         ctest --test-dir build --output-on-failure --timeout 900
 
+  webgpu:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install Dawn and a software implementation of Vulkan
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libvulkan1 mesa-vulkan-drivers
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 -o dawn.tar.gz https://github.com/google/dawn/releases/download/v20261229.211901/Dawn-c8e9e5be8f83d4d84939fc132ccd653ec06acb74-ubuntu-latest-Release.tar.gz
+        echo "96ccbd3279113004c4ce77e956c8e5f6dba259fe9b29686305ed8d9842105fa8  dawn.tar.gz" | sha256sum --check
+        mkdir dawn
+        tar -xzf dawn.tar.gz -C dawn --strip-components=1
+
+    # ctest would accept a test skipped because of a missing adapter
+    - name: Build and test
+      run: |
+        cmake -B build -DCMAKE_BUILD_TYPE=Release -DMUPARSERX_WEBGPU=ON "-DWebGPU_ROOT=$RUNNER_TEMP/dawn" -DBUILD_EXAMPLES=OFF
+        cmake --build build --parallel 4 --target muparserx_webgpu_test
+        build/muparserx_webgpu_test
+
   wasm:
     runs-on: ubuntu-24.04
 
