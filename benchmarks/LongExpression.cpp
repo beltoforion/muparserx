@@ -63,8 +63,9 @@ int main(int argc, char **argv)
 try
 {
     if (argc < 5 || argc > 6)
-        throw std::runtime_error("Usage: long_expression_benchmark formula.txt interpreter|real|sljit|wasm|cuda on|off "
-                                 "original|unique [rows]");
+        throw std::runtime_error(
+            "Usage: long_expression_benchmark formula.txt interpreter|real|sljit|wasm|cuda|cuda-jit on|off "
+            "original|unique [rows]");
     const std::string mode = argv[2], cse = argv[3], variant = argv[4];
     const bool unique = variant == "unique";
     const std::size_t rows = argc == 6 ? std::stoul(argv[5]) : 1;
@@ -84,6 +85,8 @@ try
 #endif
 #ifdef MUP_BENCH_CUDA
     supported = supported || mode == "cuda";
+    if (mode == "cuda-jit")
+        jit = std::make_shared<JitCounter>(std::make_shared<JitCuda>());
 #endif
     if (!supported && !jit)
         throw std::runtime_error("Backend unavailable");
@@ -135,7 +138,12 @@ try
     std::cout << " first_ms=" << Milliseconds(start);
     if (jit && !jit->GetAlive())
         throw std::runtime_error("JIT fell back to the interpreter");
-    if (jit)
+    if (mode == "cuda-jit")
+    {
+        if (jit->GetEvaluations() != 1)
+            throw std::runtime_error("CUDA program was not executed");
+    }
+    else if (jit)
     {
         std::cout << " functions=" << jit->GetAlive() << " calls=" << jit->GetCalls();
         if (jit->GetCalls() != (unique || cse == "off" ? 600654 : 6000))
@@ -170,6 +178,12 @@ try
         std::fill_n(&data[extra * rows], rows, 1 + 0.5 / 2000);
         if (mode == "cuda")
             break;
+    }
+    if (mode == "cuda-jit")
+    {
+        std::cout << " compiled=" << jit->GetCreated() << " gpu_evaluations=" << jit->GetEvaluations();
+        if (jit->GetCreated() != 1 || jit->GetEvaluations() != 25)
+            throw std::runtime_error("Expected one cached CUDA program for all 25 scalar evaluations");
     }
     std::cout << std::endl;
 }

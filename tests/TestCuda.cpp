@@ -31,6 +31,7 @@
 
 #include "muparserx/Parser.h"
 #include "muparserx/JitCuda.h"
+#include "JitPlayback.h"
 #include <cuda.h>
 #include <algorithm>
 #include <cmath>
@@ -101,6 +102,64 @@ static void TestUnsupported()
     complex.DefineVar("x", &x);
     complex.SetExpr("sqrt(x)");
     Reject([&] { complex.CompileBatch(JitCuda()); }, "complex sqrt");
+}
+
+static void TestScalar()
+{
+    auto jit = std::make_shared<JitCounter>(std::make_shared<JitCuda>());
+    double x = 2;
+    Value y(3);
+    ParserX parser({.jit = jit});
+    parser.DefineVar("x", &x);
+    parser.DefineVar("y", Variable(&y));
+    parser.SetExpr("x*y+1");
+    Check(jit->GetCreated() == 0, "eager CUDA compilation");
+    Check(parser.EvalFloat() == 7, "first scalar CUDA evaluation");
+    x = 4;
+    y = 5;
+    Check(parser.Eval().GetFloat() == 21, "scalar CUDA bindings");
+    Check(jit->GetCreated() == 1 && jit->GetEvaluations() == 2, "scalar CUDA cache");
+
+    y = "bad";
+    try
+    {
+        parser.EvalFloat();
+        Check(false, "expected type error");
+    }
+    catch (const ParserError &)
+    {}
+    y = 6;
+    Check(parser.EvalFloat() == 25 && jit->GetEvaluations() == 3 && jit->GetCreated() == 1,
+          "resume CUDA after temporary type change");
+
+    parser.SetExpr("x<y");
+    Check(jit->GetAlive() == 0, "discard stale CUDA program");
+    Check(parser.Eval().GetBool() && jit->GetEvaluations() == 4, "boolean CUDA result");
+    x = 7;
+    Check(!parser.Eval().GetBool(), "updated comparison");
+
+    parser.SetExpr("x=x+1");
+    Check(parser.EvalFloat() == 8 && x == 8 && jit->GetAlive() == 0, "CPU fallback assigns once");
+    parser.SetExpr("x");
+    Check(parser.Eval().IsVariable(), "preserve a single variable");
+
+    // A CUDA driver failure must not silently change the backend on subsequent calls.
+    ParserX invalid({.jit = std::make_shared<JitCuda>(-1)});
+    invalid.DefineVar("x", &x);
+    invalid.SetExpr("x+1");
+    for (int i = 0; i < 2; ++i)
+    {
+        bool failed = false;
+        try
+        {
+            invalid.EvalFloat();
+        }
+        catch (const std::runtime_error &)
+        {
+            failed = true;
+        }
+        Check(failed, "invalid CUDA device");
+    }
 }
 
 static void TestBatch()
@@ -194,9 +253,22 @@ static void TestLongProducts()
     std::string expression = "0.5*y";
     for (int i = 0; i < 1500; ++i)
         expression += "*cos(x)";
+    const auto aliased = expression + "+y*alias+sin(x)";
     expression += "+y*y+sin(x)";
     for (bool cse : {false, true})
     {
+        auto jit = std::make_shared<JitCounter>(std::make_shared<JitCuda>());
+        ParserX scalar({.jit = jit, .maxExpressionLength = aliased.size(), .cse = cse});
+        double x = 0, y = 2;
+        scalar.DefineVar("x", &x);
+        scalar.DefineVar("y", &y);
+        scalar.DefineVar("alias", &y);
+        scalar.SetExpr(aliased);
+        Check(scalar.EvalFloat() == 5, "long scalar CUDA expression");
+        y = 4;
+        Check(scalar.Eval().GetFloat() == 18 && jit->GetCreated() == 1 && jit->GetEvaluations() == 2,
+              "long scalar CUDA expression after changing inputs");
+
         ParserX parser({.autoCreateVar = true, .maxExpressionLength = expression.size(), .cse = cse});
         parser.SetExpr(expression);
         auto gpu = parser.CompileBatch(JitCuda());
@@ -232,11 +304,12 @@ int main()
         Check(status == CUDA_SUCCESS, "CUDA initialization failed with error " + std::to_string(status));
         CUcontext before, after;
         Check(cuCtxGetCurrent(&before) == CUDA_SUCCESS, "initial context");
+        TestScalar();
         TestBatch();
         TestLongProducts();
         TestMath();
         Check(cuCtxGetCurrent(&after) == CUDA_SUCCESS && before == after, "CUDA context changed");
-        std::cout << "CUDA batch tests passed\n";
+        std::cout << "CUDA scalar and batch tests passed\n";
         return 0;
     }
     catch (const ParserError &error)

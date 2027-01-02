@@ -41,6 +41,7 @@
 
 #include <bit>
 #include <map>
+#include <optional>
 #include <set>
 #include <stdexcept>
 
@@ -127,7 +128,7 @@ extern "C" __global__ void evaluate(double *data, unsigned long long count)
 
 // Feed a compact table to a bounded kernel instead of generating one source
 // line per operation. The table contains operands, term boundaries and factors.
-static std::string ProductKernel(const SumOfProducts &plan, const std::map<const Value *, std::size_t> &indices,
+static std::string ProductKernel(const SumOfProducts &plan, const std::map<const double *, std::size_t> &indices,
                                  std::vector<std::uint32_t> &table)
 {
     std::map<real_fun_type, unsigned> functions;
@@ -143,9 +144,10 @@ static std::string ProductKernel(const SumOfProducts &plan, const std::map<const
             if (inserted)
                 cases += "        case " + std::to_string(id) + ": x = " + Function(op.pFun, "x", "") + "; break;\n";
         }
-        const auto bits = op.pVar ? 0 : std::bit_cast<std::uint64_t>(*op.pVal);
+        const auto column = indices.find(op.pVal);
+        const auto bits = column == indices.end() ? std::bit_cast<std::uint64_t>(*op.pVal) : 0;
         table.push_back(id);
-        table.push_back(op.pVar ? static_cast<std::uint32_t>(indices.at(op.pVar)) : UINT32_MAX);
+        table.push_back(column == indices.end() ? UINT32_MAX : static_cast<std::uint32_t>(column->second));
         table.push_back(static_cast<std::uint32_t>(bits));
         table.push_back(static_cast<std::uint32_t>(bits >> 32));
     }
@@ -207,23 +209,86 @@ extern "C" __global__ void evaluate(double *data, unsigned long long count, unsi
     return source;
 }
 
-CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse) const
+struct JitCuda::Scalar final : IJitProgram
 {
-    // Each column has its own identity, even when two variables alias the same
-    // scalar. These tokens belong to the temporary copy made by CompileBatch.
-    std::map<std::string, Value> columns;
+    std::optional<CudaProgram> gpu;
+    std::vector<const double *> inputs;
+    std::vector<const char *> types;
+    bool boolean = false;
+
+    bool IsBool() const override { return boolean; }
+    bool Eval(float_type &result) override
+    {
+        for (const char *type : types)
+            if (*type != 'i' && *type != 'f')
+                return false;
+        gpu->EvalColumns(inputs, {&result, 1});
+        return true;
+    }
+};
+
+std::unique_ptr<IJitProgram> JitCuda::CompileExpression(const RPN &rpn, bool cse) const
+{
+    auto scalar = std::make_unique<Scalar>();
+    try
+    {
+        scalar->gpu.emplace(Compile(rpn, true, cse, scalar.get()));
+        return scalar;
+    }
+    catch (const std::invalid_argument &)
+    {
+        // Unsupported expressions use the normal CPU path. Driver errors still propagate.
+        return nullptr;
+    }
+}
+
+CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *scalar) const
+{
+    struct Column
+    {
+        std::unique_ptr<Value> placeholder;
+        const double *data = nullptr;
+    };
+    std::map<std::string_view, Column> columns;
     for (const auto &token : rpn.GetData())
     {
-        if (auto *var = dynamic_cast<Variable *>(token.Get()))
-            var->Bind(&columns[var->GetIdent()]);
+        auto *var = dynamic_cast<Variable *>(token.Get());
+        if (!var)
+            continue;
+        auto &column = columns[var->GetIdent()];
+        if (!scalar)
+        {
+            // CompileBatch owns a temporary copy. Even aliased variables can receive different columns.
+            if (!column.placeholder)
+                column.placeholder = std::make_unique<Value>();
+            var->Bind(column.placeholder.get());
+            column.data = column.placeholder->GetRealPtr();
+        }
+        else if (!column.data)
+        {
+            // Keep the live bytecode intact for type changes and interpreter fallback.
+            column.data = var->GetRealPtr();
+            if (!column.data)
+            {
+                const auto *value = var->GetPtr()->AsValue();
+                if (!value)
+                    throw std::invalid_argument("CUDA requires scalar inputs");
+                column.data = value->GetRealPtr();
+                scalar->types.push_back(value->GetTypePtr());
+            }
+        }
     }
 
     std::vector<std::string> names;
-    std::map<const Value *, std::size_t> indices;
-    for (const auto &[name, value] : columns)
+    std::map<const double *, std::size_t> indices;
+    for (const auto &[name, column] : columns)
     {
-        indices.emplace(&value, names.size());
-        names.push_back(name);
+        // Aliases share a scalar input. Explicit batch columns always have unique placeholders.
+        if (!indices.emplace(column.data, names.size()).second)
+            continue;
+        names.emplace_back(name);
+        if (scalar)
+            scalar->inputs.push_back(column.data);
     }
 
     if (rpn.GetSize() > RealProgram::MAX_DEPTH)
@@ -253,6 +318,8 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse) const
     // generated temporaries, column offsets and the exact bits of constants.
     if (program.m_nodes[root].nDepth > RealProgram::MAX_DEPTH)
         throw std::invalid_argument("CUDA expression too deep");
+    if (scalar)
+        scalar->boolean = program.m_nodes[root].bBool;
     std::string source = helpers;
     source += kernel;
     using Scope = std::set<int>;
@@ -294,8 +361,8 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse) const
         switch (node.eOp)
         {
         case roVALUE:
-            if (node.pVar)
-                expr = "data[" + std::to_string(indices.at(node.pVar)) + " * count + i]";
+            if (node.pVar || node.pReal)
+                expr = "data[" + std::to_string(indices.at(node.pVal)) + " * count + i]";
             else
                 expr = "__longlong_as_double(" + std::to_string(std::bit_cast<std::uint64_t>(*node.pVal)) + "ULL)";
             break;

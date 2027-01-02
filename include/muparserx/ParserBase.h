@@ -104,7 +104,7 @@ struct ParserOptions
     std::shared_ptr<const ILinAlg> linAlg = nullptr;
 
     /** \brief Just-in-time compiler for expressions containing only real numbers, nullptr turns it off.
-        \sa IJit, JitSljit
+        \sa IJit, JitSljit, JitCuda
 
         Generating the code takes some time. This pays off if an expression is evaluated several
         hundred times. Everything that can not be translated works like before.

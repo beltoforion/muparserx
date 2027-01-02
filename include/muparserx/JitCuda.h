@@ -31,13 +31,15 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <initializer_list>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "IJit.h"
 
 namespace mup
 {
@@ -74,22 +76,26 @@ private:
     friend class JitCuda;
     CudaProgram(int device, const std::string &source, std::vector<std::string> names,
                 std::span<const std::uint32_t> table = {}, unsigned operands = 0, unsigned terms = 0);
+    void EvalColumns(std::span<const double *const> columns, std::span<double> results);
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;
 };
 
-/** \brief Compiler for ParserXBase::CompileBatch. Select a CUDA device by ordinal, starting at zero. */
-class JitCuda
+/** \brief CUDA compiler for ParserOptions::jit and ParserXBase::CompileBatch. */
+class JitCuda : public IJit
 {
 public:
     explicit JitCuda(int device = 0)
         : m_device(device)
     {}
 
+    std::unique_ptr<IJitProgram> CompileExpression(const RPN &rpn, bool cse) const override;
+
 private:
     friend class ParserXBase;
-    CudaProgram Compile(const RPN &rpn, bool optimize, bool cse) const;
+    struct Scalar;
+    CudaProgram Compile(const RPN &rpn, bool optimize, bool cse, Scalar *scalar = nullptr) const;
 
     int m_device;
 };

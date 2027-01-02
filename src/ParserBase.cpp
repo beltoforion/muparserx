@@ -363,8 +363,8 @@ void ParserXBase::ReInit() const
 {
     m_pParserEngine = &ParserXBase::ParseFromString;
     m_pTokenReader->ReInit();
-    m_rpn.Reset();
     m_real.Reset();
+    m_rpn.Reset();
     m_vStackBuffer.clear();
     m_nPos = 0;
 }
@@ -1089,11 +1089,10 @@ const IValue &ParserXBase::ParseFromString() const
             pFun->BindToCache(&m_cache);
     }
 
-    m_pParserEngine = &ParserXBase::ParseFromRPN;
-
     // The result of an expression consisting of a single variable is the variable itself
-    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.cse) && m_rpn.GetSize() > 1)
-        m_pParserEngine = &ParserXBase::EvalReal;
+    const bool real =
+        m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.cse) && m_rpn.GetSize() > 1;
+    m_pParserEngine = real ? &ParserXBase::EvalReal : &ParserXBase::ParseFromRPN;
 
     return (this->*m_pParserEngine)();
 }

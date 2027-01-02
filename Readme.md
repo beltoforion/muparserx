@@ -115,12 +115,43 @@ Multiplication and addition retain their original order. Other expression trees 
 recursion limit of 500. Deeper trees use the general interpreter on the CPU and are rejected by CUDA.
 See the [benchmark with 1.2 million factors](benchmarks/README.md#long-sums-of-products).
 
-## CUDA batch evaluation
+## CUDA evaluation
 
 Build with `-DMUPARSERX_CUDA=ON` and link `muparserx::cuda`. For an installed library use
 `find_package(muparserx CONFIG REQUIRED COMPONENTS cuda)`. This option requires the CUDA Toolkit
 11.2 or newer with [NVRTC](https://docs.nvidia.com/cuda/nvrtc/) and is incompatible with
 `MUPARSERX_LONG_DOUBLE`. The default build has no CUDA dependency.
+
+### Single points with the usual parser API
+
+Select CUDA once in `ParserOptions::jit`. The first evaluation compiles a supported expression.
+Subsequent evaluations reuse the program and read the current values of the bound variables.
+
+```cpp
+#include <muparserx/Parser.h>
+#include <muparserx/JitCuda.h>
+
+int main()
+{
+    double x = 2;
+    mup::ParserX parser({.jit = std::make_shared<mup::JitCuda>()});
+    parser.DefineVar("x", &x);
+    parser.SetExpr("x*x+1");
+    double first = parser.EvalFloat();       // 5
+    x = 3;
+    double next = parser.Eval().GetFloat();  // 10
+}
+```
+
+Changing the expression discards the program. Each parser copy compiles its own program.
+Unsupported expressions use the CPU. If a bound value temporarily changes to a non-real type,
+the interpreter handles that call. Device and compiler errors propagate as `std::runtime_error`.
+Setting `optimize = false` disables the JIT. Setting `cse = false` keeps it active.
+
+### Explicit batches
+
+Each scalar call waits for its result. When several input points are available together,
+`CompileBatch()` lets them share transfers and kernel launches.
 
 ```cpp
 #include <muparserx/Parser.h>
@@ -145,9 +176,9 @@ It can outlive the parser. Use a separate program for each concurrent evaluation
 - `JitCuda{}` uses device 0. Pass a device number to select another GPU.
 - A single expression can use real arithmetic, common math functions, comparisons, logical
   operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
-- Unsupported expressions such as assignments, matrices, random numbers and custom callbacks
-  throw `std::invalid_argument`. CUDA and NVRTC errors throw `std::runtime_error`.
-- `Eval()` and `EvalFloat()` on the parser still run on the CPU.
+- Explicit batch compilation rejects unsupported expressions such as assignments, matrices,
+  random numbers and custom callbacks with `std::invalid_argument`.
+- `CompileBatch()` leaves the parser's scalar backend unchanged.
 
 ## Documentation
 

@@ -200,7 +200,8 @@ void CudaProgram::Eval(std::span<const Input> inputs, std::span<double> results)
         throw std::invalid_argument("Wrong number of CUDA inputs");
 
     // Names are sorted at compilation. Check the entire batch before touching device memory.
-    std::vector<const Input *> columns(inputs.size());
+    std::vector<const double *> columns(inputs.size());
+    std::vector<bool> provided(inputs.size());
     for (std::size_t i = 0; i < inputs.size(); ++i)
     {
         const Input &input = inputs[i];
@@ -209,16 +210,21 @@ void CudaProgram::Eval(std::span<const Input> inputs, std::span<double> results)
             it = std::lower_bound(gpu.names.begin(), gpu.names.end(), input.name);
         if (it == gpu.names.end() || *it != input.name)
             throw std::invalid_argument("Unknown CUDA input: " + std::string(input.name));
-        auto &column = columns[it - gpu.names.begin()];
-        if (column)
+        const auto index = it - gpu.names.begin();
+        if (provided[index])
             throw std::invalid_argument("Duplicate CUDA input: " + *it);
         if (input.values.size() != results.size())
             throw std::invalid_argument("Wrong size of CUDA input: " + *it);
-        column = &input;
+        provided[index] = true;
+        columns[index] = input.values.data();
     }
-    if (results.empty())
-        return;
+    if (!results.empty())
+        EvalColumns(columns, results);
+}
 
+void CudaProgram::EvalColumns(std::span<const double *const> columns, std::span<double> results)
+{
+    Impl &gpu = *m_impl;
     constexpr unsigned threads = 256;
     const std::size_t blocks = 1 + (results.size() - 1) / threads;
     const std::size_t scratch = gpu.operands + gpu.terms;
@@ -238,7 +244,13 @@ void CudaProgram::Eval(std::span<const Input> inputs, std::span<double> results)
     const std::size_t bytes = results.size_bytes();
     gpu.Reserve((columns.size() + 1) * bytes + extra * sizeof(double));
     const auto packSize = std::min<std::size_t>(columns.size(), 32 * 1024 * 1024 / bytes);
-    if (packSize > 16)
+    if (results.size() == 1 && !columns.empty())
+    {
+        gpu.packed.resize(columns.size());
+        std::transform(columns.begin(), columns.end(), gpu.packed.begin(), [](const double *p) { return *p; });
+        Check(cuMemcpyHtoD(gpu.data, gpu.packed.data(), columns.size() * bytes));
+    }
+    else if (packSize > 16)
     {
         // Avoid a separate driver call for each of thousands of small columns.
         gpu.packed.resize(packSize * results.size());
@@ -247,14 +259,14 @@ void CudaProgram::Eval(std::span<const Input> inputs, std::span<double> results)
             const auto width = std::min(packSize, columns.size() - j);
             auto dest = gpu.packed.begin();
             for (std::size_t k = j; k < j + width; ++k)
-                dest = std::copy(columns[k]->values.begin(), columns[k]->values.end(), dest);
+                dest = std::copy_n(columns[k], results.size(), dest);
             Check(cuMemcpyHtoD(gpu.data + j * bytes, gpu.packed.data(), width * bytes));
         }
     }
     else
     {
         for (std::size_t j = 0; j < columns.size(); ++j)
-            Check(cuMemcpyHtoD(gpu.data + j * bytes, columns[j]->values.data(), bytes));
+            Check(cuMemcpyHtoD(gpu.data + j * bytes, columns[j], bytes));
     }
 
     unsigned long long count = results.size();

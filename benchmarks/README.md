@@ -15,7 +15,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUPARSERX_SLJIT=ON -DMUPARSERX_
 cmake --build build --target long_expression_benchmark
 ./build/long_expression_benchmark formula.txt interpreter off original
 for variant in original unique; do
-    for mode in real sljit cuda; do
+    for mode in real sljit cuda-jit cuda; do
         for cse in on off; do
             ./build/long_expression_benchmark formula.txt "$mode" "$cse" "$variant"
         done
@@ -39,6 +39,8 @@ node build-wasm/long_expression_benchmark.js formula.txt wasm off original
 - The timed runs vary `x0000`. The original inputs start on a uniform grid in (1, 2), and the additional
   arguments use a grid in (1, 1.1). Each row in a batch receives the same point.
 - `off` disables CSE. The general interpreter always runs with all optimizations off.
+- `cuda-jit` uses the ordinary `EvalFloat()` and `Eval()` calls. The benchmark verifies one compilation
+  and 25 successful GPU evaluations. The `cuda` mode uses the explicit batch API.
 - `first_ms` includes `SetExpr`, compilation and the first evaluation. Input registration is excluded.
 - Warm times are medians of 11 evaluations in milliseconds per point. CUDA includes input validation,
   packing, transfers and synchronization. The optional last argument is the CUDA batch size.
@@ -48,9 +50,9 @@ node build-wasm/long_expression_benchmark.js formula.txt wasm off original
 
 ### Example measurements
 
-Median milliseconds per point after compilation, using `EvalFloat()` on the CPU.
+Median milliseconds per point after compilation, using `EvalFloat()` for single-point JIT calls.
 Release build on a 3700X and a 4060 Ti with 16 GB. The native compiler was Clang 18.1.3.
-WebAssembly ran under Node.js 22.12.0. The first call took 3.3 to 6.2 seconds across these runs.
+WebAssembly ran under Node.js 22.12.0. The first call took 3.3 to 6.5 seconds across these runs.
 
 | Backend | Original, CSE on | Original, off | Unique, CSE on | Unique, off |
 |---|---:|---:|---:|---:|
@@ -58,10 +60,13 @@ WebAssembly ran under Node.js 22.12.0. The first call took 3.3 to 6.2 seconds ac
 | Real | 0.896 | 8.92 | 7.88 | 7.81 |
 | Native JIT | 2.21 | 12.95 | 12.07 | 11.34 |
 | WebAssembly JIT | 2.90 | 17.14 | 17.11 | 16.87 |
-| CUDA, one point | 0.123 | 0.327 | 7.63 | 7.32 |
+| CUDA JIT, one point | 0.107 | 0.310 | 1.10 | 1.13 |
+| CUDA batch, one point | 0.123 | 0.327 | 6.84 | 6.88 |
 | CUDA, 128 points | 0.053 | 0.278 | 1.50 | 1.45 |
 
-Compare CSE on and off within each variant. With unique arguments, both JITs emitted
+Compare CSE on and off within each variant. The CUDA JIT binds input addresses once.
+The explicit batch API validates the input columns on each call.
+With unique arguments, both CPU JITs emitted
 600,654 calls in both modes. The CUDA input grew from 16,000 to 4,821,232 bytes per point.
 
 ## Running

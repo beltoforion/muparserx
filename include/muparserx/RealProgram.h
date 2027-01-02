@@ -78,7 +78,7 @@ public:
     void Reset();
 
     /** \brief Returns true if the expression can be evaluated by this class. */
-    bool IsValid() const { return !m_program.empty() || m_products != nullptr; }
+    bool IsValid() const { return !m_program.empty() || m_products || m_expression; }
 
     /** \brief Returns true if the result is a boolean value. */
     bool IsBool() const { return m_bBool; }
@@ -229,6 +229,7 @@ private:
     void CompileJit(const std::vector<Statement> &statements, const IJit &jit);
 
     std::vector<Node> m_nodes;
+    std::unique_ptr<IJitProgram> m_expression;
     std::unique_ptr<SumOfProducts> m_products;
     std::vector<Instruction> m_program;
     std::vector<const char *> m_types; ///< The types of the variables

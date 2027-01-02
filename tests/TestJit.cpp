@@ -379,6 +379,69 @@ int ParserTester::TestJit()
         }
     };
 
+    // A whole-expression JIT receives the optimized bytecode once per expression.
+    struct ExpressionJit : IJit
+    {
+        mutable int attempts = 0;
+        mutable int evaluations = 0;
+        mutable int alive = 0;
+        mutable bool reuse = true;
+
+        struct Program : IJitProgram
+        {
+            const ExpressionJit &owner;
+            const float_type *x;
+            Program(const ExpressionJit &jit, const float_type *value)
+                : owner(jit)
+                , x(value)
+            {
+                ++owner.alive;
+            }
+            ~Program() override { --owner.alive; }
+            bool Eval(float_type &result) override
+            {
+                ++owner.evaluations;
+                result = *x + 6;
+                return true;
+            }
+        };
+
+        std::unique_ptr<IJitProgram> CompileExpression(const RPN &rpn, bool cse) const override
+        {
+            ++attempts;
+            reuse = cse;
+            if (rpn.GetSize() != 3 || rpn.GetData().back()->GetIdent() != "+")
+                return nullptr;
+            const auto *var = dynamic_cast<const Variable *>(rpn.GetData().front().Get());
+            if (!var || !var->GetRealPtr())
+                return nullptr;
+            return std::make_unique<Program>(*this, var->GetRealPtr());
+        }
+    };
+    {
+        auto jit = std::make_shared<ExpressionJit>();
+        float_type x = 1;
+        ParserX parser({.jit = jit, .cse = false});
+        parser.DefineVar("x", &x);
+        parser.SetExpr("x+2*3");
+        check(jit->attempts == 0, "lazy expression JIT");
+        check(parser.EvalFloat() == 7, "first expression evaluation");
+        x = 2;
+        check(parser.Eval().GetFloat() == 8 && parser.EvalFloat() == 8, "bound expression input");
+        check(jit->attempts == 1 && jit->evaluations == 3 && !jit->reuse, "cached expression and CSE setting");
+        {
+            ParserX copy(parser);
+            check(copy.EvalFloat() == 8 && jit->alive == 2, "independent compiled copies");
+        }
+        parser.SetExpr("x*3");
+        check(jit->alive == 0, "discard expression on SetExpr");
+        check(parser.EvalFloat() == 6 && parser.EvalFloat() == 6 && jit->attempts == 3, "declined expression");
+        ParserX unoptimized({.optimize = false, .jit = jit});
+        unoptimized.DefineVar("x", &x);
+        unoptimized.SetExpr("x+6");
+        check(unoptimized.EvalFloat() == 8 && jit->attempts == 3, "expression JIT without optimization");
+    }
+
     // Exercise the batch compiler interface even in builds without a GPU.
     struct CountTokens
     {

@@ -863,6 +863,9 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
 /** \brief Evaluate a program with jumps, checks for Nan or an assignment. */
 bool RealProgram::EvalWithActions(float_type &result)
 {
+    if (m_expression)
+        return m_expression->Eval(result);
+
     if (m_products)
     {
         result = m_products->Eval();
@@ -900,6 +903,7 @@ bool RealProgram::EvalWithActions(float_type &result)
 //---------------------------------------------------------------------------
 void RealProgram::Reset()
 {
+    m_expression.reset();
     m_nodes.clear();
     m_program.clear();
     m_products.reset();
@@ -923,6 +927,16 @@ void RealProgram::Reset()
 bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
 {
     Reset();
+    if (pJit && rpn.GetSize() > 1)
+    {
+        m_expression = pJit->CompileExpression(rpn, cse);
+        if (m_expression)
+        {
+            m_bBool = m_expression->IsBool();
+            return true;
+        }
+    }
+
     m_bCanReuse = cse;
     if (rpn.GetSize() > MAX_DEPTH)
     {

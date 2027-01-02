@@ -271,9 +271,16 @@ public:
         return pComp ? std::make_unique<Compiler>(std::move(pComp), m_pCount) : nullptr;
     }
 
+    std::unique_ptr<IJitProgram> CompileExpression(const RPN &rpn, bool cse) const override
+    {
+        auto program = m_pJit->CompileExpression(rpn, cse);
+        return program ? std::make_unique<Program>(std::move(program), m_pCount) : nullptr;
+    }
+
     int GetCreated() const { return m_pCount->nCreated; }
     int GetAlive() const { return m_pCount->nAlive; }
     int GetCalls() const { return m_pCount->nCalls; }
+    int GetEvaluations() const { return m_pCount->nEvaluations; }
 
 private:
     struct Count
@@ -281,6 +288,32 @@ private:
         std::atomic<int> nCreated = 0;
         std::atomic<int> nAlive = 0;
         std::atomic<int> nCalls = 0;
+        std::atomic<int> nEvaluations = 0;
+    };
+
+    class Program : public IJitProgram
+    {
+    public:
+        Program(std::unique_ptr<IJitProgram> program, std::shared_ptr<Count> count)
+            : m_program(std::move(program))
+            , m_count(std::move(count))
+        {
+            ++m_count->nCreated;
+            ++m_count->nAlive;
+        }
+        ~Program() override { --m_count->nAlive; }
+        bool IsBool() const override { return m_program->IsBool(); }
+        bool Eval(float_type &result) override
+        {
+            if (!m_program->Eval(result))
+                return false;
+            ++m_count->nEvaluations;
+            return true;
+        }
+
+    private:
+        std::unique_ptr<IJitProgram> m_program;
+        std::shared_ptr<Count> m_count;
     };
 
     class Compiler : public IJitCompiler

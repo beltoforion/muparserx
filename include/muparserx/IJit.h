@@ -39,6 +39,8 @@
 namespace mup
 {
 
+class RPN;
+
 /** \brief The generated function, can be used as a real_fun_type. The parameter is not used. */
 using jit_fun_type = float_type(const float_type *const *pArg);
 
@@ -108,11 +110,24 @@ public:
     virtual std::shared_ptr<jit_fun_type> Finish() = 0;
 };
 
+/** \brief A complete expression compiled for one parser and its current variable bindings. */
+class IJitProgram
+{
+public:
+    virtual ~IJitProgram() = default;
+    virtual bool IsBool() const { return false; }
+
+    /** \brief Read the current inputs and compute the result.
+          \return false to use the interpreter for this call. In this case there must be no side effects.
+      */
+    virtual bool Eval(float_type &result) = 0;
+};
+
 /** \brief Interface for just-in-time compilers.
 
     Implement this interface to use the library of your choice and activate it with
-    ParserOptions::jit. Copies of a parser share the object, CreateCompiler may be
-    called from several threads at the same time.
+    ParserOptions::jit. Copies of a parser share the compiler but own separate programs.
+    Both compilation methods may be called from several threads at the same time.
   */
 class IJit
 {
@@ -122,7 +137,15 @@ public:
     /** \brief Create an object generating the code for one expression.
           \return A null pointer if this is not possible, i.e. because the processor is not supported
       */
-    virtual std::unique_ptr<IJitCompiler> CreateCompiler() const = 0;
+    virtual std::unique_ptr<IJitCompiler> CreateCompiler() const { return nullptr; }
+
+    /** \brief Optionally compile the entire expression after constant folding.
+
+        The parser calls this once when preparing a nontrivial expression. The bytecode
+        remains valid until the program is destroyed. Do not modify its tokens or evaluate
+        the expression here. A null result selects the normal optimizer and CreateCompiler.
+      */
+    virtual std::unique_ptr<IJitProgram> CompileExpression(const RPN &, bool /*cse*/) const { return nullptr; }
 };
 
 } // namespace mup
