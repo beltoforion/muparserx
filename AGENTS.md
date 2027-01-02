@@ -21,4 +21,4 @@ bullet points, code in backticks, no walls of text. Use this format:
 ```
 
 Bug fixes are only accepted with test cases that fail without the fix
-(`tests/Test.cpp`, just-in-time compiler: `tests/TestJit.cpp`).
+(`tests/Test*.cpp`, just-in-time compiler: `tests/TestJit.cpp`).
