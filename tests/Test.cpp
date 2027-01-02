@@ -2947,7 +2947,7 @@ int ParserTester::TestRealProgram()
         "b=a+1; c=a>b ? b : a; b+c",
         "b=a<c ? a : c; b*b",
         "b=a+1; b>c ? a : c",
-        "b=a+1; sin(b)*sin(b)+sin(a+1)",
+        "b=a+1; (sin(b)+sin(a+1))*sin(b)",
         "b=c+0; c=a*0; b+c+0",
         // A boolean value or a complex number is assigned
         "b=a>c; b ? 1 : 2",
