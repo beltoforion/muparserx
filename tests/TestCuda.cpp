@@ -201,8 +201,8 @@ static void TestStatements()
     for (double q : {1013., 1500., 200.})
     {
         Q = q;
-        Check(parser.EvalFloat() == S && std::abs(H - height(Q)) < 1e-13 && S == H + Zv - (Zb + Hd),
-              "scalar flood outputs");
+        const auto result = parser.EvalFloat();
+        Check(result == S && std::abs(H - height(Q)) < 1e-13 && S == H + Zv - (Zb + Hd), "scalar flood outputs");
     }
     Check(jit->GetCreated() == 1 && jit->GetEvaluations() == 3, "flood model must run on CUDA");
     parser.SetExpr("H=H+1\nS=H+1\nH=S*2\nH+S");
@@ -310,6 +310,20 @@ static void TestBatch()
     Check(b[0] == 4.5 && b[1] == 4, "automatic variables");
 }
 
+static void TestLargeArguments()
+{
+    ParserX parser({.autoCreateVar = true});
+    parser.SetExpr("p=pow(x,x)\nq=y^17\nr=mod(p+0.5,-5)\ns=rem(z,q)\nt=gammaln(z)");
+    auto gpu = parser.CompileBatch(JitCuda());
+    const double x[] = {40}, y[] = {10}, z[] = {1e300};
+    double p[1], q[1], r[1], s[1], t[1];
+    gpu.Eval({{"x", x}, {"y", y}, {"z", z}}, t, {{"p", p}, {"q", q}, {"r", r}, {"s", s}});
+    // Nearest doubles to the exact integer powers. A one-ulp error changes the remainder.
+    Check(p[0] == 0x1.d6329f1c35ca5p+212 && q[0] == 1e17, "rounded integer powers");
+    Check(r[0] == -3 && s[0] == std::fmod(z[0], 1e17), "remainders after integer powers");
+    Check(t[0] == 0x1.017f38e7a1ab5p+1006, "log gamma of a large positive argument");
+}
+
 static void TestReciprocal()
 {
     // One ulp in the divisor can change mod by the entire divisor.
@@ -347,7 +361,7 @@ static void TestMath()
         for (const char *expr :
              {"x", "x^4-x*3+pi", "sin(x)+cos(x)+exp(x)", "sqrt(x)", "log(abs(x))", "x > 0 ? sqrt(x) : -x",
               "x != 0 && 1/x > 0", "isnan(x) || isinf(x)", "(x > 0 && x < 2 ? sqrt(x) : (x == 0 ? 1 : -x))^2",
-              "x^5 + pow(x, 2)", "mod(x,3)", "min(x,0)", "max(x,2,3)", "sign(x)", "round(x)"})
+              "x^5 + pow(x, 2)", "mod(x,3)", "min(x,0)", "min(0,x)", "max(0,x)", "max(x,2,3)", "sign(x)", "round(x)"})
         {
             parser.SetExpr(expr);
             auto gpu = parser.CompileBatch(JitCuda());
@@ -443,6 +457,7 @@ int main()
         Check(status == CUDA_SUCCESS, "CUDA initialization failed with error " + std::to_string(status));
         CUcontext before, after;
         Check(cuCtxGetCurrent(&before) == CUDA_SUCCESS, "initial context");
+        TestLargeArguments();
         TestReciprocal();
         TestStatements();
         TestScalar();

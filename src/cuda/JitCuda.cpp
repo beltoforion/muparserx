@@ -65,7 +65,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
         {FunExpm1().GetRealForm().pFun, "expm1"},       {FunSqrt().GetRealForm().pFun, "sqrt"},
         {FunCbrt().GetRealForm().pFun, "cbrt"},         {FunAbs().GetRealForm().pFun, "fabs"},
         {FunErf().GetRealForm().pFun, "erf"},           {FunErfc().GetRealForm().pFun, "erfc"},
-        {FunGamma().GetRealForm().pFun, "tgamma"},      {FunGammaLn().GetRealForm().pFun, "lgamma"},
+        {FunGamma().GetRealForm().pFun, "tgamma"},      {FunGammaLn().GetRealForm().pFun, "logGamma"},
         {FunAtan2().GetRealForm().pFun, "atan2"},       {FunHypot().GetRealForm().pFun, "hypot"},
         {FunPow().GetRealForm().pFun, "realPow"},       {OprtPow().GetRealForm().pFun, "power"},
         {FunFmod().GetRealForm().pFun, "fmod"},         {FunMod().GetRealForm().pFun, "modulo"},
@@ -87,10 +87,44 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
 
 // Preserve muparserx conventions for small powers, signs of zero and NaN.
 static constexpr char helpers[] = R"cuda(
+// Retain the rounding error of each multiplication during exponentiation.
+// A one-ulp error in a large integer power can change a subsequent remainder.
+struct Product
+{
+    double hi, lo;
+};
+
+__device__ Product times(Product a, Product b)
+{
+    const double p = a.hi * b.hi;
+    const double error = __fma_rn(a.hi, b.hi, -p) + (a.lo * b.hi + a.hi * b.lo);
+    const double sum = p + error;
+    return {sum, (p - sum) + error};
+}
+
 __device__ double realPow(double a, double b)
 {
-    // A one-ulp error in the reciprocal can change the quotient used by mod.
-    return b == -1 ? __ddiv_rn(1.0, a) : pow(a, b);
+    if (b == -1)
+        return __ddiv_rn(1.0, a);
+    if (!(b >= 1 && b <= 2147483647.0) || b != (int)b || !isfinite(a) || a == 0)
+        return pow(a, b);
+    Product power = {a, 0}, result = {1, 0};
+    for (int n = (int)b; ; power = times(power, power))
+    {
+        if (n & 1)
+            result = times(result, power);
+        n >>= 1;
+        if (!n)
+            break;
+    }
+    // Preserve the library handling of overflow and subnormal results.
+    return isfinite(result.hi) && fabs(result.hi) >= 2.2250738585072014e-308 ? result.hi : pow(a, b);
+}
+
+__device__ double logGamma(double x)
+{
+    // Above 2^58 the remaining Stirling terms are smaller than 0.02 ulp.
+    return x >= (1ULL << 58) ? x * (log(x) - 1) : lgamma(x);
 }
 
 __device__ double power(double a, double b)
@@ -118,8 +152,9 @@ __device__ double modulo(double x, double y)
     return (r != 0 && (r < 0) != (y < 0)) ? r + y : r + 0.0;
 }
 
-__device__ double maximum(double a, double b) { return b > a || isnan(a) ? b : a; }
-__device__ double minimum(double a, double b) { return b < a || isnan(a) ? b : a; }
+// Ties keep the first argument, including its sign for +0 and -0.
+__device__ double maximum(double a, double b) { return a == b ? a : fmax(a, b); }
+__device__ double minimum(double a, double b) { return a == b ? a : fmin(a, b); }
 __device__ double signum(double a) { return isnan(a) ? a : (a > 0) - (a < 0); }
 
 )cuda";

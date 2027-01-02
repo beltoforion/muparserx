@@ -180,6 +180,15 @@ It can outlive the parser. Use a separate program for each concurrent evaluation
   random numbers and custom callbacks with `ParserError` (`ecCUDA_UNSUPPORTED`).
 - `CompileBatch()` leaves the parser's scalar backend unchanged.
 
+### Floating-point results
+
+CPU and CUDA math libraries can round elementary functions differently. The effect can be
+large for remainders near a multiple or trigonometric functions with very large arguments.
+For example, one rounding step in `expm1(40)` changes the argument of `sin(expm1(40)*b)`
+by 32 when `b=1`. CUDA uses direct division for exponent -1 and tracks rounding errors when
+computing positive integer powers to reduce such differences before `mod` and `rem`.
+Use a single backend when reproducing a result requires identical rounding.
+
 ### Multiple statements and output variables
 
 Separate statements with newlines. The scalar JIT reads the current bindings on each call.
