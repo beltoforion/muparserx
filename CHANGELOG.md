@@ -3,6 +3,14 @@
 ## V5.0.0 (beta 4, in development)
 ### Changes since beta 3
 
+  - `ParserOptions::maxExpressionLength` sets the limit in bytes. The default remains 9,999. Reading numbers in long expressions no longer scans the entire remaining input.
+  - `ParserOptions::cse = false` disables the reuse of repeated computations while keeping constant folding and the JIT enabled.
+  - A JIT can implement `IJit::CompileExpression()` to compile an entire expression. The parser owns the program and reuses it until the expression changes.
+  - Long sums of products now work in the real evaluator and JIT without increasing the recursion limit for nested expressions.
+  - Single assignments to variables bound to `double` run faster.
+  - Sums of short products can reuse pure unary function calls across terms and run in a single loop after simplification.
+  - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. CUDA errors use `ParserError` and the selected translation.
+  - The `long_expression_benchmark` target compares evaluation paths with and without common subexpression elimination.
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.
   - The operator `not` is the same as `~`: `not (a>b)`. The name can no longer be used for your own variables. Names like `note` are not affected.
   - The function `remainder` was removed because its name is too similar to `rem`, which returns something else. Use `x-y*round(x/y)` instead.
