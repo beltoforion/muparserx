@@ -4758,6 +4758,9 @@ int ParserTester::TestMuparser()
         {"2*(a|b)", 6},
         {"8 >> 3", 1},
         {"-9 >> 1", -4},
+        // Negative numbers are rounded towards zero, muparser rounds down: (-7) >> 1 is -4 there
+        {"(-8) >> 1", -4},
+        {"(-7) >> 1", -3},
         {"1 << 30", 1073741824},
         {"0 << 31", 0},
         {"0x7fffffff", 2147483647},
