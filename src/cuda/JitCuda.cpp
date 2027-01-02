@@ -67,7 +67,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
         {FunErf().GetRealForm().pFun, "erf"},           {FunErfc().GetRealForm().pFun, "erfc"},
         {FunGamma().GetRealForm().pFun, "tgamma"},      {FunGammaLn().GetRealForm().pFun, "lgamma"},
         {FunAtan2().GetRealForm().pFun, "atan2"},       {FunHypot().GetRealForm().pFun, "hypot"},
-        {FunPow().GetRealForm().pFun, "pow"},           {OprtPow().GetRealForm().pFun, "power"},
+        {FunPow().GetRealForm().pFun, "realPow"},           {OprtPow().GetRealForm().pFun, "power"},
         {FunFmod().GetRealForm().pFun, "fmod"},         {FunMod().GetRealForm().pFun, "modulo"},
         {FunIsNan().GetRealForm().pFun, "isnan"},       {FunIsInf().GetRealForm().pFun, "isinf"},
         {FunMax().GetRealForm().pFun, "maximum"},       {FunMin().GetRealForm().pFun, "minimum"},
@@ -87,10 +87,16 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
 
 // Preserve muparserx conventions for small powers, signs of zero and NaN.
 static constexpr char helpers[] = R"cuda(
+__device__ double realPow(double a, double b)
+{
+    // A one-ulp error in the reciprocal can change the quotient used by mod.
+    return b == -1 ? __ddiv_rn(1.0, a) : pow(a, b);
+}
+
 __device__ double power(double a, double b)
 {
     if (!(b >= 1 && b <= 16) || b != (int)b)
-        return pow(a, b);
+        return realPow(a, b);
     if (b == 4)
         return a * a * a * a;
     double res = 1;

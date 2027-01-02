@@ -213,6 +213,31 @@ static void TestBatch()
     Check(b[0] == 4.5 && b[1] == 4, "automatic variables");
 }
 
+static void TestReciprocal()
+{
+    // One ulp in the divisor can change mod by the entire divisor.
+    const double xs[] = {0, 1, 35, -1, 34, 36};
+    for (bool optimize : {true, false})
+    {
+        double a = 0;
+        ParserX cpu({.optimize = optimize});
+        cpu.DefineVar("a", &a);
+        for (const char *expression : {"mod(1, ((a-3)-(2)^5)^-1)", "mod(1, pow(a-35,-1))"})
+        {
+            cpu.SetExpr(expression);
+            auto gpu = cpu.CompileBatch(JitCuda());
+            double out[std::size(xs)];
+            gpu.Eval({{"a", xs}}, out);
+            for (std::size_t i = 0; i < std::size(xs); ++i)
+            {
+                a = xs[i];
+                const double expected = cpu.EvalFloat();
+                Check(out[i] == expected || (std::isnan(out[i]) && std::isnan(expected)), expression);
+            }
+        }
+    }
+}
+
 static void TestMath()
 {
     const double inf = std::numeric_limits<double>::infinity();
@@ -321,6 +346,7 @@ int main()
         Check(status == CUDA_SUCCESS, "CUDA initialization failed with error " + std::to_string(status));
         CUcontext before, after;
         Check(cuCtxGetCurrent(&before) == CUDA_SUCCESS, "initial context");
+        TestReciprocal();
         TestScalar();
         TestBatch();
         TestLongProducts();
