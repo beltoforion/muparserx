@@ -36,6 +36,8 @@ namespace mup
 {
 
 class ParserXBase;
+struct ParserContext;
+struct ParserOptions;
 
 class ICallback;
 class IToken;

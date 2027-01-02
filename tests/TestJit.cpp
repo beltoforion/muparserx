@@ -83,11 +83,11 @@ struct Result
     }
 };
 
-Result Evaluate(const ParserX &p)
+Result Evaluate(Program &f)
 {
     try
     {
-        const IValue &val = p.Eval();
+        const IValue &val = f.Eval();
         return {val.GetType(), val.GetFloat()};
     }
     catch (ParserError &)
@@ -144,27 +144,23 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
                               "-x^2",
                               "2^x"};
     float_type a = 1.5, b = -2, c = 0.75, x = 0, y = 0;
-    ParserX pBase, pJitBase({.jit = pCounter});
-    for (ParserX *pParser : {&pBase, &pJitBase})
-    {
-        pParser->DefineVar("a", &a);
-        pParser->DefineVar("b", &b);
-        pParser->DefineVar("c", &c);
-        pParser->DefineVar("x", &x);
-        pParser->DefineVar("y", &y);
-    }
+    ParserX pBase;
+    pBase.DefineVar("a", &a);
+    pBase.DefineVar("b", &b);
+    pBase.DefineVar("c", &c);
+    pBase.DefineVar("x", &x);
+    pBase.DefineVar("y", &y);
     const int nBefore = pCounter->GetCreated();
     for (const char *szExpr : formulas)
     {
-        ParserX p(pJitBase), pInterpreter(pBase);
-        p.SetExpr(szExpr);
-        pInterpreter.SetExpr(szExpr);
+        Program f = pBase.Compile(szExpr, *pCounter);
+        Program fInterpreter = pBase.Compile(szExpr);
         for (float_type vx : values)
         {
             for (float_type vy : values)
             {
                 x = vx, y = vy;
-                const Result res = Evaluate(p), expected = Evaluate(pInterpreter);
+                const Result res = Evaluate(f), expected = Evaluate(fInterpreter);
                 check(res == expected, std::string(szExpr) + " (x=" + std::to_string(x) + "; y=" + std::to_string(y) +
                                            ") : " + std::to_string(res.val) +
                                            "; expected=" + std::to_string(expected.val));
@@ -177,25 +173,24 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
 
     // Repeated assignments
     {
-        ParserX p(pJitBase);
         x = 1;
-        p.SetExpr("x=x+1");
+        Program f = pBase.Compile("x=x+1", *pCounter);
         for (int i = 0; i < 3; ++i)
-            p.Eval();
+            f.Eval();
         check(x == 4, "x=x+1");
     }
 
     // The general engine is used if the result is not a real number, but only then
     {
-        ParserX p({.packages = pckALL_COMPLEX, .jit = pCounter});
+        ParserX p(pckALL_COMPLEX);
         p.DefineVar("x", &x);
-        p.SetExpr("sqrt(x)");
+        Program f = p.Compile("sqrt(x)", *pCounter);
         for (int i = 0; i < 2; ++i)
         {
             x = 4;
-            check(Evaluate(p) == Result{'i', 2}, "sqrt(4)");
+            check(Evaluate(f) == Result{'i', 2}, "sqrt(4)");
             x = -1;
-            check(p.Eval().GetType() == 'c', "sqrt(-1)");
+            check(f.Eval().GetType() == 'c', "sqrt(-1)");
         }
     }
 
@@ -225,91 +220,82 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
         };
 
         int nCalls = 0;
-        ParserX p(pJitBase);
+        ParserX p(pBase);
         p.DefineFun(new FunTwice(nCalls));
-        p.SetExpr("twice(x)+y");
+        Program f = p.Compile("twice(x)+y", *pCounter);
         x = 1, y = nan;
-        check(std::isnan(Evaluate(p).val) && nCalls == 0, "twice(1)+nan does not need the general engine");
+        check(std::isnan(Evaluate(f).val) && nCalls == 0, "twice(1)+nan does not need the general engine");
         x = nan, y = 1;
-        check(std::isnan(Evaluate(p).val) && nCalls == 1, "twice(nan)+1 needs the general engine");
+        check(std::isnan(Evaluate(f).val) && nCalls == 1, "twice(nan)+1 needs the general engine");
         x = 1, y = nan;
-        check(std::isnan(Evaluate(p).val) && nCalls == 1, "twice(1)+nan after using the general engine");
+        check(std::isnan(Evaluate(f).val) && nCalls == 1, "twice(1)+nan after using the general engine");
 
         // 5e9*x is infinite, x*0.5*y is zero
-        ParserX pInterpreter(pBase);
         x = 1e300, y = 0;
         if (std::is_same_v<float_type, double>)
         {
-            p.SetExpr("x*0.5*y*1e10+abs(a)");
-            pInterpreter.SetExpr("x*0.5*y*1e10+abs(a)");
-            check(Evaluate(p) == Evaluate(pInterpreter), "x*0.5*y*1e10+abs(a)");
+            f = p.Compile("x*0.5*y*1e10+abs(a)", *pCounter);
+            Program fInterpreter = pBase.Compile("x*0.5*y*1e10+abs(a)");
+            check(Evaluate(f) == Evaluate(fInterpreter), "x*0.5*y*1e10+abs(a)");
         }
     }
 
     // A variable is defined again
     {
-        ParserX p(pJitBase);
-        p.SetExpr("x*2+1");
+        ParserX p(pBase);
+        Program f = p.Compile("x*2+1", *pCounter);
         x = 1;
-        check(Evaluate(p) == Result{'i', 3}, "x*2+1");
+        check(Evaluate(f) == Result{'i', 3}, "x*2+1");
         float_type x2 = 5;
         p.ClearVar();
         p.DefineVar("x", &x2);
-        check(Evaluate(p) == Result{'i', 11}, "x*2+1 after defining x again");
+        Program f2 = p.Compile("x*2+1", *pCounter);
+        check(Evaluate(f2) == Result{'i', 11}, "x*2+1 after defining x again");
+        check(Evaluate(f) == Result{'i', 3}, "the first program keeps its variable");
     }
 
-    // Copies, releasing the compiler and turning it off
+    // Programs own their code and a copy of the compiler
     {
         x = 2;
-        auto pOther = std::make_shared<JitCounter>(pJit);
-        auto pOriginal = std::make_unique<ParserX>(ParserOptions{.jit = pOther});
-        pOriginal->DefineVar("x", &x);
-        pOriginal->SetExpr("x*x+1");
-        check(Evaluate(*pOriginal) == Result{'i', 5}, "original");
-        ParserX pCopy(*pOriginal);
-        check(Evaluate(pCopy) == Result{'i', 5}, "copy");
-        check(pOther->GetAlive() == (nMaxCreated > 0 ? 2 : 0), "a copy has its own function");
-        pOriginal.reset();
-        check(Evaluate(pCopy) == Result{'i', 5}, "copy after deleting the original");
-
-        ParserX pOff(pCopy);
-        const std::weak_ptr<JitCounter> pWeak = pOther;
+        const int nCode = nMaxCreated > 0 ? 1 : 0;
+        auto pOther = std::make_unique<JitCounter>(pJit);
+        const JitCounter counter(*pOther);
+        auto pParser = std::make_unique<ParserX>(pBase);
+        Program f = pParser->Compile("x*x+1", *pOther);
+        check(Evaluate(f) == Result{'i', 5}, "first program");
+        Program f2 = pParser->Compile("x*x+1", *pOther);
         pOther.reset();
-        check(Evaluate(pCopy) == Result{'i', 5}, "parser is the last owner of the compiler");
-        check(!pWeak.expired(), "the parser must own the compiler");
-
-        check(Evaluate(pOff) == Result{'i', 5}, "before the assignment");
-        const int nAlive = pWeak.lock()->GetAlive();
-        pOff = pBase;
-        pOff.SetExpr("x*x+1");
-        check(Evaluate(pOff) == Result{'i', 5}, "after assigning a parser without compiler");
-        check(pWeak.lock()->GetAlive() == (nMaxCreated > 0 ? nAlive - 1 : 0), "an assignment releases code");
+        pParser.reset();
+        check(Evaluate(f2) == Result{'i', 5}, "compiler and parser are deleted before the first evaluation");
+        check(counter.GetAlive() == 2 * nCode, "each program has its own function");
+        f = std::move(f2);
+        check(counter.GetAlive() == nCode, "an assignment releases code");
+        check(Evaluate(f) == Result{'i', 5}, "moved program");
     }
 
     // The code of previous expressions is released
     {
-        ParserX p(pJitBase);
         x = 0.5;
         int nMaxAlive = 0;
         bool bOk = true;
         for (int i = 0; i < 5000; ++i)
         {
-            p.SetExpr("x+" + std::to_string(i));
-            bOk &= Evaluate(p) == Result{'f', (float_type)(0.5 + i)};
+            Program f = pBase.Compile("x+" + std::to_string(i), *pCounter);
+            bOk &= Evaluate(f) == Result{'f', (float_type)(0.5 + i)};
             nMaxAlive = std::max(nMaxAlive, pCounter->GetAlive());
         }
         check(bOk, "x+i");
         check(nMaxAlive == (nMaxCreated > 0 ? 1 : 0), "code of previous expressions");
     }
-    check(pCounter->GetAlive() == 0, "code of deleted parsers");
+    check(pCounter->GetAlive() == 0, "code of deleted programs");
 
     // No code without the optimizer
     {
-        ParserX p({.optimize = false, .jit = pCounter});
+        ParserX p({.optimize = false});
         p.DefineVar("x", &x);
         const int nCount = pCounter->GetCreated();
-        p.SetExpr("x+1");
-        check(Evaluate(p) == Result{'f', 1.5}, "x+1 without the optimizer");
+        Program f = p.Compile("x+1", *pCounter);
+        check(Evaluate(f) == Result{'f', 1.5}, "x+1 without the optimizer");
         check(pCounter->GetCreated() == nCount, "code without the optimizer");
     }
 
@@ -331,20 +317,18 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
     {
         float_type s = 0, t = 0;
         Value v;
-        ParserX p(pJitBase), pInterpreter(pBase);
-        for (ParserX *pParser : {&p, &pInterpreter})
-        {
-            pParser->DefineVar("s", &s);
-            pParser->DefineVar("t", &t);
-            pParser->DefineVar("v", Variable(&v));
-            pParser->SetExpr(test.szExpr);
-        }
+        ParserX p(pBase);
+        p.DefineVar("s", &s);
+        p.DefineVar("t", &t);
+        p.DefineVar("v", Variable(&v));
+        Program f = p.Compile(test.szExpr, *pCounter);
+        Program fInterpreter = p.Compile(test.szExpr);
 
         // Result and variables after an evaluation
-        const auto eval = [&](const ParserX &parser) {
+        const auto eval = [&](Program &program) {
             s = -1, t = -2, v = (float_type)-3;
             std::stringstream ss;
-            const Result res = Evaluate(parser);
+            const Result res = Evaluate(program);
             ss << res.type << " " << res.val << " s=" << s << " t=" << t << " v=" << v.GetType() << v;
             return ss.str();
         };
@@ -355,7 +339,7 @@ int ParserTester::TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinC
             for (float_type vy : {-2.5, 1.0})
             {
                 x = vx, y = vy;
-                const std::string res = eval(p), expected = eval(pInterpreter);
+                const std::string res = eval(f), expected = eval(fInterpreter);
                 check(res == expected, std::string(test.szExpr) + " (x=" + std::to_string(x) +
                                            "; y=" + std::to_string(y) + ") : " + res + "; expected=" + expected);
             }
@@ -383,19 +367,28 @@ int ParserTester::TestJit()
     };
 
     // A whole-expression JIT receives the optimized bytecode once per expression.
+    struct Statistics
+    {
+        int attempts = 0;
+        int evaluations = 0;
+        int alive = 0;
+        bool reuse = true;
+        std::size_t batchTokens = 0;
+    };
     struct ExpressionJit : IJit
     {
-        mutable int attempts = 0;
-        mutable int evaluations = 0;
-        mutable int alive = 0;
-        mutable bool reuse = true;
+        Statistics &stat;
+
+        explicit ExpressionJit(Statistics &statistics)
+            : stat(statistics)
+        {}
 
         struct Program : IJitProgram
         {
-            const ExpressionJit &owner;
+            Statistics &owner;
             const float_type *x;
-            Program(const ExpressionJit &jit, const float_type *value)
-                : owner(jit)
+            Program(Statistics &statistics, const float_type *value)
+                : owner(statistics)
                 , x(value)
             {
                 ++owner.alive;
@@ -409,86 +402,115 @@ int ParserTester::TestJit()
             }
         };
 
+        const char *GetName() const override { return "expression"; }
+        std::unique_ptr<IJit> Clone() const override { return std::make_unique<ExpressionJit>(*this); }
+        std::unique_ptr<IBatchProgram> CompileBatch(const RPN &rpn, bool, bool) const override
+        {
+            stat.batchTokens = rpn.GetSize();
+            return nullptr;
+        }
+
         std::unique_ptr<IJitProgram> CompileExpression(const RPN &rpn, bool cse) const override
         {
-            ++attempts;
-            reuse = cse;
+            ++stat.attempts;
+            stat.reuse = cse;
             if (rpn.GetSize() != 3 || rpn.GetData().back()->GetIdent() != "+")
                 return nullptr;
             const auto *var = dynamic_cast<const Variable *>(rpn.GetData().front().Get());
             if (!var || !var->GetRealPtr())
                 return nullptr;
-            return std::make_unique<Program>(*this, var->GetRealPtr());
+            return std::make_unique<Program>(stat, var->GetRealPtr());
         }
     };
     {
-        auto jit = std::make_shared<ExpressionJit>();
+        Statistics stat;
+        const ExpressionJit jit(stat);
         float_type x = 1;
-        ParserX parser({.jit = jit, .cse = false});
+        ParserX parser({.cse = false});
         parser.DefineVar("x", &x);
-        parser.SetExpr("x+2*3");
-        check(jit->attempts == 0, "lazy expression JIT");
-        check(parser.EvalFloat() == 7, "first expression evaluation");
+        Program f = parser.Compile("x+2*3", jit);
+        check(stat.attempts == 0, "lazy expression JIT");
+        check(f.EvalFloat() == 7, "first expression evaluation");
         x = 2;
-        check(parser.Eval().GetFloat() == 8 && parser.EvalFloat() == 8, "bound expression input");
-        check(jit->attempts == 1 && jit->evaluations == 3 && !jit->reuse, "cached expression and CSE setting");
+        check(f.Eval().GetFloat() == 8 && f.EvalFloat() == 8, "bound expression input");
+        check(stat.attempts == 1 && stat.evaluations == 3 && !stat.reuse, "cached expression and CSE setting");
         {
-            ParserX copy(parser);
-            check(copy.EvalFloat() == 8 && jit->alive == 2, "independent compiled copies");
+            Program second = parser.Compile("x+2*3", jit);
+            check(second.EvalFloat() == 8 && stat.alive == 2, "independent programs");
         }
-        parser.SetExpr("x*3");
-        check(jit->alive == 0, "discard expression on SetExpr");
-        check(parser.EvalFloat() == 6 && parser.EvalFloat() == 6 && jit->attempts == 3, "declined expression");
-        ParserX unoptimized({.optimize = false, .jit = jit});
+        f = parser.Compile("x*3", jit);
+        check(stat.alive == 0, "programs release their code");
+        check(f.EvalFloat() == 6 && f.EvalFloat() == 6 && stat.attempts == 3, "declined expression");
+        ParserX unoptimized({.optimize = false});
         unoptimized.DefineVar("x", &x);
-        unoptimized.SetExpr("x+6");
-        check(unoptimized.EvalFloat() == 8 && jit->attempts == 3, "expression JIT without optimization");
+        Program fUnoptimized = unoptimized.Compile("x+6", jit);
+        check(fUnoptimized.EvalFloat() == 8 && stat.attempts == 3, "expression JIT without optimization");
     }
 
-    // Exercise the batch compiler interface even in builds without a GPU.
-    struct CountTokens
-    {
-        std::size_t Compile(const RPN &rpn, bool, bool) const { return rpn.GetSize(); }
-    };
+    // Backends for batches receive the optimized bytecode, even in builds without a GPU.
     for (bool optimize : {false, true})
     {
         float_type x = 1;
         ParserX parser({.optimize = optimize});
         parser.DefineVar("x", &x);
-        parser.SetExpr("x=x+(2*3)");
-        check(parser.CompileBatch(CountTokens{}) == (optimize ? 5 : 7), "batch constant folding");
+        Statistics stat;
+        Program f = parser.Compile("x=x+(2*3)", ExpressionJit(stat));
+        check(stat.batchTokens == (optimize ? 5 : 7), "batch constant folding");
         check(x == 1, "batch compilation must not assign to variables");
-        check(parser.EvalFloat() == 7, "scalar evaluation after batch compilation");
+        check(f.EvalFloat() == 7, "scalar evaluation after batch compilation");
     }
 
-    // A standalone batch program must retain the parser's translations after compilation.
-    struct BatchMessages
+    // Errors of a batch have the messages of the parser
+    struct BatchError : IJit
     {
-        ParserError Compile(const RPN &, bool, bool) const { return ParserError(ErrorContext(ecINTERNAL_ERROR)); }
+        const char *GetName() const override { return "error"; }
+        std::unique_ptr<IJit> Clone() const override { return std::make_unique<BatchError>(*this); }
+        std::unique_ptr<IBatchProgram> CompileBatch(const RPN &, bool, bool) const override
+        {
+            struct Batch : IBatchProgram
+            {
+                void Eval(std::span<const BatchInput>, std::span<float_type>, std::span<const BatchOutput>) override
+                {
+                    throw ParserError(ErrorContext(ecINTERNAL_ERROR));
+                }
+            };
+            return std::make_unique<Batch>();
+        }
     };
     {
         const ErrorMessage messages[] = {{ecINTERNAL_ERROR, "batch translation"}};
-        ParserX parser({.messages = messages});
-        parser.SetExpr("1");
-        check(parser.CompileBatch(BatchMessages{}).GetMsg() == "batch translation", "batch error messages");
+        Program f = ParserX({.messages = messages}).Compile("1", BatchError());
+        std::string message;
+        try
+        {
+            f.Eval({}, {});
+        }
+        catch (ParserError &e)
+        {
+            message = e.GetMsg();
+        }
+        check(message == "batch translation", "batch error messages");
     }
 
     // At depth 500 the normal optimizer can combine 499 copies of x. Adding
     // them individually, as in the deeper iterative path, rounds each one away.
     const auto testDepth = [&](const std::shared_ptr<const IJit> &jit) {
         auto counter = jit ? std::make_shared<JitCounter>(jit) : nullptr;
-        ParserX parser({.jit = counter});
+        ParserX parser;
+        const auto compile = [&](const std::string &expr) {
+            return counter ? parser.Compile(expr, *counter) : parser.Compile(expr);
+        };
         float_type x = 1, y = std::ldexp(float_type(1), std::numeric_limits<float_type>::digits);
         parser.DefineVar("x", &x);
         parser.DefineVar("y", &y);
         std::string expression = "y";
         for (int i = 0; i < 499; ++i)
             expression += "+x";
-        parser.SetExpr(expression);
-        check(parser.EvalFloat() == y + 499, "combine terms at the depth limit");
+        Program f = compile(expression);
+        check(f.EvalFloat() == y + 499, "combine terms at the depth limit");
         check(!counter || counter->GetAlive() == 1, "JIT at the depth limit");
-        parser.SetExpr(expression + "+x");
-        check(parser.Eval().GetFloat() == y, "preserve order beyond the depth limit");
+        f = compile(expression + "+x");
+        check(f.Eval().GetFloat() == y, "preserve order beyond the depth limit");
         check(!counter || counter->GetAlive() == 1, "JIT beyond the depth limit");
     };
     testDepth(nullptr);
@@ -504,19 +526,19 @@ int ParserTester::TestJit()
     const auto testLongProduct = [&](const std::shared_ptr<const IJit> &jit, bool cse) {
         const auto counter = std::make_shared<JitCounter>(jit);
         float_type x = 0, y = 2;
-        ParserX parser({.jit = counter, .maxExpressionLength = 100000, .cse = cse});
+        ParserX parser({.maxExpressionLength = 100000, .cse = cse});
         parser.DefineVar("x", &x);
         parser.DefineVar("y", &y);
         std::string expression = "y";
         for (int i = 0; i < 9000; ++i)
             expression += "*cos(x)";
-        parser.SetExpr("y*y+" + expression + "+sin(x)");
-        check(parser.EvalFloat() == 6, "long product");
+        Program f = parser.Compile("y*y+" + expression + "+sin(x)", *counter);
+        check(f.EvalFloat() == 6, "long product");
         check(counter->GetAlive() > 1, "long product did not generate multiple functions");
         y = 3;
         x = 1;
-        check(parser.Eval().GetFloat() == 9 + std::sin(x), "long product after changing variables");
-        parser.SetExpr("x");
+        check(f.Eval().GetFloat() == 9 + std::sin(x), "long product after changing variables");
+        f = parser.Compile("x", *counter);
         check(counter->GetAlive() == 0, "long product did not release its code");
 
         // A genuine nested chain still goes through the iterative interpreter.
@@ -524,8 +546,8 @@ int ParserTester::TestJit()
         for (int i = 0; i < 550; ++i)
             expression = "sin(" + expression + ")";
         x = 0;
-        parser.SetExpr(expression);
-        check(parser.EvalFloat() == 0 && !counter->GetAlive(), "nested depth limit");
+        f = parser.Compile(expression, *counter);
+        check(f.EvalFloat() == 0 && !counter->GetAlive(), "nested depth limit");
     };
     for (bool cse : {false, true})
     {
@@ -564,7 +586,10 @@ int ParserTester::TestJit()
     {
         for (bool useJit : {false, true})
         {
-            ParserX p({.jit = useJit ? std::make_shared<JitPlayback>() : nullptr, .cse = cse});
+            ParserX p({.cse = cse});
+            const auto compile = [&](const std::string &expr) {
+                return useJit ? p.Compile(expr, JitPlayback()) : p.Compile(expr);
+            };
             float_type x = 1, y = 1;
             p.DefineVar("x", &x);
             p.DefineVar("y", &y);
@@ -574,13 +599,13 @@ int ParserTester::TestJit()
                 std::string expression = "probe(y)";
                 for (int i = 0; i < n; ++i)
                     expression += "+probe(x)";
-                p.SetExpr(expression);
+                Program f = compile(expression);
                 x = 1;
                 calls = 0;
-                check(p.EvalFloat() == n + 1 && calls == (cse ? 2 : n + 1), "CSE call count");
+                check(f.EvalFloat() == n + 1 && calls == (cse ? 2 : n + 1), "CSE call count");
                 x = 2;
                 calls = 0;
-                check(p.EvalFloat() == 2 * n + 1 && calls == (cse ? 2 : n + 1), "CSE after changing x");
+                check(f.EvalFloat() == 2 * n + 1 && calls == (cse ? 2 : n + 1), "CSE after changing x");
             }
 
             // These terms are all different but have one common function call.
@@ -594,16 +619,16 @@ int ParserTester::TestJit()
                     sum += "+";
                 sum += name + "*probe(x)";
             }
-            p.SetExpr(sum);
+            Program f = compile(sum);
             calls = 0;
-            check(p.EvalFloat() == 600 && calls == (cse ? 1 : 300), "shared call across different terms");
+            check(f.EvalFloat() == 600 && calls == (cse ? 1 : 300), "shared call across different terms");
             x = 1;
             factors.back() = 3;
             calls = 0;
-            check(p.Eval().GetFloat() == 302 && calls == (cse ? 1 : 300), "shared call after changing inputs");
-            p.SetExpr("x>0 ? x : (" + sum + ")");
+            check(f.Eval().GetFloat() == 302 && calls == (cse ? 1 : 300), "shared call after changing inputs");
+            f = compile("x>0 ? x : (" + sum + ")");
             calls = 0;
-            check(p.EvalFloat() == 1 && calls == 0, "no shared call from an untaken branch");
+            check(f.EvalFloat() == 1 && calls == 0, "no shared call from an untaken branch");
 
             // A callback without flPURE must run twice. It does not prevent the
             // optimizer from combining the four x terms, which individually round away.
@@ -611,9 +636,9 @@ int ParserTester::TestJit()
             p.DefineFun(new Probe(false));
             x = 1;
             y = std::ldexp(float_type(1), std::numeric_limits<float_type>::digits);
-            p.SetExpr("x+probe(y)+x+x+x+probe(y)");
+            f = compile("x+probe(y)+x+x+x+probe(y)");
             calls = 0;
-            check(p.EvalFloat() == 2 * y + (cse ? 4 : 0), "independent terms beside an impure callback");
+            check(f.EvalFloat() == 2 * y + (cse ? 4 : 0), "independent terms beside an impure callback");
             check(calls == 2, "impure calls must not be shared");
         }
     }
@@ -651,7 +676,8 @@ int ParserTester::TestJit()
     class JitUnavailable : public IJit
     {
     public:
-        std::unique_ptr<IJitCompiler> CreateCompiler() const override { return nullptr; }
+        const char *GetName() const override { return "unavailable"; }
+        std::unique_ptr<IJit> Clone() const override { return std::make_unique<JitUnavailable>(); }
     };
     iNumErr += TestJitWith(std::make_shared<JitUnavailable>(), 0, 0);
 
@@ -667,22 +693,22 @@ int ParserTester::TestJit()
     {
         const auto pJit = std::make_shared<JitCounter>(std::make_shared<JitSljit>());
         constexpr int NUM_THREADS = 8, NUM_PARSERS = 200;
-        std::vector<std::unique_ptr<ParserX>> parsers(NUM_THREADS * NUM_PARSERS);
+        std::vector<Program> programs(NUM_THREADS * NUM_PARSERS);
         std::vector<int> errors(NUM_THREADS);
         float_type x = 0.7;
         const auto run = [&](int nThread) {
             for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
             {
-                parsers[i] = std::make_unique<ParserX>(ParserOptions{.jit = pJit});
-                parsers[i]->DefineVar("x", &x);
-                parsers[i]->SetExpr("sin(x)*" + std::to_string(i) + "+x^2");
-                parsers[i]->EvalFloat();
+                ParserX p;
+                p.DefineVar("x", &x);
+                programs[i] = p.Compile("sin(x)*" + std::to_string(i) + "+x^2", *pJit);
+                programs[i].EvalFloat();
             }
 
             for (int i = nThread * NUM_PARSERS; i < (nThread + 1) * NUM_PARSERS; ++i)
             {
                 const float_type expected = std::sin(x) * i + x * x;
-                errors[nThread] += std::abs(parsers[i]->EvalFloat() - expected) > 1e-12 * expected;
+                errors[nThread] += std::abs(programs[i].EvalFloat() - expected) > 1e-12 * expected;
             }
         };
 
@@ -694,7 +720,7 @@ int ParserTester::TestJit()
 
         check(std::count(errors.begin(), errors.end(), 0) == NUM_THREADS, "results in several threads");
         check(pJit->GetAlive() == NUM_THREADS * NUM_PARSERS, "number of functions in several threads");
-        parsers.clear();
+        programs.clear();
         check(pJit->GetAlive() == 0, "functions of several threads are not released");
     }
 #endif

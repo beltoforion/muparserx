@@ -252,12 +252,12 @@ public:
         double sum = 0;
         for (const char *expr : sExpr)
         {
-            parser.SetExpr(expr);
-            parser.Eval(); // creates the bytecode
+            Program f = parser.Compile(expr);
+            f.Eval(); // selects the evaluator
 
             auto start = std::chrono::steady_clock::now();
             for (int n = 0; n < count; ++n)
-                parser.Eval();
+                f.Eval();
 
             std::chrono::duration<double> time = std::chrono::steady_clock::now() - start;
             sum += count / time.count();
@@ -413,13 +413,12 @@ void Help()
 }
 
 //---------------------------------------------------------------------------
-void ListExprVar(ParserXBase &parser)
+void ListExprVar(ParserXBase &parser, const std::string &expr)
 {
-    console() << "\nVariables found in : \"" << parser.GetExpr() << "\"\n";
+    console() << "\nVariables found in : \"" << expr << "\"\n";
     console() << "-----------------------------\n";
 
-    // Query the used variables (must be done after calc)
-    var_maptype vmap = parser.GetExprVar();
+    var_maptype vmap = parser.GetExprVar(expr);
     if (!vmap.size())
     {
         console() << "Expression does not contain variables\n";
@@ -435,7 +434,7 @@ void ListExprVar(ParserXBase &parser)
 //---------------------------------------------------------------------------
 /** \brief Check for external keywords.
 */
-int CheckKeywords(const char *a_szLine, ParserXBase &a_Parser)
+int CheckKeywords(const char *a_szLine, ParserXBase &a_Parser, const Program &last)
 {
     std::string sLine(a_szLine);
 
@@ -445,12 +444,12 @@ int CheckKeywords(const char *a_szLine, ParserXBase &a_Parser)
     }
     else if (sLine == "exprvar")
     {
-        ListExprVar(a_Parser);
+        ListExprVar(a_Parser, last.GetExpr());
         return 1;
     }
     else if (sLine == "rpn")
     {
-        a_Parser.DumpRPN();
+        last.DumpRPN();
         return 1;
     }
 
@@ -561,6 +560,7 @@ void Calc()
     parser.DefineVar("x", Variable(&x));
     parser.DefineVar("y", Variable(&y));
 
+    Program f;
     for (;;)
     {
         try
@@ -570,18 +570,18 @@ void Calc()
             std::string sLine;
             std::getline(mup::console_in(), sLine);
 
-            switch (CheckKeywords(sLine.c_str(), parser))
+            switch (CheckKeywords(sLine.c_str(), parser, f))
             {
             case 0: break;
             case 1: continue;
             case -1: return;
             }
 
-            parser.SetExpr(sLine);
+            f = parser.Compile(sLine);
 
             // The returned result is of type Value, value is a Variant like
             // type that can be either a boolean an integer or a floating point value
-            ans = parser.Eval();
+            ans = f.Eval();
             console() << "Result (type: '" << ans.GetType() << "'):\n";
             console() << "ans = " << ans << "\n";
         }

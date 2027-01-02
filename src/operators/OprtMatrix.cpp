@@ -260,7 +260,7 @@ OprtLeftDiv::OprtLeftDiv()
 void OprtLeftDiv::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (stack[0]->IsMatrix())
-        Return(stack, 0, LinSolve(*GetParent()->GetOptions().linAlg, *stack[0], *stack[1]));
+        Return(stack, 0, LinSolve(*GetOptions().linAlg, *stack[0], *stack[1]));
     else if (EvalElementwise(stack, argc))
         return;
     else if (stack[0]->IsComplex() || stack[1]->IsComplex())

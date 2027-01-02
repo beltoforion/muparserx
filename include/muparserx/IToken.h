@@ -71,8 +71,9 @@ public:
     {
         flNONE = 0,
         flVOLATILE = 1,
-        flPURE = 2,  ///< Callback without side effects, the result only depends on the arguments
-        flTARGET = 4 ///< Variable on the left side of "=", it needs no value
+        flPURE = 2,   ///< Callback without side effects, the result only depends on the arguments
+        flTARGET = 4, ///< Variable on the left side of "=", it needs no value
+        flCHANGED = 8 ///< Variable on the left side of "+=" and similar operators
     };
 
     virtual IToken *Clone() const = 0;

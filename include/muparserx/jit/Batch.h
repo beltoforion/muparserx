@@ -34,21 +34,35 @@
 #include <span>
 #include <string_view>
 
+#include "../Types.h"
+
 namespace mup
 {
 
-/** \brief Values of a variable for all points of a batch. Backends calculate with double or float. */
-template <class T> struct BatchInput
+/** \brief Values of a variable: one for each point of a batch or a single one for all points.
+
+    Name and values are not copied. They must exist until the evaluation is complete.
+  */
+struct BatchInput
 {
     std::string_view name;
-    std::span<const T> values;
+    std::span<const float_type> values;
 };
 
 /** \brief Receives the final values of an assigned variable for all points of a batch. */
-template <class T> struct BatchOutput
+struct BatchOutput
 {
     std::string_view name;
-    std::span<T> values;
+    std::span<float_type> values;
+};
+
+/** \brief An expression compiled for many points at once. \sa Program::Eval */
+class IBatchProgram
+{
+public:
+    virtual ~IBatchProgram() = default;
+    virtual void Eval(std::span<const BatchInput> inputs, std::span<float_type> results,
+                      std::span<const BatchOutput> outputs) = 0;
 };
 
 } // namespace mup

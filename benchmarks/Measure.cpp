@@ -41,20 +41,20 @@ template <typename Number, typename Eval> void measure(std::istream &input, int 
         {
             // Keep compilation outside the loop and check both sets of inputs.
             const auto t0 = Clock::now();
-            p.SetExpr(expression);
-            const auto first = eval(p);
+            mup::Program f = p.Compile(expression);
+            const auto first = eval(f);
             const auto t1 = Clock::now();
             swapInputs();
-            const auto second = eval(p);
+            const auto second = eval(f);
             swapInputs();
             for (int i = 0; i < 128; ++i)
-                eval(p);
+                eval(f);
 
             double sum = 0;
             auto start = Clock::now();
             for (int j = 0; j < n; ++j)
             {
-                sum += eval(p);
+                sum += eval(f);
                 swapInputs();
             }
             auto end = Clock::now();
@@ -88,9 +88,9 @@ int main(int argc, char **argv)
     if (!input || error != std::errc{} || end != count.data() + count.size() || n <= 0 || n % 2 != 0)
         return 1;
 
-    const auto eval = [](const mup::ParserX &p) { return p.Eval().GetFloat(); };
+    const auto eval = [](mup::Program &f) { return f.Eval().GetFloat(); };
     if (mode == "float")
-        measure<double>(input, n, [](const mup::ParserX &p) { return p.EvalFloat(); });
+        measure<double>(input, n, [](mup::Program &f) { return f.EvalFloat(); });
     else if (mode == "eval")
         measure<double>(input, n, eval);
     else if (mode == "value")

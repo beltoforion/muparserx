@@ -101,6 +101,15 @@ OprtMultiAssign::OprtMultiAssign(const std::vector<ptr_tok_type> &targets)
 {}
 
 //---------------------------------------------------------------------
+/** \brief The targets of a copy can be bound to other values. */
+OprtMultiAssign::OprtMultiAssign(const OprtMultiAssign &ref)
+    : IOprtInfix(ref)
+{
+    for (const ptr_tok_type &target : ref.m_targets)
+        m_targets.push_back(ptr_tok_type(target->Clone()));
+}
+
+//---------------------------------------------------------------------
 int OprtMultiAssign::GetTargetCount() const { return (int)m_targets.size(); }
 
 //---------------------------------------------------------------------

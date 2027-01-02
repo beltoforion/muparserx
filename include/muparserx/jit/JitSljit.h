@@ -41,12 +41,14 @@ namespace mup
     Link muparserx::sljit, which contains sljit.
 
   \code
-    ParserX p({.jit = std::make_shared<JitSljit>()});
+    Program f = p.Compile("a*sin(x)", JitSljit{});
   \endcode
 */
 class JitSljit : public IJit
 {
 public:
+    const char *GetName() const override { return "sljit"; }
+    std::unique_ptr<IJit> Clone() const override { return std::make_unique<JitSljit>(*this); }
     std::unique_ptr<IJitCompiler> CreateCompiler() const override;
 };
 

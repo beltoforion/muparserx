@@ -153,7 +153,7 @@ if(MUPARSERX_CUDA)
     if(NOT TARGET CUDA::cuda_driver OR NOT TARGET CUDA::nvrtc)
         message(FATAL_ERROR "MUPARSERX_CUDA requires the CUDA driver library and NVRTC")
     endif()
-    add_jit(cuda JitCuda.h src/jit/cuda/JitCuda.cpp src/jit/cuda/CudaProgram.cpp)
+    add_jit(cuda JitCuda.h src/jit/cuda/JitCuda.cpp src/jit/cuda/CudaProgram.cpp src/jit/cuda/CudaProgram.h)
     target_link_libraries(muparserx_cuda PRIVATE CUDA::cuda_driver CUDA::nvrtc)
 endif()
 
@@ -164,7 +164,7 @@ if(MUPARSERX_WEBGPU)
     endif()
     list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
     find_package(WebGPU REQUIRED)
-    add_jit(webgpu JitWebGpu.h src/jit/webgpu/JitWebGpu.cpp src/jit/webgpu/WebGpuProgram.cpp)
+    add_jit(webgpu JitWebGpu.h src/jit/webgpu/JitWebGpu.cpp src/jit/webgpu/WebGpuProgram.cpp src/jit/webgpu/WebGpuProgram.h)
     target_link_libraries(muparserx_webgpu PRIVATE WebGPU::WebGPU)
     if(MUPARSERX_INSTALL)
         install(FILES cmake/FindWebGPU.cmake DESTINATION ${config_dir} COMPONENT webgpu)
@@ -207,6 +207,7 @@ if(BUILD_TESTS)
         tests/TestMatrix.cpp
         tests/TestOperators.cpp
         tests/TestOptimizer.cpp
+        tests/TestProgram.cpp
         tests/TestSyntax.cpp)
     target_link_libraries(muparserx_test PRIVATE muparserx::muparserx muparserx_options)
     add_test(NAME muparserx_test COMMAND muparserx_test)

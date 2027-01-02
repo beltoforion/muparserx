@@ -47,6 +47,9 @@ public:
     RPN();
     ~RPN();
 
+    /** \brief Create a copy with its own tokens, a copied RPN shares them. */
+    RPN Clone() const;
+
     void Add(ptr_tok_type tok);
     void AddNewline(ptr_tok_type tok, int n);
     void Pop(int num);

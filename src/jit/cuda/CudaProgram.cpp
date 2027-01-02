@@ -29,7 +29,7 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "muparserx/jit/JitCuda.h"
+#include "CudaProgram.h"
 #include "muparserx/Error.h"
 #include "../BindColumns.h"
 
@@ -197,14 +197,12 @@ CudaProgram::~CudaProgram() = default;
 CudaProgram::CudaProgram(CudaProgram &&) noexcept = default;
 CudaProgram &CudaProgram::operator=(CudaProgram &&) noexcept = default;
 
-void CudaProgram::Eval(std::span<const Input> inputs, std::span<double> results, std::span<const Output> outputs)
-try
+void CudaProgram::Eval(std::span<const BatchInput> inputs, std::span<double> results,
+                       std::span<const BatchOutput> outputs)
 {
-    if (!m_impl)
-        throw ParserError(ErrorContext(ecGPU_EMPTY));
     Impl &gpu = *m_impl;
     if (inputs.size() != gpu.names.size())
-        throw ParserError(ErrorContext(ecGPU_COLUMN_COUNT));
+        throw ParserError(ErrorContext(ecCOLUMN_COUNT));
 
     // Validate all columns before writing anything, including for empty batches.
     std::vector<std::span<const double>> columns(inputs.size());
@@ -213,17 +211,6 @@ try
     BindColumns(gpu.outputs, outputs, results.size(), targets);
     if (!results.empty())
         EvalColumns(columns, results.size(), results, targets);
-}
-catch (ParserError &error)
-{
-    error.SetMessages(m_messages);
-    throw;
-}
-catch (const std::bad_alloc &)
-{
-    ParserError error{ErrorContext(ecOUT_OF_MEMORY)};
-    error.SetMessages(m_messages);
-    throw error;
 }
 
 void CudaProgram::EvalColumns(std::span<const std::span<const double>> columns, std::size_t rows,

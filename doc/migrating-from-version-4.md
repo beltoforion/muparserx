@@ -19,6 +19,7 @@
 | `{true,5}` | `[1,5]` | Boolean values in a matrix with numbers become numbers. This does not raise an error! |
 
   - Complex numbers are no longer the default, this does not raise an error: `sqrt(-1)` is `nan` instead of `i`. `ParserX p(pckALL_COMPLEX);` works like `ParserX p;` in version 4. The functions `real`, `imag`, `conj` and `angle` and the constant `i` require it. In return functions like `asin`, `atan2` and `hypot` are available by default.
+  - `SetExpr` is now `Compile`. It returns a program, which is evaluated instead of the parser: replace `p.SetExpr("a+b"); p.Eval();` with `Program f = p.Compile("a+b"); f.Eval();`. Errors in the formula are already reported by `Compile`. A program does not notice when a variable is defined again or removed. `GetExprVar` needs the formula: `p.GetExprVar("a+b")`. `GetExpr` and `DumpRPN` are methods of the program.
   - Settings are passed to the constructor: replace `EnableOptimizer(false)` with `ParserX p({.optimize = false});` and `EnableAutoCreateVar(true)` with `ParserX p({.autoCreateVar = true});`.
   - Include `<muparserx/Parser.h>` instead of `mpParser.h` and link the CMake target `muparserx::muparserx`.
   - `string_type`, `char_type` and the macros `MUP_NAMESPACE_START`, `MUP_FLOAT_TYPE` and `MUP_INT_TYPE` were removed. Use `std::string`, `char` and `namespace mup`.

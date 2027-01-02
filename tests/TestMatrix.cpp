@@ -212,8 +212,8 @@ int ParserTester::TestMatrix()
         Value a = 1.0;
         ParserX p;
         p.DefineVar("a", Variable(&a));
-        p.SetExpr(szExpr);
-        const float_type r1 = p.EvalFloat(), r2 = p.EvalFloat(), r3 = p.EvalFloat();
+        Program f = p.Compile(szExpr);
+        const float_type r1 = f.EvalFloat(), r2 = f.EvalFloat(), r3 = f.EvalFloat();
         if (r1 == r2 || r2 == r3 || r1 == r3)
         {
             *m_stream << "\n  " << szExpr << " returns the same number again";
@@ -541,18 +541,9 @@ int ParserTester::TestMatrixSyntax()
                 expected = ecINVALID_NAME;
                 p.DefineConst("end", v);
                 break;
-            case 2:
-                p.SetExpr("end=1");
-                p.Eval();
-                break;
-            case 3:
-                p.SetExpr("sinn(1)");
-                p.Eval();
-                break;
-            case 4:
-                p.SetExpr("sinn(1)");
-                p.GetExprVar();
-                break;
+            case 2: p.Compile("end=1").Eval(); break;
+            case 3: p.Compile("sinn(1)").Eval(); break;
+            case 4: p.GetExprVar("sinn(1)"); break;
             case 5:
                 expected = ecFUNOPRT_DEFINED;
                 p.DefineVar("first", Variable(&v));
@@ -577,11 +568,11 @@ int ParserTester::TestMatrixSyntax()
     for (const char *sz : szOut)
     {
         ParserX p;
-        p.SetExpr(sz);
+        Program f = p.Compile(sz);
         ParserTester::c_iCount++;
-        if (p.Eval().ToString() != sz)
+        if (f.Eval().ToString() != sz)
         {
-            *m_stream << "\n  " << sz << " is printed as " << p.Eval().ToString();
+            *m_stream << "\n  " << sz << " is printed as " << f.Eval().ToString();
             iNumErr++;
         }
     }
@@ -639,9 +630,10 @@ int ParserTester::TestMultiAssign()
 
     // Unknown targets are created on demand
     ParserX p({.autoCreateVar = true});
-    p.SetExpr("[rows,cols]=size([1,2,3])\nrows*10+cols");
+    const char *szTargets = "[rows,cols]=size([1,2,3])\nrows*10+cols";
+    Program f = p.Compile(szTargets);
     ParserTester::c_iCount++;
-    if (p.GetExprVar().size() != 2 || p.Eval().GetFloat() != 13)
+    if (p.GetExprVar(szTargets).size() != 2 || f.Eval().GetFloat() != 13)
     {
         *m_stream << "\n  creation of target variables failed";
         iNumErr++;
@@ -837,9 +829,9 @@ int ParserTester::TestEmptyMatrix()
                 p.DefineVar("x", &x);
                 p.DefineVar("y", &y);
                 p.DefineVar("num", &num);
-                p.SetExpr(szExpr);
-                p.Eval();
-                return Value(p.Eval()); // the second evaluation uses the bytecode
+                Program f = p.Compile(szExpr);
+                f.Eval();
+                return Value(f.Eval()); // the second evaluation uses the bytecode
             };
 
             for (const auto &test : tests)
@@ -890,11 +882,10 @@ int ParserTester::TestEmptyMatrix()
         ParserX p;
         Value v(1, 3, 1.);
         p.DefineVar("v", &v);
-        p.SetExpr("v[]");
         ParserTester::c_iCount++;
         try
         {
-            p.Eval();
+            p.Compile("v[]");
             *m_stream << "\n  v[] is not an error";
             iNumErr++;
         }
@@ -931,8 +922,8 @@ int ParserTester::TestEmptyMatrix()
                 ParserTester::c_iCount++;
                 try
                 {
-                    p.SetExpr(sExpr);
-                    p.Eval().ToString();
+                    Program f = p.Compile(sExpr);
+                    f.Eval().ToString();
                 }
                 catch (ParserError &)
                 {}
@@ -1033,18 +1024,16 @@ int ParserTester::TestLinAlg()
         ParserTester::c_iCount++;
         try
         {
-            if (szExpr)
-                p.SetExpr(szExpr);
-
-            Value v1 = p.Eval(), v2 = p.Eval();
+            Program f = p.Compile(szExpr);
+            Value v1 = f.Eval(), v2 = f.Eval();
             if (v1 == expected && v2 == expected)
                 return;
 
-            *m_stream << "\n  " << p.GetExpr() << " : " << v1.ToString() << "  Expected: " << expected.ToString();
+            *m_stream << "\n  " << szExpr << " : " << v1.ToString() << "  Expected: " << expected.ToString();
         }
         catch (ParserError &e)
         {
-            *m_stream << "\n  " << p.GetExpr() << " : " << e.GetMsg();
+            *m_stream << "\n  " << szExpr << " : " << e.GetMsg();
         }
         iNumErr++;
     };
@@ -1151,10 +1140,10 @@ int ParserTester::TestMatrixStorage()
                 ParserTester::c_iCount++;
                 try
                 {
-                    p.SetExpr(sz[1]);
-                    Value expected = p.Eval();
-                    p.SetExpr(sExpr);
-                    Value result = p.Eval();
+                    Program f = p.Compile(sz[1]);
+                    Value expected = f.Eval();
+                    f = p.Compile(sExpr);
+                    Value result = f.Eval();
                     if (result != expected)
                     {
                         *m_stream << "\n  " << sExpr << " : " << result.ToString()
@@ -1215,8 +1204,8 @@ int ParserTester::TestMatrixStorage()
         ParserX p(Options(pckALL_COMPLEX));
         try
         {
-            p.SetExpr(item.szExpr);
-            const char type = p.Eval().GetMatrix().GetType();
+            Program f = p.Compile(item.szExpr);
+            const char type = f.Eval().GetMatrix().GetType();
             if (type == item.type)
                 continue;
 
@@ -1249,12 +1238,12 @@ int ParserTester::TestMatrixStorage()
     ParserX p(Options(pckALL_COMPLEX));
     p.DefineVar("x", Variable(&m.At(0, 0)));
     p.DefineVar("y", Variable(&m));
-    p.SetExpr("y=[5 6;7 8]\nx+1");
-    Check(p.Eval().GetFloat() == 6, "reference to an element is invalid");
-    p.SetExpr("x=9\ny(1,1)");
-    Check(p.Eval().GetFloat() == 9, "change of an element is not visible");
-    p.SetExpr("y(:)=true\nx");
-    Check(p.Eval().GetType() == 'b', "reference is invalid after changing elements");
+    Program f = p.Compile("y=[5 6;7 8]\nx+1");
+    Check(f.Eval().GetFloat() == 6, "reference to an element is invalid");
+    f = p.Compile("x=9\ny(1,1)");
+    Check(f.Eval().GetFloat() == 9, "change of an element is not visible");
+    f = p.Compile("y(:)=true\nx");
+    Check(f.Eval().GetType() == 'b', "reference is invalid after changing elements");
 
     matrix_type mat(2, 2);
     mat.Set(0, 1, Value(cmplx_type(0, 1)));
@@ -1369,14 +1358,14 @@ int ParserTester::TestIndexStyle()
             bool bOk;
             try
             {
-                p.SetExpr(test.szExpr);
-                Value result = p.Eval();
+                Program f = p.Compile(test.szExpr);
+                Value result = f.Eval();
                 sResult = result.ToString();
                 bOk = test.szExpected != nullptr;
                 if (bOk)
                 {
-                    p.SetExpr(test.szExpected);
-                    bOk = result == p.Eval();
+                    f = p.Compile(test.szExpected);
+                    bOk = result == f.Eval();
                 }
             }
             catch (ParserError &e)

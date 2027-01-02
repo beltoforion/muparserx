@@ -3,9 +3,16 @@
 ## V5.0.0 (beta 4, in development)
 ### Changes since beta 3
 
+  - `ParserX::Compile` replaces `SetExpr` and returns a `Program`: `Program f = p.Compile("a*sin(x)"); f.Eval();`. One parser can create many programs, they do not need the parser any longer. `Eval`, `EvalFloat`, `GetExpr` and `DumpRPN` are methods of the program now, `GetExprVar` needs the formula. Errors in the formula are reported by `Compile`, not by `Eval`.
+  - All backends are used the same way: `p.Compile(expr, JitSljit{})`, `JitCuda{}` or `JitWebGpu{}`. `ParserOptions::jit`, `CompileBatch`, `CudaProgram` and `WebGpuProgram` were removed.
+  - `Program::Eval` calculates many points with one call, also without a GPU: `f.Eval({{"x", x}}, out)`. The columns are always `double`. WebGPU calculates internally only with `float`.
+  - Formulas a GPU does not support are calculated by the bytecode instead of raising an error. `GetBackend()` returns what was used, `GetFallbackReason()` tells why. See [Programs and backends](doc/programs-and-backends.md).
+  - Backends implement `IJit::GetName` and `Clone`, those for batches `CompileBatch`.
+  - `ICallback::GetOptions` returns the settings of the parser. Do not call `GetParent` in `Eval`, the parser may no longer exist.
+  - Error codes that do not only concern the GPU were renamed: `ecBACKEND_UNSUPPORTED`, `ecEMPTY_PROGRAM`, `ecCOLUMN_COUNT`, `ecUNKNOWN_COLUMN`, `ecDUPLICATE_COLUMN` and `ecCOLUMN_SIZE`
   - `ParserOptions::maxExpressionLength` sets the limit in bytes. The default remains 9,999. Reading numbers in long expressions no longer scans the entire remaining input.
   - `ParserOptions::cse = false` disables the reuse of repeated computations while keeping constant folding and the JIT enabled.
-  - A JIT can implement `IJit::CompileExpression()` to compile an entire expression. The parser owns the program and reuses it until the expression changes.
+  - A JIT can implement `IJit::CompileExpression()` to compile an entire expression. It is used by all evaluations of the program.
   - Long sums of products now work in the real evaluator and JIT without increasing the recursion limit for nested expressions.
   - Single assignments to variables bound to `double` run faster.
   - Sums of short products can reuse pure unary function calls across terms and run in a single loop after simplification.
@@ -15,9 +22,9 @@
   - `JitWasm`, the just-in-time compiler for WebAssembly, is no longer a part of the demo only. Link `muparserx::wasm` with Emscripten.
   - Debug builds can use several parsers in different threads. The list of all tokens was not thread safe, `MUP_LEAKAGE_REPORT` and `IToken::LeakageReport` were removed.
   - `EnableDebugDump` applies to a single parser and its copies: `p.EnableDebugDump(true, true)`
-  - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, their codes `ecGPU_*` do not depend on the backend.
-  - Build with `MUPARSERX_WEBGPU=ON` for the optional `muparserx::webgpu` library. `JitWebGpu` evaluates batches in single precision on any GPU and in the browser, see [WebGPU evaluation](Readme.md#webgpu-evaluation).
-  - Batches for CUDA and WebGPU accept a single value for all points: `gpu.Eval({{"a", {&a, 1}}, {"x", x}}, out)`. This is faster than a column filled with the same number.
+  - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports single points, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, the codes `ecGPU_*` are the same for all GPUs.
+  - Build with `MUPARSERX_WEBGPU=ON` for the optional `muparserx::webgpu` library. `JitWebGpu` evaluates batches on any GPU and in the browser. WebGPU calculates internally only with `float`, see [WebGPU evaluation](Readme.md#webgpu-evaluation).
+  - Batches accept a single value for all points: `f.Eval({{"a", {&a, 1}}, {"x", x}}, out)`. This is faster than a column filled with the same number.
   - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
   - The installation is divided into the components `runtime`, `dev`, `sljit`, `cuda` and `webgpu`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
   - With `MUPARSERX_LONG_DOUBLE` the package for CMake and pkg-config is named `muparserxl` too, the target is `muparserxl::muparserxl`. Both variants can be installed at the same time.

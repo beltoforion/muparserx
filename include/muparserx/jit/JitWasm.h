@@ -44,6 +44,8 @@ namespace mup
 class JitWasm : public IJit
 {
 public:
+    const char *GetName() const override { return "WebAssembly"; }
+    std::unique_ptr<IJit> Clone() const override { return std::make_unique<JitWasm>(*this); }
     std::unique_ptr<IJitCompiler> CreateCompiler() const override;
 };
 

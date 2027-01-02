@@ -58,6 +58,15 @@ RPN::RPN()
 RPN::~RPN() {}
 
 //---------------------------------------------------------------------------
+RPN RPN::Clone() const
+{
+    RPN copy(*this);
+    for (ptr_tok_type &tok : copy.m_vRPN)
+        tok = ptr_tok_type(tok->Clone());
+    return copy;
+}
+
+//---------------------------------------------------------------------------
 void RPN::Add(ptr_tok_type tok)
 {
     m_vRPN.push_back(tok);

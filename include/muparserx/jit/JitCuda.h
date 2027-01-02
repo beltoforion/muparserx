@@ -31,67 +31,22 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <cstdint>
-#include <initializer_list>
-#include <memory>
-#include <span>
-#include <string>
-#include <vector>
-
-#include "../ErrorMessages.h"
-#include "Batch.h"
 #include "IJit.h"
 
 namespace mup
 {
 
-class JitCuda;
-class RPN;
+class CudaProgram;
 template <class Jit> struct KernelGenerator;
 
-/** \brief A CUDA kernel for real expressions and assignments. Owns the kernel and its reusable device buffer.
+/** \brief Calculates real expressions and assignments on a NVIDIA GPU.
 
-    A program is independent of the parser after compilation. Use separate programs for concurrent calls.
+    Made for batches, a single point takes about 10 microseconds. Link muparserx::cuda.
+
+  \code
+    Program f = p.Compile("a*sin(x)", JitCuda{});
+  \endcode
   */
-class CudaProgram
-{
-public:
-    using Input = BatchInput<double>;
-    using Output = BatchOutput<double>;
-
-    ~CudaProgram();
-    CudaProgram(CudaProgram &&) noexcept;
-    CudaProgram &operator=(CudaProgram &&) noexcept;
-
-    /** \brief Evaluate one point per result. Supply variables read before their first assignment.
-        Results contain the last statement. Optionally receive the final values of assigned variables.
-        Inputs have one value per point or a single value for all points. All columns refer to host memory.
-        Results are ready on return.
-      */
-    void Eval(std::span<const Input> inputs, std::span<double> results, std::span<const Output> outputs = {});
-    void Eval(std::initializer_list<Input> inputs, std::span<double> results,
-              std::initializer_list<Output> outputs = {})
-    {
-        Eval({inputs.begin(), inputs.size()}, results, {outputs.begin(), outputs.size()});
-    }
-
-private:
-    friend class ParserXBase;
-    friend class JitCuda;
-    friend struct KernelGenerator<JitCuda>;
-    void SetMessages(std::span<const ErrorMessage> messages) { m_messages = messages; }
-    std::span<const ErrorMessage> m_messages;
-    CudaProgram(int device, const std::string &source, std::vector<std::string> names,
-                std::vector<std::string> outputs = {}, std::span<const std::uint32_t> table = {}, unsigned operands = 0,
-                unsigned terms = 0);
-    void EvalColumns(std::span<const std::span<const double>> columns, std::size_t rows, std::span<double> results,
-                     std::span<const std::span<double>> outputs = {});
-
-    struct Impl;
-    std::unique_ptr<Impl> m_impl;
-};
-
-/** \brief CUDA compiler for ParserOptions::jit and ParserXBase::CompileBatch. */
 class JitCuda : public IJit
 {
 public:
@@ -99,13 +54,14 @@ public:
         : m_device(device)
     {}
 
+    const char *GetName() const override { return "CUDA"; }
+    std::unique_ptr<IJit> Clone() const override { return std::make_unique<JitCuda>(*this); }
     std::unique_ptr<IJitProgram> CompileExpression(const RPN &rpn, bool cse) const override;
+    std::unique_ptr<IBatchProgram> CompileBatch(const RPN &rpn, bool optimize, bool cse) const override;
 
 private:
-    friend class ParserXBase;
     friend struct KernelGenerator<JitCuda>;
     struct Scalar;
-    CudaProgram Compile(const RPN &rpn, bool optimize, bool cse, Scalar *scalar = nullptr) const;
 
     int m_device;
 };

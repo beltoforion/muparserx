@@ -71,10 +71,12 @@ class OprtMultiAssign : public IOprtInfix
 {
 public:
     explicit OprtMultiAssign(const std::vector<ptr_tok_type> &targets);
+    OprtMultiAssign(const OprtMultiAssign &ref);
     void Eval(ptr_val_type *stack, int argc, int nret) override;
     const char *GetDesc() const override;
     IToken *Clone() const override;
     int GetTargetCount() const;
+    const std::vector<ptr_tok_type> &GetTargets() const { return m_targets; }
 
 private:
     std::vector<ptr_tok_type> m_targets;

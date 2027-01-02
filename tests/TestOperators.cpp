@@ -97,14 +97,14 @@ int ParserTester::TestPostfix()
             Value val((float_type)7);
             ParserX p;
             p.DefineVar(szName, Variable(&val));
-            p.SetExpr(std::string(szName) + "+1k");
-            if (p.Eval().GetFloat() != 1007)
+            Program f = p.Compile(std::string(szName) + "+1k");
+            if (f.Eval().GetFloat() != 1007)
                 iNumErr++;
 
             // Without the package this is just a number followed by a name
             ParserX p2(pckALL_COMPLEX & ~pckUNIT);
-            p2.SetExpr(std::string("5") + szName);
-            p2.Eval();
+            Program fP2 = p2.Compile(std::string("5") + szName);
+            fP2.Eval();
             iNumErr++;
         }
         catch (ParserError &e)
@@ -129,18 +129,17 @@ int ParserTester::TestPostfix()
         p.DefinePostfixOprt(longerFirst ? mm : m);
         p.DefinePostfixOprt(longerFirst ? m : mm);
 
-        p.SetExpr("1mm");
-        if (p.Eval().GetFloat() != 1000.)
+        Program f = p.Compile("1mm");
+        if (f.Eval().GetFloat() != 1000.)
             iNumErr++;
 
-        p.SetExpr("1000m+3mm+5");
-        if (p.Eval().GetFloat() != 3006.)
+        f = p.Compile("1000m+3mm+5");
+        if (f.Eval().GetFloat() != 3006.)
             iNumErr++;
 
-        p.SetExpr("1mmx");
         try
         {
-            p.Eval();
+            p.Compile("1mmx");
             iNumErr++;
         }
         catch (ParserError &e)
@@ -359,11 +358,11 @@ int ParserTester::TestElementwise()
             ParserX p(Options(package));
             Value x(2, 2, 1.0);
             p.DefineVar("x", Variable(&x));
-            p.SetExpr(szExpr);
+            Program f = p.Compile(szExpr);
             ParserTester::c_iCount++;
             try
             {
-                std::string sRes = p.Eval().ToString();
+                std::string sRes = f.Eval().ToString();
                 *m_stream << "\n  Expression failed: " << szExpr << " : " << sRes << " (no exception raised)";
                 iNumErr++;
             }

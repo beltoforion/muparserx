@@ -79,6 +79,7 @@ private:
     int TestInterface();
     int TestValueOprt();
     int TestJit();
+    int TestProgram();
     int TestJitWith(const std::shared_ptr<const IJit> &pJit, int nMinCreated, int nMaxCreated);
 
     void Assessment(int a_iNumErr) const;
@@ -105,6 +106,10 @@ private:
     bool m_bMatlabIndex = false; ///< Test expressions use m(1,2) instead of m[0,1]
 
     std::shared_ptr<const IJit> m_pJit; ///< Used by TestRealProgram
+    Program Compile(ParserXBase &p, const std::string &sExpr) const
+    {
+        return m_pJit ? p.Compile(sExpr, *m_pJit) : p.Compile(sExpr);
+    }
 
     ParserOptions Options(unsigned packages) const;
     std::ostream *m_stream;

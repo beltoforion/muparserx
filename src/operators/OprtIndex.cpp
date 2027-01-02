@@ -140,7 +140,7 @@ void OprtIndex::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 
         const int rows = stack[0]->GetRows();
         const int cols = stack[0]->GetCols();
-        const int base = GetParent()->GetOptions().indexBase;
+        const int base = GetOptions().indexBase;
         const IValue &idx1 = *stack[1];
 
         // Shortcut for reading a single element

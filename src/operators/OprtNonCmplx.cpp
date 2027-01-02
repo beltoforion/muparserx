@@ -282,7 +282,7 @@ void OprtPow::Eval(ptr_val_type *stack, [[maybe_unused]] int argc, int /*nret*/)
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), stack[1]->GetType(), 'i', 2));
 
         const float_type n = stack[1]->GetFloat();
-        matrix_type m = (n < 0) ? LinInverse(*GetParent()->GetOptions().linAlg, *stack[0]) : stack[0]->GetMatrix();
+        matrix_type m = (n < 0) ? LinInverse(*GetOptions().linAlg, *stack[0]) : stack[0]->GetMatrix();
         Return(stack, 0, m.Pow(static_cast<unsigned long long>(std::abs(n))));
         return;
     }

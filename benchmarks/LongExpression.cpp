@@ -17,7 +17,6 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -98,8 +97,7 @@ try
     if (unique)
         expr = UniqueArguments(expr);
 
-    ParserX parser(
-        {.optimize = mode != "interpreter", .jit = jit, .maxExpressionLength = expr.size(), .cse = cse == "on"});
+    ParserX parser({.optimize = mode != "interpreter", .maxExpressionLength = expr.size(), .cse = cse == "on"});
     const std::size_t extra = unique ? 600654 : 0;
     std::vector<std::string> names(extra + 2000);
     if (rows > std::vector<double>().max_size() / names.size())
@@ -113,26 +111,23 @@ try
     std::cout << mode << " cse=" << cse << " " << variant << " inputs=" << names.size() << " rows=" << rows
               << std::flush;
     const auto start = Clock::now();
-    parser.SetExpr(expr);
+    Program f = jit ? parser.Compile(expr, *jit) : Program();
+    std::vector<Program::Input> inputs;
 #ifdef MUP_BENCH_CUDA
-    std::vector<CudaProgram::Input> inputs;
-    std::optional<CudaProgram> gpu;
     if (mode == "cuda")
     {
         for (std::size_t i = 0; i < names.size(); ++i)
             inputs.push_back({names[i], {&data[i * rows], rows}});
-        gpu.emplace(parser.CompileBatch(JitCuda()));
+        f = parser.Compile(expr, JitCuda());
     }
 #endif
+    if (!jit && inputs.empty())
+        f = parser.Compile(expr);
     const auto evaluate = [&](bool useEval) {
-#ifdef MUP_BENCH_CUDA
-        if (gpu)
-        {
-            gpu->Eval(inputs, out);
-            return;
-        }
-#endif
-        out[0] = useEval ? parser.Eval().GetFloat() : parser.EvalFloat();
+        if (!inputs.empty())
+            f.Eval(inputs, out);
+        else
+            out[0] = useEval ? f.Eval().GetFloat() : f.EvalFloat();
     };
     evaluate(false);
     std::cout << " first_ms=" << Milliseconds(start);

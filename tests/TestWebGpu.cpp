@@ -81,7 +81,15 @@ static void Compare(float actual, double expected, double tolerance, double scal
     Check(equal, message + " expected " + ToString(rounded) + " got " + ToString(actual));
 }
 
-// This does not need a GPU, unsupported expressions are rejected before
+/** \brief Compile for the GPU, the bytecode must not be used instead. */
+static Program Compile(ParserX &parser, const std::string &expr, const JitWebGpu &gpu)
+{
+    Program f = parser.Compile(expr, gpu);
+    Check(f.GetBackend() == "WebGPU" && f.GetFallbackReason().empty(), "declined " + expr.substr(0, 100));
+    return f;
+}
+
+// This does not need a GPU, unsupported expressions are found before
 static void TestUnsupported()
 {
     double x = 2;
@@ -96,14 +104,33 @@ static void TestUnsupported()
         nested = "(x>" + std::to_string(i) + " ? " + nested + " : 1)";
 
     // The last ones contain numbers out of the range of a float
-    for (const std::string &expr : {std::string("rand()+x"), std::string("[x,2]"), std::string("\"test\""),
-                                    std::string("gamma(x)"), std::string("gammaln(x)"), deep, nested,
-                                    std::string("x*1e300"), std::string("x+1e-300"), std::string("x+1/0")})
-    {
-        parser.SetExpr(expr);
-        Reject(ecGPU_UNSUPPORTED, [&] { parser.CompileBatch(gpu); }, expr);
+    const auto decline = [&](const std::string &expr, const std::string &reason) {
+        Program f = parser.Compile(expr, gpu);
+        Check(f.GetBackend() == "Bytecode" && f.GetFallbackReason().ends_with(reason),
+              expr.substr(0, 100) + ": " + f.GetFallbackReason());
         Check(x == 2, "compilation changed x");
-    }
+        return f;
+    };
+    for (const auto &[expr, reason] :
+         std::initializer_list<std::pair<std::string, std::string>>{{"rand()+x", ": rand."},
+                                                                    {"[x,2]", ": []."},
+                                                                    {"\"test\"", "expression."},
+                                                                    {"gamma(x)", ": gamma."},
+                                                                    {"gammaln(x)", ": gammaln."},
+                                                                    {deep, "expression."},
+                                                                    {nested, "expression."},
+                                                                    {"x*1e300", ": 1e+300."},
+                                                                    {"x+1e-300", ": 1e-300."},
+                                                                    {"x+1/0", ": inf."}})
+        decline(expr, reason);
+
+    // The CPU calculates the batch in double precision
+    const std::vector<double> xs = {5, 0.5};
+    std::vector<double> out(2);
+    Program gamma = decline("gamma(x)", ": gamma.");
+    gamma.Eval({{"x", xs}}, out);
+    Check(out[0] == std::tgamma(5.) && out[1] == std::tgamma(0.5) && gamma.GetBackend() == "Bytecode",
+          "batch calculated by the CPU");
 
     class Replacement : public ICallback
     {
@@ -120,49 +147,37 @@ static void TestUnsupported()
     };
     parser.RemoveFun("sin");
     parser.DefineFun(new Replacement);
-    parser.SetExpr("sin(x)");
-    Reject(ecGPU_UNSUPPORTED, [&] { parser.CompileBatch(gpu); }, "custom sin");
+    decline("sin(x)", ": sin.");
 
     ParserX complex(pckALL_COMPLEX);
     complex.DefineVar("x", &x);
-    complex.SetExpr("sqrt(x)");
-    Reject(ecGPU_UNSUPPORTED, [&] { complex.CompileBatch(gpu); }, "complex sqrt");
+    Check(complex.Compile("sqrt(x)", gpu).GetBackend() == "Bytecode", "complex sqrt");
 
     ParserX translated({.messages = messagesGerman()});
-    translated.SetExpr("rand()");
-    try
-    {
-        translated.CompileBatch(gpu);
-        Check(false, "unsupported function");
-    }
-    catch (const ParserError &error)
-    {
-        Check(error.GetExpr() == "rand()" && error.GetMsg().starts_with("Dieser Ausdruck"), "translated error");
-    }
+    Check(translated.Compile("rand()", gpu).GetFallbackReason().starts_with("Das Backend"), "translated reason");
 }
 
 static void TestBatch(const JitWebGpu &gpu)
 {
-    auto program = [&] {
+    Program program = [&] {
         double x = 3;
         ParserX parser({.messages = messagesGerman()});
         parser.DefineVar("x", &x);
         parser.DefineVar("y", &x);
-        parser.SetExpr("x - 2*y");
-        auto program = parser.CompileBatch(gpu);
-        Check(parser.EvalFloat() == -3 && x == 3, "scalar evaluator after compilation");
-        parser.SetExpr("0");
-        return program;
+        Program f = Compile(parser, "x - 2*y", gpu);
+        Check(f.EvalFloat() == -3 && x == 3 && f.GetBackend() == "Bytecode" && !f.GetFallbackReason().empty(),
+              "the bytecode calculates single points");
+        return f;
     }();
 
     // The last but one is split into several parts
     for (int n : {0, 1, 255, 256, 257, 1024, 9000001, 5})
     {
-        std::vector<float> xs(n), ys(n), out(n);
+        std::vector<double> xs(n), ys(n), out(n);
         for (int i = 0; i < n; ++i)
         {
-            xs[i] = static_cast<float>(i);
-            ys[i] = static_cast<float>(i % 1000 - 3);
+            xs[i] = i;
+            ys[i] = i % 1000 - 3;
         }
         program.Eval({{"y", ys}, {"x", xs}}, out);
         for (int i = 0; i < n; ++i)
@@ -176,10 +191,10 @@ static void TestBatch(const JitWebGpu &gpu)
             Check(ys[i] == (i % 100000 ? out[i] : -std::numeric_limits<float>::infinity()), "wrong in-place result");
     }
 
-    std::vector<float> a = {1, 2}, b = {3, 4};
-    Reject(ecGPU_COLUMN_COUNT, [&] { program.Eval({{"x", a}}, b); }, "missing column");
-    Reject(ecGPU_DUPLICATE_COLUMN, [&] { program.Eval({{"x", a}, {"x", a}}, b); }, "duplicate column");
-    Reject(ecGPU_COLUMN_SIZE, [&] { program.Eval({{"x", a}, {"y", {}}}, b); }, "short column");
+    std::vector<double> a = {1, 2}, b = {3, 4};
+    Reject(ecCOLUMN_COUNT, [&] { program.Eval({{"x", a}}, b); }, "missing column");
+    Reject(ecDUPLICATE_COLUMN, [&] { program.Eval({{"x", a}, {"x", a}}, b); }, "duplicate column");
+    Reject(ecCOLUMN_SIZE, [&] { program.Eval({{"x", a}, {"y", {}}}, b); }, "short column");
     try
     {
         program.Eval({{"x", a}, {"bad", b}}, b);
@@ -187,22 +202,20 @@ static void TestBatch(const JitWebGpu &gpu)
     }
     catch (const ParserError &error)
     {
-        Check(error.GetCode() == ecGPU_UNKNOWN_COLUMN && error.GetMsg() == "Unbekannte Spalte 'bad'.",
+        Check(error.GetCode() == ecUNKNOWN_COLUMN && error.GetMsg() == "Unbekannte Spalte 'bad'.",
               "translation after parser destruction");
     }
-    const auto moved = std::move(program);
-    Reject(ecGPU_EMPTY, [&] { program.Eval({{"x", a}, {"y", b}}, b); }, "moved program");
+    const Program moved = std::move(program);
+    Reject(ecEMPTY_PROGRAM, [&] { program.Eval({{"x", a}, {"y", b}}, b); }, "moved program");
 
     ParserX parser;
-    parser.SetExpr("1/3+pi");
-    parser.CompileBatch(gpu).Eval({}, b);
-    Check(b[0] == static_cast<float>(parser.EvalFloat()) && b[0] == b[1], "constant");
+    Program f = parser.Compile("1/3+pi");
+    Compile(parser, "1/3+pi", gpu).Eval({}, b);
+    Check(b[0] == static_cast<float>(f.EvalFloat()) && b[0] == b[1], "constant");
 
     ParserX automatic({.autoCreateVar = true});
-    automatic.SetExpr("sin(x) + y^2 / sqrt(z)");
-    auto formula = automatic.CompileBatch(gpu);
-    Check(automatic.GetVar().empty(), "batch compilation created scalar variables");
-    const float x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16};
+    Program formula = Compile(automatic, "sin(x) + y^2 / sqrt(z)", gpu);
+    const double x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16};
     formula.Eval({{"x", x}, {"y", y}, {"z", z}}, b);
     Check(b[0] == 4.5 && b[1] == 4, "automatic variables");
 }
@@ -210,33 +223,32 @@ static void TestBatch(const JitWebGpu &gpu)
 /** \brief A column with a single value applies to all points. */
 static void TestSingleValues(const JitWebGpu &gpu)
 {
-    constexpr float inf = std::numeric_limits<float>::infinity();
+    constexpr double inf = std::numeric_limits<float>::infinity();
     ParserX parser({.autoCreateVar = true});
-    parser.SetExpr("s=a*x+b\ns-c*y");
-    auto program = parser.CompileBatch(gpu);
-    const float a = 2, c = 3;
+    Program program = Compile(parser, "s=a*x+b\ns-c*y", gpu);
+    const double a = 2, c = 3;
 
     // The last but one is split into several parts
     for (int n : {0, 1, 2, 257, 9000001, 5})
     {
-        std::vector<float> x(n), y(n), out(n), s(n);
+        std::vector<double> x(n), y(n), out(n), s(n);
         for (int i = 0; i < n; ++i)
         {
-            x[i] = static_cast<float>(i % 1000);
-            y[i] = static_cast<float>(i % 77);
+            x[i] = i % 1000;
+            y[i] = i % 77;
         }
         // The CPU calculates some or all of the points
         for (int i = 0; i < n; i += 100000)
             x[i] = inf;
-        for (float b : {5.f, inf})
+        for (double b : {5., double(inf)})
         {
             program.Eval({{"a", {&a, 1}}, {"b", {&b, 1}}, {"c", {&c, 1}}, {"x", x}, {"y", y}}, out, {{"s", s}});
             for (int i = 0; i < n; ++i)
                 Check(s[i] == a * x[i] + b && out[i] == s[i] - c * y[i], "single values");
         }
         // The other way round, columns and single values may change with each call
-        const std::vector<float> as(n, 4), bs(n, 1), cs(n, 1);
-        const float one = 1;
+        const std::vector<double> as(n, 4), bs(n, 1), cs(n, 1);
+        const double one = 1;
         program.Eval({{"a", as}, {"b", bs}, {"c", cs}, {"x", {&one, 1}}, {"y", y}}, out);
         for (int i = 0; i < n; ++i)
             Check(out[i] == 5 - y[i], "other single values");
@@ -245,24 +257,23 @@ static void TestSingleValues(const JitWebGpu &gpu)
             Check(out[i] == 0, "only single values");
     }
 
-    std::vector<float> x(4), out(4), two(2), single(1);
-    const auto eval = [&](std::span<const float> y, std::span<float> s) {
+    std::vector<double> x(4), out(4), two(2), single(1);
+    const auto eval = [&](std::span<const double> y, std::span<double> s) {
         program.Eval({{"a", x}, {"b", x}, {"c", x}, {"x", x}, {"y", y}}, out, {{"s", s}});
     };
-    Reject(ecGPU_COLUMN_SIZE, [&] { eval(two, x); }, "two values for four points");
-    Reject(ecGPU_COLUMN_SIZE, [&] { eval(x, single); }, "one value for an output");
+    Reject(ecCOLUMN_SIZE, [&] { eval(two, x); }, "two values for four points");
+    Reject(ecCOLUMN_SIZE, [&] { eval(x, single); }, "one value for an output");
 
     // The first call needs the largest inputs and the second one the largest results, together they exceed the limit
-    parser.SetExpr("s=a+b+c+d+f+g+h+k+x\ns");
-    auto large = parser.CompileBatch(gpu);
-    const std::vector<float> column(4500000, 2);
-    std::vector<float> result(column.size());
+    Program large = Compile(parser, "s=a+b+c+d+f+g+h+k+x\ns", gpu);
+    const std::vector<double> column(4500000, 2);
+    std::vector<double> result(column.size());
     for (std::size_t size : {column.size(), std::size_t(1), column.size()})
     {
-        const std::span<const float> v(column.data(), size);
+        const std::span<const double> v(column.data(), size);
         large.Eval({{"a", v}, {"b", v}, {"c", v}, {"d", v}, {"f", v}, {"g", v}, {"h", v}, {"k", v}, {"x", column}},
                    result);
-        Check(std::ranges::all_of(result, [](float value) { return value == 18; }), "changing sizes");
+        Check(std::ranges::all_of(result, [](double value) { return value == 18; }), "changing sizes");
     }
 }
 
@@ -271,11 +282,11 @@ static void TestStatements(const JitWebGpu &gpu)
     for (bool optimize : {true, false})
     {
         ParserX parser({.autoCreateVar = true, .optimize = optimize});
-        parser.SetExpr("slope=(Zm-Zv)/L\nscale=Ks*B*sqrt(slope)\nH=(Q/scale)^(3/5)\nlevel=H+Zv\nS=level-(Zb+Hd)");
-        auto flood = parser.CompileBatch(gpu);
-        const std::vector<float> q = {1013, 1500, 200}, ks(3, 30), zv(3, 50), zm(3, 55), hd(3, 8), zb(3, 55.5),
-                                 l(3, 5000), width(3, 300);
-        float h[3], s[3], result[3];
+        Program flood = Compile(
+            parser, "slope=(Zm-Zv)/L\nscale=Ks*B*sqrt(slope)\nH=(Q/scale)^(3/5)\nlevel=H+Zv\nS=level-(Zb+Hd)", gpu);
+        const std::vector<double> q = {1013, 1500, 200}, ks(3, 30), zv(3, 50), zm(3, 55), hd(3, 8), zb(3, 55.5),
+                                  l(3, 5000), width(3, 300);
+        double h[3], s[3], result[3];
         flood.Eval({{"Q", q}, {"Ks", ks}, {"Zv", zv}, {"Zm", zm}, {"Hd", hd}, {"Zb", zb}, {"L", l}, {"B", width}},
                    result, {{"S", s}, {"H", h}});
         for (int i = 0; i < 3; ++i)
@@ -287,26 +298,23 @@ static void TestStatements(const JitWebGpu &gpu)
         }
 
         // The last point is calculated by the CPU
-        parser.SetExpr("x=x+1\ny=x>1 ? x*x : -x\nx=y+x\nx-y");
-        auto program = parser.CompileBatch(gpu);
-        float x[] = {1, 2, -1, -std::numeric_limits<float>::infinity()}, y[4], out[4];
+        Program program = Compile(parser, "x=x+1\ny=x>1 ? x*x : -x\nx=y+x\nx-y", gpu);
+        double x[] = {1, 2, -1, -std::numeric_limits<float>::infinity()}, y[4], out[4];
         program.Eval({{"x", x}}, out, {{"x", x}, {"y", y}});
         Check(x[0] == 6 && x[1] == 12 && x[2] == 0 && out[0] == 2 && y[1] == 9, "in-place outputs");
         Check(std::isnan(x[3]) && std::isnan(out[3]) && y[3] == std::numeric_limits<float>::infinity(),
               "outputs of the CPU");
         program.Eval({{"x", x}}, out);
         Check(out[0] == 7 && out[2] == 1, "optional outputs");
-        Reject(ecGPU_UNKNOWN_COLUMN, [&] { program.Eval({{"x", x}}, out, {{"z", y}}); }, "unknown output");
-        Reject(ecGPU_DUPLICATE_COLUMN, [&] { program.Eval({{"x", x}}, out, {{"x", y}, {"x", x}}); }, "same output");
-        Reject(ecGPU_COLUMN_SIZE, [&] { program.Eval({{"x", x}}, out, {{"x", {}}}); }, "wrong output size");
+        Reject(ecUNKNOWN_COLUMN, [&] { program.Eval({{"x", x}}, out, {{"z", y}}); }, "unknown output");
+        Reject(ecDUPLICATE_COLUMN, [&] { program.Eval({{"x", x}}, out, {{"x", y}, {"x", x}}); }, "same output");
+        Reject(ecCOLUMN_SIZE, [&] { program.Eval({{"x", x}}, out, {{"x", {}}}); }, "wrong output size");
 
         // All points are calculated by the CPU, an assignment changes the type of x
-        parser.SetExpr("y=1/x\nz=y+1\nx=z>y\ny");
-        parser.CompileBatch(gpu).Eval({{"x", std::vector<float>(4)}}, out, {{"x", x}});
+        Compile(parser, "y=1/x\nz=y+1\nx=z>y\ny", gpu).Eval({{"x", std::vector<double>(4)}}, out, {{"x", x}});
         Check(out[3] == std::numeric_limits<float>::infinity() && x[3] == 0, "boolean output of the CPU");
 
-        parser.SetExpr("x=3\nx+5\nb=x>2");
-        parser.CompileBatch(gpu).Eval({}, out, {{"b", y}, {"x", x}});
+        Compile(parser, "x=3\nx+5\nb=x>2", gpu).Eval({}, out, {{"b", y}, {"x", x}});
         Check(out[0] == 1 && y[3] == 1 && x[1] == 3, "write-only targets require no input");
     }
 }
@@ -318,10 +326,9 @@ static void TestNesting(const JitWebGpu &gpu)
     for (int i = 0; i < 59; ++i)
         nested = "(x>" + std::to_string(i) + " ? " + nested + " : 1)";
     ParserX parser({.autoCreateVar = true});
-    parser.SetExpr(nested);
-    const float x[] = {200, 50};
-    float out[2];
-    parser.CompileBatch(gpu).Eval({{"x", x}}, out);
+    const double x[] = {200, 50};
+    double out[2];
+    Compile(parser, nested, gpu).Eval({{"x", x}}, out);
     Check(out[0] == 200 && out[1] == 1, "nested conditions");
 }
 
@@ -333,14 +340,13 @@ static void TestManyVariables(const JitWebGpu &gpu)
     for (int i = 0; i < count; ++i)
         expression += (i % 50 ? "+" : i ? ")+(" : "(") + ("v" + std::to_string(i));
     ParserX parser({.autoCreateVar = true, .maxExpressionLength = expression.size() + 1});
-    parser.SetExpr(expression + ")");
-    auto program = parser.CompileBatch(gpu);
+    Program program = Compile(parser, expression + ")", gpu);
 
     std::vector<std::string> names(count);
-    std::vector<float> values(count + rows), out(rows);
+    std::vector<double> values(count + rows), out(rows);
     for (std::size_t i = 0; i < values.size(); ++i)
-        values[i] = static_cast<float>(i % 7);
-    std::vector<WebGpuProgram::Input> inputs;
+        values[i] = i % 7;
+    std::vector<Program::Input> inputs;
     for (int i = 0; i < count; ++i)
     {
         names[i] = "v" + std::to_string(i);
@@ -356,7 +362,7 @@ static void TestManyVariables(const JitWebGpu &gpu)
         program.Eval(inputs, {out.data(), n});
         for (std::size_t i = 0; i < n; ++i)
         {
-            float expected = 0;
+            double expected = 0;
             for (int j = 0; j < count; ++j)
                 expected += values[i + j];
             Check(out[i] == expected, "many variables");
@@ -367,9 +373,9 @@ static void TestManyVariables(const JitWebGpu &gpu)
 static void TestMath(const JitWebGpu &gpu)
 {
     const float inf = std::numeric_limits<float>::infinity();
-    std::vector<float> xs = {-inf, -3e38f, -1e20f, -8193, -100, -88,  -2.5f,  -1,    -1e-10f, -1e-40f, -0.0f,
-                             0,    1e-40f, 1e-30f, 1e-5f, 0.3f, 0.5f, 0.999f, 1,     1.001f,  1.5f,    2,
-                             3,    8,      10,     88,    89,   1000, 1e10f,  1e20f, 3e38f,   inf,     std::nanf("")};
+    std::vector<double> xs = {-inf, -3e38f, -1e20f, -8193, -100, -88,  -2.5f,  -1,    -1e-10f, -1e-40f, -0.0f,
+                              0,    1e-40f, 1e-30f, 1e-5f, 0.3f, 0.5f, 0.999f, 1,     1.001f,  1.5f,    2,
+                              3,    8,      10,     88,    89,   1000, 1e10f,  1e20f, 3e38f,   inf,     std::nanf("")};
     for (int i = 0; i < 20000; ++i)
         xs.push_back(static_cast<float>(i - 10000) * 0.0011f);
 
@@ -441,19 +447,32 @@ static void TestMath(const JitWebGpu &gpu)
         parser.DefineVar("x", &x);
         for (const Case &test : cases)
         {
-            parser.SetExpr(test.expr);
-            auto program = parser.CompileBatch(gpu);
-            std::vector<float> out(xs.size());
+            Program f = parser.Compile(test.expr);
+            Program program = Compile(parser, test.expr, gpu);
+            std::vector<double> out(xs.size());
             program.Eval({{"x", xs}}, out);
             for (std::size_t i = 0; i < xs.size(); ++i)
             {
                 x = xs[i];
-                const IValue &value = parser.Eval();
+                const IValue &value = f.Eval();
                 Compare(out[i], value.GetType() == 'b' ? value.GetBool() : value.GetFloat(), test.tolerance, test.scale,
                         std::string(test.expr) + " at " + ToString(x));
             }
         }
     }
+}
+
+/** \brief The columns are double, the GPU calculates with float. */
+static void TestPrecision(const JitWebGpu &gpu)
+{
+    ParserX parser({.autoCreateVar = true});
+    Program f = Compile(parser, "x*y", gpu);
+    std::vector<double> out(6);
+    f.Eval({{"x", std::vector<double>{0.1, 1e300, 1e-300, -1e-40, 3, 0}}, {"y", std::vector<double>{1, 2, 3, 1, 4, 5}}},
+           out);
+    Check(out[0] == static_cast<double>(0.1f), "the GPU calculates with float");
+    Check(out[1] == 1e300 * 2 && out[2] == 1e-300 * 3 && out[3] == -1e-40, "numbers float can not represent");
+    Check(out[4] == 12 && out[5] == 0, "other numbers");
 }
 
 #ifndef __EMSCRIPTEN__
@@ -470,9 +489,8 @@ static void TestThreads(const JitWebGpu &gpu)
                 for (int i = 0; i < 20; ++i)
                 {
                     ParserX parser({.autoCreateVar = true});
-                    parser.SetExpr("x+" + std::to_string(t));
-                    auto program = parser.CompileBatch(gpu);
-                    std::vector<float> x(1000, static_cast<float>(i)), out(1000);
+                    Program program = Compile(parser, "x+" + std::to_string(t), gpu);
+                    std::vector<double> x(1000, i), out(1000);
                     program.Eval({{"x", x}}, out);
                     Check(out.front() == i + t && out.back() == i + t, "result of a thread");
                 }
@@ -515,6 +533,7 @@ int main()
         TestNesting(gpu);
         TestManyVariables(gpu);
         TestMath(gpu);
+        TestPrecision(gpu);
 #ifndef __EMSCRIPTEN__
         TestThreads(gpu);
 #endif

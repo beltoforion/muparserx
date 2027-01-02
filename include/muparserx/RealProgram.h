@@ -34,6 +34,7 @@
 #include <array>
 #include <cmath>
 #include <deque>
+#include <list>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -80,16 +81,19 @@ public:
     /** \brief Returns true if the result is a boolean value. */
     bool IsBool() const { return m_bBool; }
 
+    /** \brief Returns true if a just-in-time compiler translated the expression. */
+    bool UsesJit() const { return m_bJit; }
+
+    /** \brief Returns true if the result of a function may require the general parser engine. */
+    bool MayFail() const { return m_bCheck; }
+
     /** \brief Evaluate the expression.
           \return false if the general parser engine must be used. There are no side effects in this case.
       */
-    bool Eval(float_type &result)
-    {
-        return HasInstructions() ? EvalInstructions(result) : EvalExpression(result);
-    }
+    bool Eval(float_type &result) { return HasInstructions() ? EvalInstructions(result) : EvalExpression(result); }
 
 private:
-    friend class ParserXBase;
+    friend class Program;
 
     bool HasInstructions() const { return !m_program.empty(); }
 
@@ -108,10 +112,7 @@ private:
         return true;
     }
 
-    bool EvalExpression(float_type &result)
-    {
-        return m_expression && CheckTypes() && m_expression->Eval(result);
-    }
+    bool EvalExpression(float_type &result) { return m_expression && CheckTypes() && m_expression->Eval(result); }
 
     bool EvalInstructions(float_type &result)
     {
@@ -128,14 +129,22 @@ private:
             return EvalWithActions(result);
         }
 
+        result = EvalSimple();
+        return true;
+    }
+
+    /** \brief Returns true if EvalSimple is sufficient for getting a number. */
+    bool IsSimple() const { return HasInstructions() && !m_bBool && m_types.empty() && m_mode == Mode::simple; }
+
+    float_type EvalSimple() const
+    {
         // Only intermediate results need a destination. For a single formula this is just one call.
         const Instruction *p = m_program.data();
         const Instruction *last = &m_program.back();
         for (; p != last; ++p)
             *p->pResult = p->Eval();
 
-        result = last->Eval();
-        return true;
+        return last->Eval();
     }
 
     struct JitGenerator;
@@ -275,8 +284,8 @@ private:
     std::deque<float_type> m_values;   ///< Constants and intermediate results
     std::vector<Store> m_stores;       ///< Assignments to variables bound to a Value
     int m_nBlockStart = 0;             ///< First instruction of a statement, after a jump or at its target
-    bool m_bPure = true;              ///< All callbacks depend only on their arguments
-    bool m_bCse = true;               ///< The caller allows common subexpression elimination
+    bool m_bPure = true;               ///< All callbacks depend only on their arguments
+    bool m_bCse = true;                ///< The caller allows common subexpression elimination
     enum class Mode : unsigned char
     {
         simple, ///< No actions, no store of the final result
@@ -285,6 +294,8 @@ private:
     };
     Mode m_mode = Mode::actions;
     bool m_bBool = false;
+    bool m_bJit = false;
+    bool m_bCheck = false;
     std::unique_ptr<IJitProgram> m_expression; ///< Whole expression, used only when m_program is empty
 
     /// Machine code of all statements, m_program is a single call of it. A null pointer if there is none
@@ -294,7 +305,7 @@ private:
     float_type *m_pInvalid = nullptr;
 
     /// Arguments of the functions called by the machine code
-    std::deque<std::array<const float_type *, MAX_OPERANDS>> m_jitArgs;
+    std::list<std::array<const float_type *, MAX_OPERANDS>> m_jitArgs;
 };
 
 } // namespace mup

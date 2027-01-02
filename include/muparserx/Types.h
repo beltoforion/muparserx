@@ -430,16 +430,19 @@ enum class EErrorCodes
     ecINVALID_INDEX_BASE = 64,     ///< ParserOptions::indexBase is neither 0 nor 1
     ecVARIABLE_WITHOUT_VALUE = 65, ///< A variable is read before a value was assigned to it
 
-    ecGPU_UNSUPPORTED = 66,
+    ecBACKEND_UNSUPPORTED = 66, ///< Thrown by IJit::CompileBatch, Program::GetFallbackReason returns the message
     ecGPU_DRIVER = 67,
     ecGPU_COMPILER = 68,
     ecGPU_ARCH = 69,
-    ecGPU_EMPTY = 70,
-    ecGPU_COLUMN_COUNT = 71,
-    ecGPU_UNKNOWN_COLUMN = 72,
-    ecGPU_DUPLICATE_COLUMN = 73,
-    ecGPU_COLUMN_SIZE = 74,
+    ecEMPTY_PROGRAM = 70,
+    ecCOLUMN_COUNT = 71,
+    ecUNKNOWN_COLUMN = 72,
+    ecDUPLICATE_COLUMN = 73,
+    ecCOLUMN_SIZE = 74,
     ecGPU_TOO_LARGE = 75,
+    ecBACKEND_BATCH_ONLY = 76,   ///< Only used by Program::GetFallbackReason
+    ecBACKEND_NO_NUMBER = 77,    ///< Only used by Program::GetFallbackReason
+    ecBACKEND_NO_OPTIMIZER = 78, ///< Only used by Program::GetFallbackReason
 
     // The last two are special entries
     ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes

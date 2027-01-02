@@ -52,6 +52,7 @@ class IValue : public IToken
 public:
     explicit IValue(ECmdCode a_iCode);
     IValue(ECmdCode a_iCode, const std::string &a_sIdent);
+    IValue(const IValue &) = default;
 
     bool operator==(const IValue &a_Val) const;
     bool operator!=(const IValue &a_Val) const;

@@ -39,6 +39,8 @@
 #include "muparserx/RealProgram.h"
 #include "muparserx/RPN.h"
 #include "muparserx/Variable.h"
+#include "../FindCallback.h"
+#include "CudaProgram.h"
 
 #include <bit>
 #include <map>
@@ -50,7 +52,7 @@ namespace mup
 
 // Match the implementation, never a user-supplied identifier. A replacement for "sin"
 // must not silently compile to the CUDA sine. Only fixed strings enter the kernel.
-static std::string Function(real_fun_type fun, const std::string &a, const std::string &b)
+static std::string Function(const RPN &rpn, real_fun_type fun, const std::string &a, const std::string &b)
 {
     static const std::map<real_fun_type, std::string> calls = {
         {FunSin().GetRealForm().pFun, "sin"},           {FunCos().GetRealForm().pFun, "cos"},
@@ -82,7 +84,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
         return it->second + "(" + a + (b.empty() ? "" : ", " + b) + ")";
     if (const auto it = comparisons.find(fun); it != comparisons.end())
         return a + " " + it->second + " " + b;
-    throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+    throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED, -1, FindCallback(rpn, fun)));
 }
 
 // Preserve muparserx conventions for small powers, signs of zero and NaN.
@@ -176,7 +178,8 @@ extern "C" __global__ void evaluate(double *data, unsigned long long count)
 
 // Feed a compact table to a bounded kernel instead of generating one source
 // line per operation. The table contains operands, term boundaries and factors.
-static std::string ProductKernel(const SumOfProducts &plan, const std::map<const double *, std::size_t> &indices,
+static std::string ProductKernel(const RPN &rpn, const SumOfProducts &plan,
+                                 const std::map<const double *, std::size_t> &indices,
                                  std::vector<std::uint32_t> &table)
 {
     std::map<real_fun_type, unsigned> functions;
@@ -190,7 +193,8 @@ static std::string ProductKernel(const SumOfProducts &plan, const std::map<const
             const auto [it, inserted] = functions.emplace(op.pFun, functions.size() + 1);
             id = it->second;
             if (inserted)
-                cases += "        case " + std::to_string(id) + ": x = " + Function(op.pFun, "x", "") + "; break;\n";
+                cases +=
+                    "        case " + std::to_string(id) + ": x = " + Function(rpn, op.pFun, "x", "") + "; break;\n";
         }
         const auto column = indices.find(op.pVal);
         const auto bits = column == indices.end() ? std::bit_cast<std::uint64_t>(*op.pVal) : 0;
@@ -295,31 +299,33 @@ struct JitCuda::Scalar final : IJitProgram
     }
 };
 
-std::unique_ptr<IJitProgram> JitCuda::CompileExpression(const RPN &rpn, bool cse) const
-{
-    auto scalar = std::make_unique<Scalar>();
-    try
-    {
-        scalar->gpu.emplace(Compile(rpn, true, cse, scalar.get()));
-        scalar->results.resize(1 + scalar->targets.size());
-        return scalar;
-    }
-    catch (const ParserError &error)
-    {
-        if (error.GetCode() == ecGPU_UNSUPPORTED)
-            return nullptr;
-        throw;
-    }
-}
-
 template <> struct KernelGenerator<JitCuda>
 {
     static CudaProgram Compile(int device, const RPN &rpn, bool optimize, bool cse, JitCuda::Scalar *scalar);
 };
 
-CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *scalar) const
+std::unique_ptr<IJitProgram> JitCuda::CompileExpression(const RPN &rpn, bool cse) const
 {
-    return KernelGenerator<JitCuda>::Compile(m_device, rpn, optimize, cse, scalar);
+    auto scalar = std::make_unique<Scalar>();
+    try
+    {
+        scalar->gpu.emplace(KernelGenerator<JitCuda>::Compile(m_device, rpn, true, cse, scalar.get()));
+        scalar->results.resize(1 + scalar->targets.size());
+        return scalar;
+    }
+    catch (const ParserError &error)
+    {
+        if (error.GetCode() == ecBACKEND_UNSUPPORTED)
+            return nullptr;
+        throw;
+    }
+}
+
+std::unique_ptr<IBatchProgram> JitCuda::CompileBatch(const RPN &rpn, bool optimize, bool cse) const
+{
+    // The variables are bound to placeholders
+    return std::make_unique<CudaProgram>(
+        KernelGenerator<JitCuda>::Compile(m_device, rpn.Clone(), optimize, cse, nullptr));
 }
 
 CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool optimize, bool cse,
@@ -350,7 +356,7 @@ CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool o
         auto &column = columns[var->GetIdent()];
         if (!scalar)
         {
-            // CompileBatch owns a temporary copy. Even aliased variables can receive different columns.
+            // The bytecode is a temporary copy. Even aliased variables can receive different columns.
             if (!column.placeholder)
                 column.placeholder = std::make_unique<Value>();
             var->Bind(column.placeholder.get());
@@ -364,7 +370,7 @@ CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool o
             {
                 const auto *value = var->GetPtr()->AsValue();
                 if (!value)
-                    throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+                    throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
                 column.data = value->GetRealPtr();
                 column.type = value->GetTypePtr();
             }
@@ -394,9 +400,9 @@ CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool o
     const auto compileProducts = [&]() {
         SumOfProducts plan;
         if (!plan.Build(rpn, optimize && cse))
-            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
         std::vector<std::uint32_t> table;
-        const auto source = ProductKernel(plan, indices, table);
+        const auto source = ProductKernel(rpn, plan, indices, table);
         return CudaProgram(device, source, std::move(names), {}, table, plan.operands.size(), plan.offsets.size() - 1);
     };
 
@@ -406,13 +412,13 @@ CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool o
     if (status == RealProgram::TreeStatus::tooDeep)
         return compileProducts();
     if (status != RealProgram::TreeStatus::ready || !program.m_bPure)
-        throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+        throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
 
     program.m_bCse = cse;
     for (auto &statement : statements)
     {
         if (program.HasCheck(statement.root))
-            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
         if (optimize)
             statement.root = program.Simplify(statement.root);
         if (program.m_nodes[statement.root].nDepth > RealProgram::MAX_DEPTH)
@@ -477,8 +483,8 @@ CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool o
         case roSUB: expr = a + " - " + b; break;
         case roMUL: expr = a + " * " + b; break;
         case roDIV: expr = a + " / " + b; break;
-        case roFUNCTION: expr = Function(node.pFun, a, b); break;
-        default: throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+        case roFUNCTION: expr = Function(rpn, node.pFun, a, b); break;
+        default: throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
         }
         source += "    const double " + result + " = " + expr + ";\n";
         return result;

@@ -26,7 +26,7 @@ public:
     };
 
     bool Build(const RPN &rpn, bool cse);
-    void CompileJit(const IJit &jit);
+    bool CompileJit(const IJit &jit);
     bool Eval(float_type &result) override;
 
     std::vector<Operand> operands;

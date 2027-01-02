@@ -50,6 +50,7 @@
 #include "Stack.h"
 #include "TokenReader.h"
 #include "operators/OprtBinShortcut.h"
+#include "ProgramImpl.h"
 
 using namespace std;
 
@@ -88,25 +89,17 @@ ParserXBase::ParserXBase(const ParserOptions &options)
     , m_OprtShortcutDef()
     , m_valDef()
     , m_varDef()
-    , m_pParserEngine(&ParserXBase::ParseFromString)
     , m_pTokenReader()
     , m_valDynVarShadow()
     , m_sNameChars()
     , m_sOprtChars()
     , m_sInfixOprtChars()
     , m_bIsQueryingExprVar(false)
-    , m_options(options)
+    , m_pContext(std::make_shared<ParserContext>(options))
     , m_rpn()
-    , m_vStackBuffer()
 {
-    if (m_options.indexBase != 0 && m_options.indexBase != 1)
+    if (options.indexBase != 0 && options.indexBase != 1)
         ThrowError(ErrorContext(ecINVALID_INDEX_BASE));
-
-    if (!m_options.linAlg)
-        m_options.linAlg = std::make_shared<LinAlg>();
-
-    if (m_options.seed)
-        m_pRandom = std::make_unique<std::mt19937_64>(*m_options.seed);
 
     DefineNameChars(TokenReader::c_DefaultNameChars);
     InitTokenReader();
@@ -126,15 +119,12 @@ ParserXBase::ParserXBase(const ParserXBase &a_Parser)
     , m_OprtShortcutDef()
     , m_valDef()
     , m_varDef()
-    , m_pParserEngine(&ParserXBase::ParseFromString)
     , m_pTokenReader()
     , m_valDynVarShadow()
     , m_sNameChars()
     , m_sOprtChars()
     , m_sInfixOprtChars()
-    , m_options()
     , m_rpn()
-    , m_vStackBuffer()
 {
     m_pTokenReader.reset(new TokenReader(this));
     Assign(a_Parser);
@@ -144,14 +134,7 @@ ParserXBase::ParserXBase(const ParserXBase &a_Parser)
 /** \brief Destructor.
       \throw nothrow
       */
-ParserXBase::~ParserXBase()
-{
-    // It is important to release the stack buffer before
-    // releasing the value cache. Since it may contain
-    // Values referencing the cache.
-    m_vStackBuffer.clear();
-    m_cache.ReleaseAll();
-}
+ParserXBase::~ParserXBase() {}
 
 //---------------------------------------------------------------------------
 /** \brief Assignement operator.
@@ -173,16 +156,14 @@ ParserXBase &ParserXBase::operator=(const ParserXBase &a_Parser)
 
       Clears Variables and Functions of this parser.
       Copies the states of all internal variables.
-      Resets parse function to string parse mode.
       */
 void ParserXBase::Assign(const ParserXBase &ref)
 {
     if (&ref == this)
         return;
 
-    // Don't copy bytecode instead cause the parser to create new bytecode
-    // by resetting the parse function.
-    ReInit();
+    // The programs of this parser keep the old one
+    m_pContext = std::make_shared<ParserContext>(ref.m_pContext->options);
 
     m_pTokenReader.reset(ref.m_pTokenReader->Clone(this));
 
@@ -200,52 +181,39 @@ void ParserXBase::Assign(const ParserXBase &ref)
     m_sOprtChars = ref.m_sOprtChars;
     m_sInfixOprtChars = ref.m_sInfixOprtChars;
 
-    m_options = ref.m_options;
     m_bDumpRPN = ref.m_bDumpRPN;
     m_bDumpStack = ref.m_bDumpStack;
-    m_pRandom = m_options.seed ? std::make_unique<std::mt19937_64>(*m_options.seed) : nullptr;
-
-    // Things that should not be copied:
-    // - m_vStackBuffer
-    // - m_cache
-    // - m_rpn
-    // - m_real
 }
 
 //---------------------------------------------------------------------------
-/** \brief Evaluate the expression.
-      \pre A formula must be set.
-      \pre Variables must have been set (if needed)
-      \sa SetExpr
-      \return The evaluation result
-      \throw ParseException if no Formula is set or in case of any other error related to the formula.
-
-      A note on const correctness:
-      I consider it important that Calc is a const function.
-      Due to caching operations Calc changes only the state of internal variables with one exception
-      m_UsedVar this is reset during string parsing and accessible from the outside. Instead of making
-      Calc non const GetExprVar is non const because it explicitely calls Eval() forcing this update.
-      */
-const IValue &ParserXBase::Eval() const { return EvalWithEngine(m_pParserEngine); }
-
-//---------------------------------------------------------------------------
-const IValue &ParserXBase::EvalWithEngine(parse_function_type engine) const
+Program ParserXBase::Compile(const std::string &expr, const IJit *pJit)
 {
     try
     {
-        // Call the real evaluator directly on repeated evaluations.
-        if (engine == &ParserXBase::EvalReal)
-            return EvalReal();
+        m_pTokenReader->SetExpr(expr);
+        CreateRPN();
 
-        return (this->*engine)();
+        // Happens if there is only a comment
+        if (m_rpn.GetSize() == 0)
+            Error(ecUNEXPECTED_EOF, 0);
+
+        if (GetOptions().optimize)
+            m_rpn.FoldConstants();
+
+        Program program(std::make_unique<Program::Impl>(m_pContext, expr, std::move(m_rpn), m_valDynVarShadow,
+                                                        pJit ? pJit->Clone() : nullptr));
+        ReInit();
+        return program;
     }
     catch (const std::bad_alloc &)
     {
-        ThrowOutOfMemory();
+        ThrowError(ErrorContext(ecOUT_OF_MEMORY));
     }
     catch (ParserError &exc)
     {
-        exc.SetMessages(m_options.messages);
+        if (exc.GetExpr().empty())
+            exc.GetContext().Expr = expr;
+        exc.SetMessages(GetOptions().messages);
         throw;
     }
 }
@@ -313,85 +281,36 @@ const char *ParserXBase::ValidInfixOprtChars() const
 void ParserXBase::InitTokenReader() { m_pTokenReader.reset(new TokenReader(this)); }
 
 //---------------------------------------------------------------------------
-/** \brief Reset parser to string parsing mode and clear internal buffers.
-      \throw nothrow
-
-      Resets the token reader.
-      */
-//---------------------------------------------------------------------------
-/** \brief Evaluate the expression, the result must be a real number.
-
-    This is faster than Eval if the expression contains only real numbers.
-  */
-float_type ParserXBase::EvalFloat() const
-{
-    float_type result;
-    // Inline the instruction loop. Whole-expression programs use the selected engine below.
-    const bool bTryReal = m_real.HasInstructions() && !m_real.IsBool();
-    if (bTryReal && m_real.EvalInstructions(result))
-        return result;
-
-    // If real evaluation failed, run the general engine directly for this call only.
-    const IValue &val = EvalWithEngine(bTryReal ? &ParserXBase::ParseFromRPN : m_pParserEngine);
-    if (!val.IsNonComplexScalar())
-    {
-        ErrorContext err;
-        err.Expr = GetExpr();
-        err.Errc = ecTYPE_CONFLICT;
-        err.Pos = 0;
-        err.Ident = val.ToString();
-        err.Type1 = val.GetType();
-        err.Type2 = 'f';
-        ThrowError(err);
-    }
-
-    return val.GetFloat();
-}
-
-//---------------------------------------------------------------------------
-/** \brief Evaluate an expression containing only real numbers. */
-const IValue &ParserXBase::EvalReal() const
-{
-    float_type result;
-    if (!m_real.EvalInstructions(result))
-        return ParseFromRPN();
-
-    m_realResult.SetScalar(result, m_real.IsBool());
-    return m_realResult;
-}
-
-//---------------------------------------------------------------------------
-const IValue &ParserXBase::EvalExpression() const
-{
-    float_type result;
-    if (!m_real.EvalExpression(result))
-        return ParseFromRPN();
-
-    m_realResult.SetScalar(result, m_real.IsBool());
-    return m_realResult;
-}
-
-//---------------------------------------------------------------------------
+/** \brief Get ready for reading another expression. */
 void ParserXBase::ReInit() const
 {
-    m_pParserEngine = &ParserXBase::ParseFromString;
     m_pTokenReader->ReInit();
-    m_real.Reset();
     m_rpn.Reset();
-    m_vStackBuffer.clear();
     m_nPos = 0;
 }
 
 //---------------------------------------------------------------------------
 /** \brief The settings passed to the constructor, linAlg is never a null pointer. */
-const ParserOptions &ParserXBase::GetOptions() const { return m_options; }
+const ParserOptions &ParserXBase::GetOptions() const { return m_pContext->options; }
 
 //---------------------------------------------------------------------------
 /** \brief The random number generator used by rand, randn and randi. */
-std::mt19937_64 &ParserXBase::GetRandomGenerator()
+std::mt19937_64 &ParserXBase::GetRandomGenerator() { return m_pContext->GetRandomGenerator(); }
+
+//---------------------------------------------------------------------------
+ParserContext::ParserContext(const ParserOptions &opt)
+    : options(opt)
+    , pRandom(opt.seed ? std::make_unique<std::mt19937_64>(*opt.seed) : nullptr)
 {
-    if (m_pRandom)
-        return *m_pRandom;
+    if (!options.linAlg)
+        options.linAlg = std::make_shared<LinAlg>();
+}
+
+//---------------------------------------------------------------------------
+std::mt19937_64 &ParserContext::GetRandomGenerator()
+{
+    if (pRandom)
+        return *pRandom;
 
     // One generator per thread, parsers can be used in several threads
     static thread_local std::mt19937_64 gen(std::random_device{}());
@@ -425,29 +344,6 @@ void ParserXBase::CheckName(const std::string &a_strName, const std::string &a_s
     {
         Error(ecINVALID_NAME);
     }
-}
-
-//---------------------------------------------------------------------------
-/** \brief Set the mathematical expression.
-      \param a_sExpr String with the expression
-      \throw ParserException in case of syntax errors.
-
-      Triggers first time calculation thus the creation of the bytecode and
-      scanning of used variables.
-      */
-void ParserXBase::SetExpr(const std::string &a_sExpr)
-{
-    try
-    {
-        m_pTokenReader->SetExpr(a_sExpr);
-    }
-    catch (ParserError &exc)
-    {
-        exc.SetMessages(m_options.messages);
-        throw;
-    }
-
-    ReInit();
 }
 
 //---------------------------------------------------------------------------
@@ -540,7 +436,6 @@ void ParserXBase::DefineOprt(const TokenPtr<IOprtBinShortcut> &oprt)
 
 //---------------------------------------------------------------------------
 /** \brief Add a user defined operator.
-      \post Will reset the Parser to string parsing mode.
       \param a_pOprt Pointer to a unary postfix operator object. The parser will
       become the new owner of this object hence will destroy it.
       */
@@ -570,47 +465,26 @@ void ParserXBase::DefineInfixOprt(const TokenPtr<IOprtInfix> &oprt)
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveVar(const std::string &ident)
-{
-    m_varDef.erase(ident);
-    ReInit();
-}
+void ParserXBase::RemoveVar(const std::string &ident) { m_varDef.erase(ident); }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveConst(const std::string &ident)
-{
-    m_valDef.erase(ident);
-    ReInit();
-}
+void ParserXBase::RemoveConst(const std::string &ident) { m_valDef.erase(ident); }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveFun(const std::string &ident)
-{
-    m_FunDef.erase(ident);
-    ReInit();
-}
+void ParserXBase::RemoveFun(const std::string &ident) { m_FunDef.erase(ident); }
 
 //---------------------------------------------------------------------------
 void ParserXBase::RemoveOprt(const std::string &ident)
 {
     m_OprtDef.erase(ident);
     m_OprtShortcutDef.erase(ident);
-    ReInit();
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemovePostfixOprt(const std::string &ident)
-{
-    m_PostOprtDef.erase(ident);
-    ReInit();
-}
+void ParserXBase::RemovePostfixOprt(const std::string &ident) { m_PostOprtDef.erase(ident); }
 
 //---------------------------------------------------------------------------
-void ParserXBase::RemoveInfixOprt(const std::string &ident)
-{
-    m_InfixOprtDef.erase(ident);
-    ReInit();
-}
+void ParserXBase::RemoveInfixOprt(const std::string &ident) { m_InfixOprtDef.erase(ident); }
 
 //---------------------------------------------------------------------------
 bool ParserXBase::IsVarDefined(const std::string &ident) const { return m_varDef.find(ident) != m_varDef.end(); }
@@ -640,24 +514,24 @@ bool ParserXBase::IsInfixOprtDefined(const std::string &ident) const
 }
 
 //---------------------------------------------------------------------------
-/** \brief Return a map containing the used variables only. */
-const var_maptype &ParserXBase::GetExprVar() const
+/** \brief Return the variables used in an expression, they need not be defined. */
+var_maptype ParserXBase::GetExprVar(const std::string &expr) const
 {
     utils::scoped_setter<bool> guard(m_bIsQueryingExprVar, true);
-
-    // Create RPN,  but do not compute the result or switch to RPN
-    // parsing mode. The expression may contain yet to be defined variables.
     try
     {
+        m_pTokenReader->SetExpr(expr);
         CreateRPN();
     }
     catch (ParserError &exc)
     {
-        exc.SetMessages(m_options.messages);
+        exc.SetMessages(GetOptions().messages);
         throw;
     }
 
-    return m_pTokenReader->GetUsedVar();
+    var_maptype vars = m_pTokenReader->GetUsedVar();
+    ReInit();
+    return vars;
 }
 
 //---------------------------------------------------------------------------
@@ -680,10 +554,6 @@ const val_maptype &ParserXBase::GetConst() const { return m_valDef; }
       one per parser function each associated with function names via a map construct.
       */
 const fun_maptype &ParserXBase::GetFun() const { return m_FunDef; }
-
-//---------------------------------------------------------------------------
-/** \brief Retrieve the mathematical expression. */
-const std::string &ParserXBase::GetExpr() const { return m_pTokenReader->GetExpr(); }
 
 //---------------------------------------------------------------------------
 /** \brief Get the version number of muParserX.
@@ -782,14 +652,8 @@ void ParserXBase::ApplyIfElse(Stack<ptr_tok_type> &a_stOpt) const
 }
 
 //---------------------------------------------------------------------------
-void ParserXBase::DumpRPN() const { m_rpn.AsciiDump(); }
-
-//---------------------------------------------------------------------------
 void ParserXBase::CreateRPN() const
 {
-    if (!m_pTokenReader->GetExpr().length())
-        Error(ecUNEXPECTED_EOF, 0);
-
     // The Stacks take the ownership over the tokens
     Stack<ptr_tok_type> stOpt;
     Stack<int> stArgCount;
@@ -1014,6 +878,8 @@ void ParserXBase::CreateRPN() const
                     pIndex->SetAssignTarget();
                 else if (dynamic_cast<OprtAssign *>(pTok.Get()))
                     pTarget->AddFlags(IToken::flTARGET);
+                else
+                    pTarget->AddFlags(IToken::flCHANGED);
             }
         }
         break;
@@ -1074,237 +940,6 @@ void ParserXBase::CreateRPN() const
 }
 
 //---------------------------------------------------------------------------
-/** \brief One of the two main parse functions.
-      \sa ParseCmdCode(), ParseValue()
-
-      Parse expression from input string. Perform syntax checking and create bytecode.
-      After parsing the string and creating the bytecode the function pointer
-      #m_pParseFormula will be changed to the second parse routine the uses bytecode instead of string parsing.
-      */
-const IValue &ParserXBase::ParseFromString() const
-{
-    CreateRPN();
-    if (m_options.optimize)
-        m_rpn.FoldConstants();
-
-    // Switch to RPN
-    m_vStackBuffer.assign(m_rpn.GetRequiredStackSize(), ptr_val_type());
-    for (std::size_t i = 0; i < m_vStackBuffer.size(); ++i)
-    {
-        Value *pValue = new Value;
-        pValue->BindToCache(&m_cache);
-        m_vStackBuffer[i].Reset(pValue);
-    }
-
-    for (const ptr_tok_type &tok : m_rpn.GetData())
-    {
-        if (ICallback *pFun = tok->AsICallback())
-            pFun->BindToCache(&m_cache);
-    }
-
-    // The result of an expression consisting of a single variable is the variable itself
-    const bool real =
-        m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.cse) && m_rpn.GetSize() > 1;
-    if (!real)
-        m_pParserEngine = &ParserXBase::ParseFromRPN;
-    else
-        m_pParserEngine = m_real.HasInstructions() ? &ParserXBase::EvalReal : &ParserXBase::EvalExpression;
-
-    return (this->*m_pParserEngine)();
-}
-
-//---------------------------------------------------------------------------
-const IValue &ParserXBase::ParseFromRPN() const
-{
-    ptr_val_type *pStack = &m_vStackBuffer[0];
-    if (m_rpn.GetSize() == 0)
-    {
-        // Happens if the string is empty or contains only spaces
-        ErrorContext err;
-        err.Expr = m_pTokenReader->GetExpr();
-        err.Errc = ecUNEXPECTED_EOF;
-        err.Pos = 0;
-        throw ParserError(err);
-    }
-
-    const ptr_tok_type *pRPN = &(m_rpn.GetData()[0]);
-
-    int sidx = -1;
-    m_vIndexedValues.clear();
-    std::size_t lenRPN = m_rpn.GetSize();
-    for (std::size_t i = 0; i < lenRPN; ++i)
-    {
-        IToken *pTok = pRPN[i].Get();
-        ECmdCode eCode = pTok->GetCode();
-
-        switch (eCode)
-        {
-        case cmNEWLINE: sidx = -1; continue;
-
-        case cmVAL:
-        {
-            IValue *pVal = static_cast<IValue *>(pTok);
-
-            sidx++;
-            MUP_VERIFY(sidx < (int)m_vStackBuffer.size());
-            if (pVal->IsVariable())
-            {
-                // Most likely a misspelled name that was created automatically
-                if (!static_cast<Variable *>(pVal)->HasValue() && !pVal->IsFlagSet(IToken::flTARGET))
-                    Error(ecVARIABLE_WITHOUT_VALUE, pVal->GetExprPos(), pVal);
-
-                pStack[sidx].Reset(pVal);
-            }
-            else
-            {
-                ptr_val_type &val = pStack[sidx];
-                if (val->IsVariable())
-                    val.Reset(m_cache.CreateFromCache());
-
-                // Neither the slot nor the constant is a variable, both are of type Value
-                if (pVal->GetType() != 'v')
-                    static_cast<Value &>(*val) = static_cast<const Value &>(*pVal);
-                else
-                    *val = *pVal;
-            }
-        }
-            continue;
-
-        case cmIO: m_vIndexedValues.push_back(sidx); continue;
-
-        case cmIDX_LAST:
-        {
-            sidx++;
-            MUP_VERIFY(sidx < (int)m_vStackBuffer.size() && !m_vIndexedValues.empty());
-            ptr_val_type &val = pStack[sidx];
-            if (val->IsVariable())
-                val.Reset(m_cache.CreateFromCache());
-
-            *val = (float_type) static_cast<TokenIndexLast *>(pTok)->GetLast(*pStack[m_vIndexedValues.back()],
-                                                                             m_options.indexBase);
-        }
-            continue;
-
-        case cmIC:
-        {
-            m_vIndexedValues.pop_back();
-            ICallback *pIdxOprt = static_cast<ICallback *>(pTok);
-            int nArgs = pIdxOprt->GetArgsPresent();
-            sidx -= nArgs - 1;
-            MUP_VERIFY(sidx >= 0);
-            pIdxOprt->Eval(&pStack[sidx], nArgs, 1);
-        }
-            continue;
-
-        case cmSBC:
-        case cmOPRT_POSTFIX:
-        case cmFUNC:
-        case cmOPRT_BIN:
-        case cmOPRT_INFIX:
-        {
-            ICallback *pFun = static_cast<ICallback *>(pTok);
-            int nArgs = pFun->GetArgsPresent();
-            sidx -= nArgs - 1;
-
-            // most likely cause: Comma in if-then-else sum(false?1,0,0:3)
-            if (sidx < 0)
-            {
-                ErrorContext err;
-                err.Expr = m_pTokenReader->GetExpr();
-                err.Errc = ecUNEXPECTED_COMMA;
-                err.Pos = m_pTokenReader->GetPos();
-                throw ParserError(err);
-            }
-
-            try
-            {
-                pFun->Eval(&pStack[sidx], nArgs, pFun->GetRetsPresent());
-            }
-            catch (ParserError &exc)
-            {
-                // These error codes are more specific than ecEVAL but lack the position
-                if (exc.GetCode() == ecTOO_FEW_PARAMS || exc.GetCode() == ecDOMAIN_ERROR ||
-                    exc.GetCode() == ecSINGULAR_MATRIX || exc.GetCode() == ecOVERFLOW ||
-                    exc.GetCode() == ecINVALID_NUMBER_OF_PARAMETERS || exc.GetCode() == ecASSIGNMENT_TO_VALUE)
-                {
-                    exc.GetContext().Pos = pFun->GetExprPos();
-                    throw;
-                }
-                else
-                {
-                    ErrorContext err;
-                    err.Expr = m_pTokenReader->GetExpr();
-                    err.Ident = pFun->GetIdent();
-                    err.Errc = ecEVAL;
-                    err.Pos = pFun->GetExprPos();
-                    exc.SetMessages(m_options.messages);
-                    err.Hint = exc.GetMsg();
-                    throw ParserError(err);
-                }
-            }
-            catch (MatrixError & /*exc*/)
-            {
-                ErrorContext err;
-                err.Expr = m_pTokenReader->GetExpr();
-                err.Ident = pFun->GetIdent();
-                err.Errc = ecMATRIX_DIMENSION_MISMATCH;
-                err.Pos = pFun->GetExprPos();
-                throw ParserError(err);
-            }
-        }
-            continue;
-
-        case cmIF:
-            MUP_VERIFY(sidx >= 0);
-            if (pStack[sidx--]->GetBool() == false)
-                i += static_cast<TokenIfThenElse *>(pTok)->GetOffset();
-            continue;
-
-        case cmELSE: i += static_cast<TokenIfThenElse *>(pTok)->GetOffset(); continue;
-
-        case cmENDIF: continue;
-
-        case cmSHORTCUT_BEGIN:
-            if (pTok->AsIPrecedence()->GetPri() == prLOGIC_OR)
-            {
-                // occur short circuit feature
-                if (pStack[sidx]->GetBool() == true)
-                {
-                    i += static_cast<IOprtBinShortcut *>(pTok)->GetOffset();
-                }
-                else
-                {
-                    // pop stack ,becuase this value had used
-                    --sidx;
-                }
-            }
-            else // logic and
-            {
-                // occur short circuit feature
-                if (pStack[sidx]->GetBool() == false)
-                {
-                    i += static_cast<IOprtBinShortcut *>(pTok)->GetOffset();
-                }
-                else
-                {
-                    // pop stack ,becuase this value had used
-                    --sidx;
-                }
-            }
-            continue;
-
-        case cmSHORTCUT_END:
-            pStack[sidx]->GetBool(); // the second operand must be boolean too
-            continue;
-
-        default: Error(ecINTERNAL_ERROR);
-        } // switch token
-    } // for all RPN tokens
-
-    return *pStack[0];
-}
-
-//---------------------------------------------------------------------------
 void ParserXBase::Error(EErrorCodes a_iErrc, int a_iPos, const IToken *a_pTok) const
 {
     ErrorContext err;
@@ -1316,52 +951,29 @@ void ParserXBase::Error(EErrorCodes a_iErrc, int a_iPos, const IToken *a_pTok) c
 }
 
 //---------------------------------------------------------------------------
-// Keep the error context off the evaluation stack on successful calls.
-void ParserXBase::ThrowOutOfMemory() const { ThrowError(ErrorContext(ecOUT_OF_MEMORY)); }
-
-//---------------------------------------------------------------------------
 /** \brief Throw an error with a message in the language of this parser. */
 void ParserXBase::ThrowError(const ErrorContext &err) const
 {
     ParserError exc(err);
-    exc.SetMessages(m_options.messages);
+    exc.SetMessages(GetOptions().messages);
     throw exc;
 }
 
 //------------------------------------------------------------------------------
 /** \brief Clear all user defined variables.
       \throw nothrow
-
-      Resets the parser to string parsing mode by calling #ReInit.
       */
 void ParserXBase::ClearVar()
 {
     m_varDef.clear();
     m_valDynVarShadow.clear();
-    ReInit();
-}
-
-//------------------------------------------------------------------------------
-/** \brief Clear the expression.
-      \throw nothrow
-
-      Clear the expression and existing bytecode.
-      */
-void ParserXBase::ClearExpr()
-{
-    m_pTokenReader->SetExpr("");
-    ReInit();
 }
 
 //------------------------------------------------------------------------------
 /** \brief Clear all function definitions.
       \throw nothrow
       */
-void ParserXBase::ClearFun()
-{
-    m_FunDef.clear();
-    ReInit();
-}
+void ParserXBase::ClearFun() { m_FunDef.clear(); }
 
 //------------------------------------------------------------------------------
 /** \brief Clear all user defined constants.
@@ -1369,21 +981,13 @@ void ParserXBase::ClearFun()
 
       Both numeric and string constants will be removed from the internal storage.
       */
-void ParserXBase::ClearConst()
-{
-    m_valDef.clear();
-    ReInit();
-}
+void ParserXBase::ClearConst() { m_valDef.clear(); }
 
 //------------------------------------------------------------------------------
 /** \brief Clear all user defined postfix operators.
       \throw nothrow
       */
-void ParserXBase::ClearPostfixOprt()
-{
-    m_PostOprtDef.clear();
-    ReInit();
-}
+void ParserXBase::ClearPostfixOprt() { m_PostOprtDef.clear(); }
 
 //------------------------------------------------------------------------------
 /** \brief Clear all user defined binary operators.
@@ -1393,18 +997,13 @@ void ParserXBase::ClearOprt()
 {
     m_OprtDef.clear();
     m_OprtShortcutDef.clear();
-    ReInit();
 }
 
 //------------------------------------------------------------------------------
 /** \brief Clear the user defined Prefix operators.
       \throw nothrow
       */
-void ParserXBase::ClearInfixOprt()
-{
-    m_InfixOprtDef.clear();
-    ReInit();
-}
+void ParserXBase::ClearInfixOprt() { m_InfixOprtDef.clear(); }
 
 //---------------------------------------------------------------------------
 /** \brief Enable the dumping of bytecode amd stack content on the console.

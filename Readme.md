@@ -32,10 +32,12 @@ int main()
     mup::Value x = 2.0;
     mup::ParserX parser;
     parser.DefineVar("x", mup::Variable(&x));
-    parser.SetExpr("sin(x)^2 + [1 2 3][0]");
-    std::cout << parser.Eval() << "\n";
+    mup::Program f = parser.Compile("sin(x)^2 + [1 2 3][0]");
+    std::cout << f.Eval() << "\n";
 }
 ```
+
+`Compile` reports errors in the formula. A program reads the current values of the variables each time it is evaluated, one parser can create as many programs as needed. [Programs and backends](doc/programs-and-backends.md) explains how to calculate many points with one call and how to use machine code or a GPU.
 
 Complex numbers are turned off by default, `mup::ParserX parser(mup::pckALL_COMPLEX);` turns them on. All settings are listed in [Settings of the parser](doc/settings.md).
 
@@ -110,8 +112,8 @@ Bind variables directly to a `double` to get this speed:
 ```cpp
 double x = 2.0;
 parser.DefineVar("x", &x);
-parser.SetExpr("sin(x)^2");
-double result = parser.Eval().GetFloat();
+mup::Program f = parser.Compile("sin(x)^2");
+double result = f.Eval().GetFloat();
 ```
 
 `EvalFloat()` returns the `double` directly and saves a few nanoseconds per call, which matters mostly for short expressions. It reports an error if the result is not a real number.
@@ -127,7 +129,7 @@ The default length limit is 9,999 bytes. For a trusted expression, set a larger 
 ```cpp
 mup::ParserX parser({.maxExpressionLength = expression.size(), .cse = false});
 parser.DefineVar("x", &x);
-parser.SetExpr(expression);
+mup::Program f = parser.Compile(expression);
 ```
 
 Common subexpression elimination (CSE) is on by default. Setting `cse = false` disables reuse
@@ -138,158 +140,71 @@ even if their values happen to be equal.
 Long, left-associated sums of products use an iterative representation on the CPU, in the JIT
 and on CUDA. Factors may be real variables, numbers or supported pure unary functions of either.
 Multiplication and addition retain their original order. Other expression trees still have a
-recursion limit of 500. Deeper trees use the general interpreter on the CPU and are rejected by CUDA.
+recursion limit of 500. Deeper trees use the general interpreter on the CPU.
 See the [benchmark with 1.2 million factors](benchmarks/README.md#long-sums-of-products).
 
 ## CUDA evaluation
+
+```cpp
+#include <muparserx/Parser.h>
+#include <muparserx/jit/JitCuda.h>
+#include <iostream>
+
+int main()
+{
+    mup::ParserX parser({.autoCreateVar = true});
+    mup::Program f = parser.Compile("sin(x) + y^2 / sqrt(z)", mup::JitCuda{});
+
+    double x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16}, out[2];
+    f.Eval({{"x", x}, {"y", y}, {"z", z}}, out); // 4.5, 4
+
+    if (f.GetBackend() != "CUDA")
+        std::cout << "The GPU was not used: " << f.GetFallbackReason() << "\n";
+}
+```
 
 Build with `-DMUPARSERX_CUDA=ON` and link `muparserx::cuda`. For an installed library use
 `find_package(muparserx CONFIG REQUIRED COMPONENTS cuda)`. This option requires the CUDA Toolkit
 11.2 or newer with [NVRTC](https://docs.nvidia.com/cuda/nvrtc/) and is incompatible with
 `MUPARSERX_LONG_DOUBLE`. The default build has no CUDA dependency.
 
-### Single points with the usual parser API
+See [Programs and backends](doc/programs-and-backends.md) for all details.
 
-Select CUDA once in `ParserOptions::jit`. The first evaluation compiles a supported expression.
-Subsequent evaluations reuse the program and read the current values of the bound variables.
+## WebGPU evaluation
 
-```cpp
-#include <muparserx/Parser.h>
-#include <muparserx/jit/JitCuda.h>
-
-int main()
-{
-    double x = 2;
-    mup::ParserX parser({.jit = std::make_shared<mup::JitCuda>()});
-    parser.DefineVar("x", &x);
-    parser.SetExpr("x*x+1");
-    double first = parser.EvalFloat();       // 5
-    x = 3;
-    double next = parser.Eval().GetFloat();  // 10
-}
-```
-
-Changing the expression discards the program. Each parser copy compiles its own program.
-Unsupported expressions use the CPU. If a bound value temporarily changes to a non-real type,
-the interpreter handles that call. Device and compiler errors propagate as `ParserError` with the driver or compiler diagnostic.
-Setting `optimize = false` disables the JIT. Setting `cse = false` keeps it active.
-
-### Explicit batches
-
-Each scalar call waits for its result. When several input points are available together,
-`CompileBatch()` lets them share transfers and kernel launches.
+`JitWebGpu` calculates on GPUs of any manufacturer and in the browser. **WebGPU calculates internally only with `float`**,
+the results have about 7 digits. The columns are `double` like for all other backends and are converted.
 
 ```cpp
 #include <muparserx/Parser.h>
-#include <muparserx/jit/JitCuda.h>
+#include <muparserx/jit/JitWebGpu.h>
+#include <iostream>
 
 int main()
 {
     mup::ParserX parser({.autoCreateVar = true});
-    parser.SetExpr("sin(x) + y^2 / sqrt(z)");
-    auto gpu = parser.CompileBatch(mup::JitCuda{});
+    const mup::JitWebGpu gpu; // Reuse it, opening the GPU takes a while
+    mup::Program f = parser.Compile("sin(x) + y^2 / sqrt(z)", gpu);
 
     double x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16}, out[2];
-    gpu.Eval({{"x", x}, {"y", y}, {"z", z}}, out); // 4.5, 4
+    f.Eval({{"x", x}, {"y", y}, {"z", z}}, out); // 4.5, 4
+
+    if (f.GetBackend() != "WebGPU")
+        std::cout << "The GPU was not used: " << f.GetFallbackReason() << "\n";
 }
 ```
-
-Compile once and reuse `gpu` for large batches. Each call copies the input columns to the GPU
-and returns the results in host memory. Supply each variable once, in any order, with as many
-`double` values as there are results. The program owns its kernel and reuses its device buffer.
-It can outlive the parser. Use a separate program for each concurrent evaluation.
-
-Pass a parameter with the same value for all points as a column with a single value. It may change with each
-call and is not copied for each point. Most of the time is spent on transfers, so this can be more than twice as fast:
-
-```cpp
-double a = 2;
-gpu.Eval({{"a", {&a, 1}}, {"x", x}}, out); // a*x for all x
-```
-
-- `JitCuda{}` uses device 0. Pass a device number to select another GPU.
-- Each statement can use real arithmetic, common math functions, comparisons, logical
-  operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
-- Explicit batch compilation rejects unsupported expressions such as matrices,
-  random numbers and custom callbacks with `ParserError` (`ecGPU_UNSUPPORTED`).
-- `CompileBatch()` leaves the parser's scalar backend unchanged.
-
-### Floating-point results
-
-CPU and CUDA math libraries can round elementary functions differently. The effect can be
-large for remainders near a multiple or trigonometric functions with very large arguments.
-For example, one rounding step in `expm1(40)` changes the argument of `sin(expm1(40)*b)`
-by 32 when `b=1`. CUDA uses direct division for exponent -1 and tracks rounding errors when
-computing positive integer powers to reduce such differences before `mod` and `rem`.
-Use a single backend when reproducing a result requires identical rounding.
-
-### Multiple statements and output variables
-
-Separate statements with newlines. The scalar JIT reads the current bindings on each call.
-Assignments update the bound variables and `EvalFloat()` returns the last result as usual.
-For batches, supply only the variables read before their first assignment. The optional third
-argument selects any subset of the assigned variables. Each column receives the final value
-for each row. Output buffers must be distinct and may reuse input storage.
-
-```cpp
-mup::ParserX parser({.autoCreateVar = true});
-parser.SetExpr("H=Q*2\nS=H+1");
-auto gpu = parser.CompileBatch(mup::JitCuda{});
-double q[] = {2, 3}, h[2], s[2];
-gpu.Eval({{"Q", q}}, s, {{"H", h}}); // h = {4, 6}, s = {5, 7}
-```
-
-Inputs and outputs are identified by their variable names in a batch. For scalar evaluation,
-names bound to the same address share updates. A batch program never changes the parser's
-scalar variables. Keep any custom translation table alive while the program or its errors exist.
-
-## WebGPU evaluation
-
-`JitWebGpu` evaluates batches on GPUs of any manufacturer and in the browser. WebGPU offers only
-**single precision**: the columns are `float` and results have about 7 digits. Therefore `JitWebGpu`
-can not be used for `ParserOptions::jit`, `Eval()` and `EvalFloat()` always calculate with `double`.
 
 Download a release of [Dawn](https://github.com/google/dawn/releases) or
 [wgpu-native](https://github.com/gfx-rs/wgpu-native/releases), build with `-DMUPARSERX_WEBGPU=ON
 -DWebGPU_ROOT=<folder>` and link `muparserx::webgpu`. For an installed library use
 `find_package(muparserx CONFIG REQUIRED COMPONENTS webgpu)`. This option is incompatible with `MUPARSERX_LONG_DOUBLE`.
 
-```cpp
-#include <muparserx/Parser.h>
-#include <muparserx/jit/JitWebGpu.h>
-
-int main()
-{
-    mup::ParserX parser({.autoCreateVar = true});
-    parser.SetExpr("sin(x) + y^2 / sqrt(z)");
-    const mup::JitWebGpu gpu; // Reuse it, opening the GPU takes a while
-    auto program = parser.CompileBatch(gpu);
-
-    float x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16}, out[2];
-    program.Eval({{"x", x}, {"y", y}, {"z", z}}, out); // 4.5, 4
-}
-```
-
-Columns with a [single value](#explicit-batches), several statements and [output variables](#multiple-statements-and-output-variables)
-work like in CUDA.
-
-- WebGPU does not guarantee correct results for infinity and Nan. Points with such an intermediate
-  result, i.e. `1/0` or `sqrt(-1)`, and those with numbers above 8e37 are calculated by the CPU in
-  double precision. The results are correct but this is slower. The same applies to `sin`, `cos` and `tan` above 8192.
-- All numbers are rounded to single precision, including those in the expression. This may change
-  the result of comparisons, `mod` and `floor`. Numbers below 1.2e-38 may become zero.
-- Functions are accurate to about 6 digits or better, powers of very large or small results to 5.
-- `gamma`, `gammaln`, numbers out of the range of a `float`, more than 60 nested conditions and expressions
-  deeper than 500 levels are rejected with `ecGPU_UNSUPPORTED`, like everything CUDA does not support either.
-- Programs of one `JitWebGpu` may be used by several threads but they wait for each other.
-- Without a GPU the system may offer a slow software implementation, see `JitWebGpu::GetAdapterName()`.
-- With Emscripten nothing has to be downloaded. Link your program with `-sJSPI`, the browser must
-  support JavaScript Promise Integration. Call the parser from `main` or a function exported as a promise.
+See [Programs and backends](doc/programs-and-backends.md) for all details.
 
 ## CPU or GPU for large batches?
 
 Million points per second for one million points. Inputs and results are in host memory, parameters are
-[single values](#explicit-batches):
+[single values](doc/programs-and-backends.md#many-points):
 
 | Expression | 1 CPU thread | 16 CPU threads | CUDA | WebGPU |
 |---|---:|---:|---:|---:|
@@ -301,16 +216,17 @@ Million points per second for one million points. Inputs and results are in host
 - The GPU pays off for expressions with many functions and few columns. Transfers take most of the time,
   for simple expressions the CPU is faster.
 - With 1,000 points the GPU is about as fast as a single CPU thread. It needs 100,000 points or more to beat all of them.
-- WebGPU calculates with `float`, all others with `double`.
+- WebGPU calculates internally only with `float`, all others with `double`.
 
 Measured on a Ryzen 7 3700X with 8 cores and a GeForce RTX 4060 Ti (PCIe 4.0 x8), Linux, GCC. The CPU uses
-`JitSljit` and one parser per thread.
+`JitSljit` and one program per thread.
 
 ## Documentation
 
 - [Documentation of version 5](https://beltoforion.de/en/muparserx/5.x)
 - [Migrating from version 4](doc/migrating-from-version-4.md). Expressions with matrices, your own callbacks and the build of your project have to be adapted.
 - [Settings of the parser](doc/settings.md), including the language of the error messages and other linear algebra libraries
+- [Programs and backends](doc/programs-and-backends.md): many points, CUDA, WebGPU and when the bytecode is used instead
 - [Using a just-in-time compiler](doc/just-in-time-compiler.md)
 - [Empty matrices](doc/empty-matrices.md)
 - [Changelog](CHANGELOG.md)

@@ -39,9 +39,9 @@ node build-wasm/long_expression_benchmark.js formula.txt wasm off original
 - The timed runs vary `x0000`. The original inputs start on a uniform grid in (1, 2), and the additional
   arguments use a grid in (1, 1.1). Each row in a batch receives the same point.
 - `off` disables CSE. The general interpreter always runs with all optimizations off.
-- `cuda-jit` uses the ordinary `EvalFloat()` and `Eval()` calls. The benchmark verifies one compilation
-  and 25 successful GPU evaluations. The `cuda` mode uses the explicit batch API.
-- `first_ms` includes `SetExpr`, compilation and the first evaluation. Input registration is excluded.
+- `cuda-jit` evaluates single points with `EvalFloat()` and `Eval()`. The benchmark verifies one compilation
+  and 25 successful GPU evaluations. The `cuda` mode evaluates all rows with one call.
+- `first_ms` includes `Compile` and the first evaluation. Input registration is excluded.
 - Warm times are medians of 11 evaluations in milliseconds per point. CUDA includes input validation,
   packing, transfers and synchronization. The optional last argument is the CUDA batch size.
 - The benchmark checks the all-ones result, a grid of distinct inputs and the final result after changing
@@ -92,7 +92,7 @@ The second argument is the number of evaluations of each expression, it must be 
 Each line of the output belongs to an expression:
 
 - Time of all evaluations in ns
-- Time for `SetExpr` and the first evaluation in ns
+- Time for `Compile` and the first evaluation in ns
 - Bits of two results and of the sum of all results, they must be the same for both versions
 
 For reliable results:

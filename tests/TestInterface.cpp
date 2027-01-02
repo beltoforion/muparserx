@@ -299,7 +299,7 @@ int ParserTester::TestInterface()
         }
         return ecNONE;
     };
-    const auto eval = [&](const ParserX &p) { return error([&] { p.Eval(); }); };
+    const auto eval = [&](Program &f) { return error([&] { f.Eval(); }); };
 
     // Assignments must translate allocation failures on the first and all subsequent calls.
     {
@@ -312,8 +312,8 @@ int ParserTester::TestInterface()
         ParserX p;
         p.DefineVar("x", &x);
         p.DefineVar("y", &target);
-        p.SetExpr("y=x+1");
-        check(eval(p) == ecOUT_OF_MEMORY && eval(p) == ecOUT_OF_MEMORY, "allocation failure during Eval");
+        Program f = p.Compile("y=x+1");
+        check(eval(f) == ecOUT_OF_MEMORY && eval(f) == ecOUT_OF_MEMORY, "allocation failure during Eval");
     }
 
     // Names
@@ -331,8 +331,8 @@ int ParserTester::TestInterface()
         ParserX p;
         Value value = 2.;
         p.DefineVar(szName, &value);
-        p.SetExpr(std::string("2*") + szName);
-        check(p.EvalFloat() == 4, std::string("variable name ") + szName);
+        Program f = p.Compile(std::string("2*") + szName);
+        check(f.EvalFloat() == 4, std::string("variable name ") + szName);
         check(p.IsVarDefined(szName) && !p.IsConstDefined(szName), "IsVarDefined");
     }
 
@@ -343,7 +343,7 @@ int ParserTester::TestInterface()
         check(opt.packages == pckALL_NON_COMPLEX && p.IsFunDefined("atan2") && !p.IsConstDefined("i"),
               "real numbers are the default");
         check(opt.indexStyle == idxBRACKETS && opt.indexBase == 0, "default of the index operator");
-        check(!opt.autoCreateVar && opt.optimize && opt.linAlg && !opt.jit, "other defaults");
+        check(!opt.autoCreateVar && opt.optimize && opt.linAlg, "other defaults");
 
         ParserX pOther({.packages = pckALL_COMPLEX, .indexBase = 1, .autoCreateVar = true});
         check(pOther.IsConstDefined("i"), "packages");
@@ -383,8 +383,8 @@ int ParserTester::TestInterface()
         for (const char *szName : {"note", "not_", "not1", "nothing", "notnot"})
         {
             p.DefineVar(szName, &val);
-            p.SetExpr(std::string("-") + szName + "+2*" + szName);
-            check(eval(p) == ecNONE && p.EvalFloat() == 3, szName);
+            Program f = p.Compile(std::string("-") + szName + "+2*" + szName);
+            check(eval(f) == ecNONE && f.EvalFloat() == 3, szName);
         }
         check(error([&] { p.DefineVar("not", &val); }) == ecVARIABLE_DEFINED, "variable with the name of an operator");
     }
@@ -396,26 +396,26 @@ int ParserTester::TestInterface()
         for (const char *szName : {"trueval", "true_val", "true1", "falseval", "false_val", "false1", "falsetrue"})
         {
             p.DefineVar(szName, &val);
-            p.SetExpr(std::string("-") + szName + "+2*" + szName);
-            check(eval(p) == ecNONE && p.EvalFloat() == 3, szName);
+            Program f = p.Compile(std::string("-") + szName + "+2*" + szName);
+            check(eval(f) == ecNONE && f.EvalFloat() == 3, szName);
         }
 
         p.DefineConst("trueconst", 7);
-        p.SetExpr("false ? 1 : trueconst");
-        check(eval(p) == ecNONE && p.EvalFloat() == 7, "trueconst");
+        Program f = p.Compile("false ? 1 : trueconst");
+        check(eval(f) == ecNONE && f.EvalFloat() == 7, "trueconst");
 
         p.DefineVar("trueandfalse", &val);
-        p.SetExpr("trueandfalse+1");
-        check(eval(p) == ecNONE && p.EvalFloat() == 4, "trueandfalse");
+        f = p.Compile("trueandfalse+1");
+        check(eval(f) == ecNONE && f.EvalFloat() == 4, "trueandfalse");
 
         ptr_cal_type fun(new FunTest0);
         fun->SetIdent("false_f");
         p.DefineFun(fun);
-        p.SetExpr("false_f()");
-        check(eval(p) == ecNONE && p.EvalFloat() == 0, "false_f()");
+        f = p.Compile("false_f()");
+        check(eval(f) == ecNONE && f.EvalFloat() == 0, "false_f()");
     }
 
-    // Removing definitions affects expressions that have already been evaluated
+    // Removing definitions affects new programs only
     {
         const struct
         {
@@ -440,14 +440,15 @@ int ParserTester::TestInterface()
                 ParserX p;
                 float_type c = 3;
                 p.DefineVar("c", &c);
-                p.SetExpr(test.szExpr);
-                check(eval(p) == ecNONE && eval(p) == ecNONE, test.szExpr);
+                Program f = p.Compile(test.szExpr);
+                check(eval(f) == ecNONE && eval(f) == ecNONE, test.szExpr);
 
                 if (bClear)
                     (p.*test.clear)();
                 else
                     (p.*test.remove)(test.szIdent);
-                check(eval(p) != ecNONE, std::string(bClear ? "clearing " : "removing ") + test.szIdent);
+                check(eval(f) == ecNONE && error([&] { p.Compile(test.szExpr); }) != ecNONE,
+                      std::string(bClear ? "clearing " : "removing ") + test.szIdent);
             }
         }
     }
@@ -460,11 +461,10 @@ int ParserTester::TestInterface()
         p.DefineVar("b", &b);
         for (const char *szExpr : {"a<b ? 1", "1+2+)", "a+b+)", "a+undef", "a+\"b"})
         {
-            p.SetExpr("a+b");
-            check(p.EvalFloat() == 3 && p.EvalFloat() == 3, "a+b");
-            p.SetExpr(szExpr);
-            const EErrorCodes code = eval(p);
-            check(code != ecNONE && eval(p) == code && error([&] { p.EvalFloat(); }) == code, szExpr);
+            Program f = p.Compile("a+b");
+            check(f.EvalFloat() == 3 && f.EvalFloat() == 3, "a+b");
+            const EErrorCodes code = error([&] { p.Compile(szExpr); });
+            check(code != ecNONE && error([&] { p.Compile(szExpr); }) == code && f.EvalFloat() == 3, szExpr);
         }
     }
 
@@ -473,21 +473,18 @@ int ParserTester::TestInterface()
         ParserX p;
         float_type a = 1;
         p.DefineVar("a", &a);
-        p.SetExpr("a+undef1!+undef2");
-        check(p.GetExprVar().size() == 3 && p.GetVar().size() == 1, "GetExprVar");
-        check(p.GetExpr() == "a+undef1!+undef2", "GetExpr");
+        check(p.GetExprVar("a+undef1!+undef2").size() == 3 && p.GetVar().size() == 1, "GetExprVar");
         check(p.GetConst().count("pi") == 1 && p.GetFun().count("sin") == 1, "GetConst and GetFun");
         check(ParserXBase::GetVersion().substr(0, 2) == "5.", "GetVersion");
 
-        p.SetExpr("parserid()");
-        check(p.Eval().GetString().find(ParserXBase::GetVersion()) != std::string::npos, "parserid");
+        Program f = p.Compile("parserid()");
+        check(f.Eval().GetString().find(ParserXBase::GetVersion()) != std::string::npos, "parserid");
     }
 
     // An undefined variable at the wrong position is an error, even if it is created automatically
     {
         ParserX p({.autoCreateVar = true});
-        p.SetExpr("1 undef");
-        check(eval(p) == ecUNEXPECTED_VAR, "unexpected undefined variable");
+        check(error([&] { p.Compile("1 undef"); }) == ecUNEXPECTED_VAR, "unexpected undefined variable");
     }
 
     // Reading a variable without a value is an error, this is most likely a misspelled name
@@ -501,15 +498,15 @@ int ParserTester::TestInterface()
              {"x+typo", "alpha=x*2; alhpa+1", "sin(typo)", "typo", "typo==1", "[typo 1]", "typo ? 1 : 2",
               "true and typo", "b=typo", "c+=1", "d=d+1", "x<0 ? (k=1) : 0; k+1", "f[0]=1", "empty+1"})
         {
-            p.SetExpr(szExpr);
-            check(eval(p) == ecVARIABLE_WITHOUT_VALUE && eval(p) == ecVARIABLE_WITHOUT_VALUE,
+            Program f = p.Compile(szExpr);
+            check(eval(f) == ecVARIABLE_WITHOUT_VALUE && eval(f) == ecVARIABLE_WITHOUT_VALUE,
                   std::string("variable without a value in ") + szExpr);
         }
 
         try
         {
-            p.SetExpr("alpha=x*2; alhpa+1");
-            p.Eval();
+            Program f = p.Compile("alpha=x*2; alhpa+1");
+            f.Eval();
             check(false, "name of the variable without a value");
         }
         catch (ParserError &e)
@@ -522,26 +519,27 @@ int ParserTester::TestInterface()
         for (const char *szExpr : {"g=x*2; g+1", "x>0 ? (h=5) : 0; h", "[rows,cols]=size([1 2 3]); rows+cols+1",
                                    "m=[1 2]; m[0]=4; m[0]+m[1]-1", "n=3; n+=2"})
         {
-            p.SetExpr(szExpr);
-            check(p.EvalFloat() == 5 && p.EvalFloat() == 5, std::string("variable with a value in ") + szExpr);
+            Program f = p.Compile(szExpr);
+            check(f.EvalFloat() == 5 && f.EvalFloat() == 5, std::string("variable with a value in ") + szExpr);
         }
 
         // The application provides the value
-        p.SetExpr("later+1");
-        p.GetExprVar();
+        Program f = p.Compile("later+1");
         *p.GetVar().at("later").Get()->AsIValue() = 4;
-        check(p.EvalFloat() == 5, "value assigned by the application");
+        check(f.EvalFloat() == 5, "value assigned by the application");
     }
 
     // String constants can be redefined after deleting them
     {
         ParserX p;
         p.DefineConst("s1", "hello");
-        p.SetExpr("strlength(s1)");
-        check(p.EvalFloat() == 5, "string constant");
+        Program f = p.Compile("strlength(s1)");
+        check(f.EvalFloat() == 5, "string constant");
         p.ClearConst();
         p.DefineConst("s1", "hi");
-        check(p.EvalFloat() == 2, "redefined string constant");
+        check(f.EvalFloat() == 5, "programs keep their constants");
+        f = p.Compile("strlength(s1)");
+        check(f.EvalFloat() == 2, "redefined string constant");
     }
 
     // Numbers have the full precision of float_type
@@ -554,26 +552,24 @@ int ParserTester::TestInterface()
              {"str2double(format(\"%.25e\",pi))", (float_type)3.141592653589793238462643L}})
     {
         ParserX p;
-        p.SetExpr(szExpr);
-        check(p.EvalFloat() == result && p.Eval().GetFloat() == result, std::string("precision of ") + szExpr);
+        Program f = p.Compile(szExpr);
+        check(f.EvalFloat() == result && f.Eval().GetFloat() == result, std::string("precision of ") + szExpr);
     }
 
-    // Expressions rejected by SetExpr
+    // Expressions rejected before reading the first token
     {
         ParserX p;
-        check(error([&] { p.SetExpr(""); }) == ecUNEXPECTED_EOF, "empty expression");
-        check(error([&] { p.SetExpr("\t\n"); }) == ecNOT_PRINTABLE, "expression without printable characters");
-        check(error([&] { p.SetExpr(std::string(10000, '1')); }) == ecEXPRESSION_TOO_LONG, "too long expression");
-        check(error([&] { p.SetExpr("1+" + std::string(9000, ' ') + "1"); }) == ecNONE && p.EvalFloat() == 2,
-              "long expression");
-        check(eval(ParserX()) == ecUNEXPECTED_EOF, "Eval without an expression");
+        check(error([&] { p.Compile(""); }) == ecUNEXPECTED_EOF, "empty expression");
+        check(error([&] { p.Compile("\t\n"); }) == ecNOT_PRINTABLE, "expression without printable characters");
+        check(error([&] { p.Compile(std::string(10000, '1')); }) == ecEXPRESSION_TOO_LONG, "too long expression");
+        check(p.Compile("1+" + std::string(9000, ' ') + "1").EvalFloat() == 2, "long expression");
 
         ParserX small({.maxExpressionLength = 3});
-        small.SetExpr("1+2");
-        check(small.EvalFloat() == 3, "expression at configured length limit");
+        Program f = small.Compile("1+2");
+        check(f.EvalFloat() == 3, "expression at configured length limit");
         try
         {
-            small.SetExpr("1+23");
+            f = small.Compile("1+23");
             check(false, "configured length limit");
         }
         catch (const ParserError &error)
@@ -602,19 +598,19 @@ int ParserTester::TestInterface()
                 sum += "+";
             sum += name + "*x*y";
         }
-        p.SetExpr(sum);
-        check(p.EvalFloat() == 96, "short products");
+        Program f = p.Compile(sum);
+        check(f.EvalFloat() == 96, "short products");
         values[0] = std::ldexp(float_type(1), std::numeric_limits<float_type>::digits);
-        check(p.EvalFloat() == values[0] * 2, "short product addition order");
+        check(f.EvalFloat() == values[0] * 2, "short product addition order");
         values[0] = 3;
         x = "bad";
-        check(eval(p) != ecNONE, "short products with a string");
+        check(eval(f) != ecNONE, "short products with a string");
         x = 3;
-        check(p.Eval().GetFloat() == 300, "short products after a type change");
-        p.SetExpr("out=" + sum);
-        check(p.EvalFloat() == 300 && out == 300, "assignment of a sum");
-        p.SetExpr("out=out+y");
-        check(p.EvalFloat() == 302 && out == 302 && p.Eval().GetFloat() == 304 && out == 304, "direct store");
+        check(f.Eval().GetFloat() == 300, "short products after a type change");
+        f = p.Compile("out=" + sum);
+        check(f.EvalFloat() == 300 && out == 300, "assignment of a sum");
+        f = p.Compile("out=out+y");
+        check(f.EvalFloat() == 302 && out == 302 && f.Eval().GetFloat() == 304 && out == 304, "direct store");
     }
 
     // A long flat sum does not require deep recursion. Keep checking the type of a bound Value.
@@ -627,12 +623,12 @@ int ParserTester::TestInterface()
             Value x(1);
             ParserX p({.optimize = optimize, .maxExpressionLength = expr.size()});
             p.DefineVar("x", Variable(&x));
-            p.SetExpr(expr);
-            check(p.EvalFloat() == 6000.5, "long sum");
+            Program f = p.Compile(expr);
+            check(f.EvalFloat() == 6000.5, "long sum");
             x = "text";
-            check(eval(p) != ecNONE, "long sum with a string");
+            check(eval(f) != ecNONE, "long sum with a string");
             x = 2;
-            check(p.Eval().GetFloat() == 12000.5, "long sum after a type change");
+            check(f.Eval().GetFloat() == 12000.5, "long sum after a type change");
         }
     }
 
@@ -642,8 +638,8 @@ int ParserTester::TestInterface()
         ParserX p;
         float_type a = 1;
         p.DefineVar("a", &a);
-        p.SetExpr(std::string(i, ' ') + "a");
-        check(p.EvalFloat() == 1, "operator name longer than the expression");
+        Program f = p.Compile(std::string(i, ' ') + "a");
+        check(f.EvalFloat() == 1, "operator name longer than the expression");
     }
 
     // Operators that are not part of a package
@@ -652,14 +648,14 @@ int ParserTester::TestInterface()
         p.DefinePostfixOprt(new OprtPercentage);
         p.DefineOprt(TokenPtr<IOprtBin>(new OprtLogicAnd("land")));
         p.DefineOprt(TokenPtr<IOprtBin>(new OprtLogicOr("lor")));
-        p.SetExpr("50%+1");
-        check(p.EvalFloat() == 1.5, "50%");
-        p.SetExpr("\"a\"%");
-        check(eval(p) == ecEVAL, "\"a\"%");
-        p.SetExpr("true land false");
-        check(!p.Eval().GetBool(), "land");
-        p.SetExpr("true lor false");
-        check(p.Eval().GetBool(), "lor");
+        Program f = p.Compile("50%+1");
+        check(f.EvalFloat() == 1.5, "50%");
+        f = p.Compile("\"a\"%");
+        check(eval(f) == ecEVAL, "\"a\"%");
+        f = p.Compile("true land false");
+        check(!f.Eval().GetBool(), "land");
+        f = p.Compile("true lor false");
+        check(f.Eval().GetBool(), "lor");
     }
 
     // Description, text representation and copy of all callbacks
@@ -747,14 +743,14 @@ int ParserTester::TestInterface()
             p.EnableDebugDump(true, true);
             float_type a = 1;
             p.DefineVar("a", &a);
-            p.SetExpr("a>0 && true ? sin(a)+[1 2](1) : -a!\n2");
-            p.Eval();
-            p.DumpRPN();
+            Program f = p.Compile("a>0 && true ? sin(a)+[1 2](1) : -a!\n2");
+            f.Eval();
+            f.DumpRPN();
         });
         const std::string sOutput = output.str();
         ParserX silent;
-        silent.SetExpr("1+2");
-        silent.Eval();
+        Program fSilent = silent.Compile("1+2");
+        fSilent.Eval();
         console().rdbuf(pBuffer);
         check(output.str() == sOutput, "debug output of another parser");
         check(code == ecNONE, "expression with debug output");
@@ -765,12 +761,11 @@ int ParserTester::TestInterface()
     // Errors
     {
         ParserX p;
-        p.SetExpr("1+undef");
         ParserError err;
         check(err.GetMsg().empty() && err.GetCode() == ecUNDEFINED, "empty error");
         try
         {
-            p.Eval();
+            p.Compile("1+undef");
         }
         catch (ParserError &e)
         {
@@ -796,10 +791,7 @@ int ParserTester::TestInterface()
         };
         const auto evalMessage = [&](const ParserX &parser, const char *szExpr) {
             ParserX p(parser);
-            return message([&] {
-                p.SetExpr(szExpr);
-                p.Eval();
-            });
+            return message([&] { p.Compile(szExpr).Eval(); });
         };
 
         const ParserX en, de({.messages = messagesGerman()});
@@ -811,7 +803,7 @@ int ParserTester::TestInterface()
                   "Die Funktion bzw. der Operator \"str2double\" kann nicht berechnet "
                   "werden: Die Zeichenkette ist keine Zahl.",
               "nested german message");
-        check(evalMessage(de, "") == "Unerwartetes Formelende an Position 0.", "german message of SetExpr");
+        check(evalMessage(de, "") == "Unerwartetes Formelende an Position 0.", "german message of an empty expression");
         check(evalMessage(de, "0b100000000000000000000000000000000") == "Die Bin\u00e4rzahl ist zu gro\u00df.",
               "german message of a value reader");
 
@@ -821,11 +813,10 @@ int ParserTester::TestInterface()
         check(message([&] { p.DefineFun(new FunStrLen); }) ==
                   "Ein Element mit der Bezeichnung \"strlength\" ist bereits definiert.",
               "german message of DefineFun");
-        p.SetExpr("1+");
-        check(message([&] { p.GetExprVar(); }) == "Unerwartetes Formelende an Position 2.",
+        check(message([&] { p.GetExprVar("1+"); }) == "Unerwartetes Formelende an Position 2.",
               "german message of GetExprVar");
-        p.SetExpr("\"a\"");
-        check(message([&] { p.EvalFloat(); }).starts_with("Der Wert "), "german message of EvalFloat");
+        Program f = p.Compile("\"a\"");
+        check(message([&] { f.EvalFloat(); }).starts_with("Der Wert "), "german message of EvalFloat");
         check(message([] { ParserX q({.indexBase = 2, .messages = messagesGerman()}); }) ==
                   "Der erste Index muss 0 oder 1 sein.",
               "german message of the constructor");
@@ -980,8 +971,8 @@ int ParserTester::TestValueOprt()
 
         ParserX p;
         p.DefineConst("n", 7);
-        p.SetExpr("n+1");
-        check(p.Eval().GetInteger() == 8, "constant defined by an int");
+        Program f = p.Compile("n+1");
+        check(f.Eval().GetInteger() == 8, "constant defined by an int");
     }
 
     // The type of a number depends only on its value
@@ -1024,8 +1015,8 @@ int ParserTester::TestValueOprt()
             ParserX p({.optimize = bOptimize});
             for (const char *szExpr : {"1e300", "1e300+1", "-1e300", "1/0", "[1e300 1][0]"})
             {
-                p.SetExpr(szExpr);
-                check(p.Eval().GetType() == 'f', std::string("type of ") + szExpr);
+                Program f = p.Compile(szExpr);
+                check(f.Eval().GetType() == 'f', std::string("type of ") + szExpr);
             }
         }
     }

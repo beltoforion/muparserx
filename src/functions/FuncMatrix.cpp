@@ -246,9 +246,9 @@ FunMatrixRand::FunMatrixRand()
 void FunMatrixRand::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc == 0)
-        Return(stack, 0, Random(GetParent()->GetRandomGenerator()));
+        Return(stack, 0, Random(GetRandomGenerator()));
     else
-        Return(stack, 0, RandomMatrix(*this, stack, argc, GetParent()->GetRandomGenerator(), Random));
+        Return(stack, 0, RandomMatrix(*this, stack, argc, GetRandomGenerator(), Random));
 }
 
 //-----------------------------------------------------------------------
@@ -276,9 +276,9 @@ FunMatrixRandn::FunMatrixRandn()
 void FunMatrixRandn::Eval(ptr_val_type *stack, int argc, int /*nret*/)
 {
     if (argc == 0)
-        Return(stack, 0, RandomNormal(GetParent()->GetRandomGenerator()));
+        Return(stack, 0, RandomNormal(GetRandomGenerator()));
     else
-        Return(stack, 0, RandomMatrix(*this, stack, argc, GetParent()->GetRandomGenerator(), RandomNormal));
+        Return(stack, 0, RandomMatrix(*this, stack, argc, GetRandomGenerator(), RandomNormal));
 }
 
 //-----------------------------------------------------------------------
@@ -329,7 +329,7 @@ void FunMatrixRandi::Eval(ptr_val_type *stack, int argc, int /*nret*/)
     const auto random = [first, num = (float_type)last - first + 1](std::mt19937_64 &gen) {
         return first + std::floor(Random(gen) * num);
     };
-    Return(stack, 0, RandomMatrix(*this, stack + 1, argc - 1, GetParent()->GetRandomGenerator(), random));
+    Return(stack, 0, RandomMatrix(*this, stack + 1, argc - 1, GetRandomGenerator(), random));
 }
 
 //-----------------------------------------------------------------------
@@ -415,7 +415,7 @@ void FunMatrixSort::Eval(ptr_val_type *stack, int argc, int nret)
         if (!elem.IsNonComplexScalar())
             throw ParserError(ErrorContext(ecTYPE_CONFLICT_FUN, GetExprPos(), GetIdent(), elem.GetType(), 'f', 1));
 
-        elems.push_back({elem.GetFloat(), i + GetParent()->GetOptions().indexBase});
+        elems.push_back({elem.GetFloat(), i + GetOptions().indexBase});
     }
 
     // Nan goes to the end
@@ -458,7 +458,7 @@ FunMatrixFind::FunMatrixFind()
 void FunMatrixFind::Eval(ptr_val_type *stack, int /*argc*/, int nret)
 {
     const int rows = stack[0]->GetRows(), cols = stack[0]->GetCols();
-    const int base = GetParent()->GetOptions().indexBase;
+    const int base = GetOptions().indexBase;
 
     // Position when counting by columns or row and column
     std::vector<float_type> pos, col;
@@ -548,7 +548,7 @@ FunMatrixInv::FunMatrixInv()
 //-----------------------------------------------------------------------
 void FunMatrixInv::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    Return(stack, 0, LinInverse(*GetParent()->GetOptions().linAlg, *stack[0]));
+    Return(stack, 0, LinInverse(*GetOptions().linAlg, *stack[0]));
 }
 
 //-----------------------------------------------------------------------
@@ -570,7 +570,7 @@ FunMatrixDet::FunMatrixDet()
 //-----------------------------------------------------------------------
 void FunMatrixDet::Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/)
 {
-    Return(stack, 0, LinDet(*GetParent()->GetOptions().linAlg, *stack[0]));
+    Return(stack, 0, LinDet(*GetOptions().linAlg, *stack[0]));
 }
 
 //-----------------------------------------------------------------------

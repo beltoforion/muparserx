@@ -439,10 +439,10 @@ int ParserTester::TestVectorFun()
     {
         ParserTester::c_iCount++;
         ParserX p;
-        p.SetExpr(sFun + "(\"a\")");
+        Program f = p.Compile(sFun + "(\"a\")");
         try
         {
-            p.Eval();
+            f.Eval();
             iNumErr++;
         }
         catch (ParserError &e)
@@ -606,10 +606,10 @@ int ParserTester::TestFunctions()
                 for (ParserX *pParser : {&p, &pGeneral})
                 {
                     define(*pParser);
-                    pParser->SetExpr(test.szExpr);
+                    Program f = pParser->Compile(test.szExpr);
                     for (int i = 0; i < 2; ++i)
                     {
-                        const Value res = pParser->Eval();
+                        const Value res = f.Eval();
                         const bool bNan = test.result.GetType() == 'f' && std::isnan(test.result.GetFloat());
                         if (bNan ? !std::isnan(res.GetFloat())
                                  : res != test.result || res.GetType() != test.result.GetType())
@@ -678,8 +678,8 @@ int ParserTester::TestFunctions()
             {
                 ParserX p(Options(package));
                 define(p);
-                p.SetExpr(szExpr);
-                const Value res = p.Eval();
+                Program f = p.Compile(szExpr);
+                const Value res = f.Eval();
                 *m_stream << "\n  " << szExpr << " = " << res << " instead of an error";
                 iNumErr++;
             }
@@ -693,17 +693,17 @@ int ParserTester::TestFunctions()
     {
         ParserTester::c_iCount++;
         const auto values = [szExpr](ParserX p) {
-            p.SetExpr(szExpr);
+            Program f = p.Compile(szExpr);
             std::vector<float_type> res(20);
             for (float_type &val : res)
-                val = p.Eval().GetFloat();
+                val = f.Eval().GetFloat();
             return res;
         };
 
         ParserX p({.seed = 42});
         const std::vector<float_type> res = values(p);
-        p.SetExpr("randn(3)+rand(3)");
-        p.Eval();
+        Program f = p.Compile("randn(3)+rand(3)");
+        f.Eval();
         ParserX pOther;
         const bool bRandom = values(ParserX()) != values(ParserX()) && values(pOther = p) == res;
         if (!bRandom || values(p) != res || values(ParserX({.seed = 42})) != res ||
@@ -719,8 +719,8 @@ int ParserTester::TestFunctions()
     {
         ParserTester::c_iCount++;
         ParserX p({.seed = 1});
-        p.SetExpr("[rand() randi(100) randn()]");
-        Value res = p.Eval();
+        Program f = p.Compile("[rand() randi(100) randn()]");
+        Value res = f.Eval();
         const double expected[] = {0.13387664401253263, 14, 1.0859449105047105};
         for (int i = 0; i < 3; ++i)
         {
@@ -742,10 +742,10 @@ int ParserTester::TestFunctions()
     {
         ParserTester::c_iCount++;
         ParserX p({.autoCreateVar = true});
-        p.SetExpr(szExpr);
+        Program f = p.Compile(szExpr);
         for (int i = 0; i < 2; ++i)
         {
-            if (!p.Eval().GetBool())
+            if (!f.Eval().GetBool())
             {
                 *m_stream << "\n  " << szExpr << " is false";
                 iNumErr++;
@@ -759,8 +759,8 @@ int ParserTester::TestFunctions()
     {
         ParserX p;
         define(p);
-        p.SetExpr("sin(z)");
-        p.Eval();
+        Program f = p.Compile("sin(z)");
+        f.Eval();
         *m_stream << "\n  sin(z) accepted without complex numbers";
         iNumErr++;
     }
@@ -777,8 +777,8 @@ int ParserTester::TestFunctions()
     {
         ParserTester::c_iCount++;
         ParserX p(pckALL_COMPLEX);
-        p.SetExpr(std::string("abs(") + szExpr + "-(" + z1 + "))");
-        if (!(p.Eval().GetFloat() < 1e-12))
+        Program f = p.Compile(std::string("abs(") + szExpr + "-(" + z1 + "))");
+        if (!(f.Eval().GetFloat() < 1e-12))
         {
             *m_stream << "\n  " << szExpr << " is not " << z1;
             iNumErr++;

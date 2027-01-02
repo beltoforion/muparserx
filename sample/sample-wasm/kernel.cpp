@@ -13,7 +13,7 @@ using namespace mup;
 
 static double x, y, r, t, s, c, mx, my;
 static std::vector<float> g_x, g_y, g_z;
-static ParserX g_parser(pckALL_NON_COMPLEX);
+static Program g_program;
 static std::string g_error;
 
 extern "C"
@@ -46,7 +46,7 @@ extern "C"
     {
         try
         {
-            ParserX p({.optimize = engine > 0, .jit = engine == 2 ? std::make_shared<JitWasm>() : nullptr});
+            ParserX p({.optimize = engine > 0});
             p.DefineVar("x", &x);
             p.DefineVar("y", &y);
             p.DefineVar("r", &r);
@@ -55,10 +55,10 @@ extern "C"
             p.DefineVar("c", &c);
             p.DefineVar("mx", &mx);
             p.DefineVar("my", &my);
-            p.SetExpr(szFormula);
+            Program f = engine == 2 ? p.Compile(szFormula, JitWasm()) : p.Compile(szFormula);
             x = y = r = t = s = c = 0.5;
-            p.EvalFloat();
-            g_parser = p;
+            f.EvalFloat();
+            g_program = std::move(f);
             return nullptr;
         }
         catch (const ParserError &e)
@@ -85,7 +85,7 @@ extern "C"
                 x = g_x[i];
                 y = g_y[i];
                 r = std::sqrt(x * x + y * y);
-                g_z[i] = (float)g_parser.EvalFloat();
+                g_z[i] = (float)g_program.EvalFloat();
             }
             return true;
         }

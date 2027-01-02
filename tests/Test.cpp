@@ -89,6 +89,7 @@ ParserTester::ParserTester()
     AddTest(&ParserTester::TestValueOprt);
     AddTest(&ParserTester::TestFunctions);
     AddTest(&ParserTester::TestJit);
+    AddTest(&ParserTester::TestProgram);
 
     ParserTester::c_iCount = 0;
 }
@@ -125,10 +126,10 @@ int ParserTester::PairTest(const std::string &a_str, const std::string &a_expect
         try
         {
             // Evaluate twice, the second time from bytecode
-            p.SetExpr(a_expected);
-            Value expected = p.Eval();
-            p.SetExpr(a_str);
-            Value v1 = p.Eval(), v2 = p.Eval();
+            Program f = p.Compile(a_expected);
+            Value expected = f.Eval();
+            f = p.Compile(a_str);
+            Value v1 = f.Eval(), v2 = f.Eval();
             if (v1 != expected || v2 != expected)
             {
                 *m_stream << "\n  " << a_str << " : " << v1.ToString() << "  Expected: " << expected.ToString();
@@ -195,9 +196,9 @@ int ParserTester::Run()
 ParserOptions ParserTester::Options(unsigned packages) const
 {
     if (m_bMatlabIndex)
-        return {.packages = packages, .indexStyle = idxPARENTHESES, .indexBase = 1, .jit = m_pJit};
+        return {.packages = packages, .indexStyle = idxPARENTHESES, .indexBase = 1};
 
-    return {.packages = packages, .jit = m_pJit};
+    return {.packages = packages};
 }
 
 //---------------------------------------------------------------------------
@@ -265,8 +266,8 @@ int ParserTester::ThrowTest(const std::string &a_sExpr, EErrorCodes a_nErrc, int
         p.DefineVar("vc", Variable(&aVal3));
         p.DefineVar("vd", Variable(&aVal4));
 
-        p.SetExpr(a_sExpr);
-        Value fRes = p.Eval();
+        Program f = p.Compile(a_sExpr);
+        Value fRes = f.Eval();
     }
     catch (ParserError &e)
     {
@@ -375,9 +376,9 @@ int ParserTester::EqnTest(const std::string &a_str, Value a_val, bool a_fPass, i
         p1->DefineVar("cb", Variable(&cVal[1]));
         p1->DefineVar("cc", Variable(&cVal[2]));
 
-        p1->SetExpr(a_str);
+        Program f = p1->Compile(a_str);
 
-        fVal[0] = p1->Eval();
+        fVal[0] = f.Eval();
 
         if (evaluateOnce)
         {
@@ -398,30 +399,38 @@ int ParserTester::EqnTest(const std::string &a_str, Value a_val, bool a_fPass, i
             vParser.clear(); // delete the vector
             p1.reset(0);     // delete the original
 
-            fVal[1] = p2.Eval(); // If copy constructions does not work
+            // The program does not need the parser
+            if (!(f.Eval() == fVal[0]))
+            {
+                *m_stream << "\n  " << a_str << " : different result without the parser";
+                return 1;
+            }
+
+            Program f2 = p2.Compile(a_str);
+            fVal[1] = f2.Eval(); // If copy constructions does not work
             // we may see a crash here
 
             // Test assignement operator
             // additionally  disable Optimizer this time
             ParserX p3;
             p3 = p2;
-            fVal[2] = p3.Eval(); // If assignment does not work
+            Program f3 = p3.Compile(a_str);
+            fVal[2] = f3.Eval(); // If assignment does not work
             // we may see a crash here
 
-            // Calculating a second time will parse from rpn rather than from
-            // string. The result must be the same...
-            fVal[3] = p3.Eval();
+            // Calculating a second time may use another engine. The result must be the same...
+            fVal[3] = f3.Eval();
 
             // Calculate yet another time. There is the possibility of
             // changing variables as a side effect of expression
             // evaluation. So there are really bugs that could make this fail...
-            fVal[4] = p3.Eval();
+            fVal[4] = f3.Eval();
 
             // Check i number of used variables is correct
             if (nExprVar != -1)
             {
-                std::size_t n2 = p2.GetExprVar().size();
-                std::size_t n3 = p3.GetExprVar().size();
+                std::size_t n2 = p2.GetExprVar(a_str).size();
+                std::size_t n3 = p3.GetExprVar(a_str).size();
 
                 if (n2 + n3 != 2 * n2 || int(n2) != nExprVar)
                 {

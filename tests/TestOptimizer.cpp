@@ -58,12 +58,12 @@ int ParserTester::TestRealProgram()
     *m_stream << "testing expressions with real numbers...";
 
     // Type and value of the result or the error message, followed by the new value of b
-    const auto eval = [](ParserX &p, Value &b) {
+    const auto eval = [](Program &f, Value &b) {
         std::stringstream ss;
         ss << std::setprecision(12);
         try
         {
-            const IValue &val = p.Eval();
+            const IValue &val = f.Eval();
             ss << val.GetType() << " " << val;
         }
         catch (ParserError &e)
@@ -210,8 +210,8 @@ int ParserTester::TestRealProgram()
                 pParser->DefineVar("b", Variable(&b));
                 pParser->DefineVar("c", Variable(&c));
             }
-            p.SetExpr(szExpr);
-            pGeneral.SetExpr(szExpr);
+            Program f = Compile(p, szExpr);
+            Program fGeneral = pGeneral.Compile(szExpr);
 
             // The types of the variables may change between two evaluations
             const std::vector<Value> values[] = {{1.0, 2.0, 3.0},
@@ -227,9 +227,9 @@ int ParserTester::TestRealProgram()
             {
                 ParserTester::c_iCount++;
                 a = val[0], b = val[1], c = val[2];
-                const std::string res = eval(p, b);
+                const std::string res = eval(f, b);
                 a = val[0], b = val[1], c = val[2];
-                const std::string expected = eval(pGeneral, b);
+                const std::string expected = eval(fGeneral, b);
                 if (res != expected)
                 {
                     *m_stream << "\n  " << szExpr << " (a=" << a << "; c=" << c << ") : " << res
@@ -245,11 +245,11 @@ int ParserTester::TestRealProgram()
                 {
                     ParserTester::c_iCount++;
                     float_type fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
-                    ParserX pReal({.packages = ePackages, .optimize = bOptimize, .jit = m_pJit});
+                    ParserX pReal({.packages = ePackages, .optimize = bOptimize});
                     pReal.DefineVar("a", &fa);
                     pReal.DefineVar("b", &fb);
                     pReal.DefineVar("c", &fc);
-                    pReal.SetExpr(szExpr);
+                    Program fReal = Compile(pReal, szExpr);
                     for (int i = 0; i < 2; ++i)
                     {
                         fa = val[0].GetFloat(), fb = val[1].GetFloat(), fc = val[2].GetFloat();
@@ -258,7 +258,7 @@ int ParserTester::TestRealProgram()
                         try
                         {
                             std::stringstream ss;
-                            const IValue &ret = pReal.Eval();
+                            const IValue &ret = fReal.Eval();
                             ss << std::setprecision(12) << ret.GetType() << " " << ret << " b=" << Value(fb);
                             sReal = ss.str();
                         }
@@ -305,11 +305,11 @@ int ParserTester::TestRealProgram()
         for (ParserX *pParser : {&p, &p, &pCopy, &pCopy})
         {
             x = 1.5, y = 2;
-            pParser->SetExpr(test.szExpr);
+            Program f = Compile(*pParser, test.szExpr);
             bool bValid = true;
             try
             {
-                pParser->Eval();
+                f.Eval();
             }
             catch (ParserError &)
             {
@@ -360,7 +360,7 @@ int ParserTester::TestRealProgram()
         for (bool product : {true, false})
         {
             const char *expression = product ? "twice(x+3)*twice(x+3)" : "twice(x+3)+twice(x+3)";
-            parser.SetExpr(expression);
+            Program f = parser.Compile(expression);
             nRealCalls = 0;
             for (int i = 1; i <= 3; ++i)
             {
@@ -368,7 +368,7 @@ int ParserTester::TestRealProgram()
                 ++ParserTester::c_iCount;
                 const float_type val = 2 * (x + 3);
                 const float_type expected = product ? val * val : val + val;
-                if (parser.EvalFloat() != expected || nRealCalls != (pure ? i : 2 * i))
+                if (f.EvalFloat() != expected || nRealCalls != (pure ? i : 2 * i))
                 {
                     *m_stream << "\n  unexpected result or call count for " << expression << ", pure=" << pure;
                     ++iNumErr;
@@ -392,14 +392,14 @@ int ParserTester::TestRealProgram()
         parser.DefineVar("z", &z);
         parser.DefineVar("v", Variable(&v));
         parser.DefineFun(new FunTwice(false));
-        parser.SetExpr(szExpr);
+        Program f = parser.Compile(szExpr);
         for (int i = 1; i <= 4; ++i)
         {
             ++ParserTester::c_iCount;
             x = i, y = 0, z = 0;
             try
             {
-                parser.Eval();
+                f.Eval();
                 if (y != 2 * x || z != 5 * x)
                 {
                     *m_stream << "\n  " << szExpr << " : y=" << y << "; z=" << z << " for x=" << x;
@@ -421,9 +421,9 @@ int ParserTester::TestRealProgram()
         parser.DefineVar("x", &x);
         parser.DefineConst("pos", 0.0);
         parser.DefineConst("neg", -0.0);
-        parser.SetExpr("atan2(pos,x)+atan2(neg,x)");
+        Program f = parser.Compile("atan2(pos,x)+atan2(neg,x)");
         ++ParserTester::c_iCount;
-        if (parser.EvalFloat() != 0)
+        if (f.EvalFloat() != 0)
         {
             *m_stream << "\n  atan2 lost the sign of a zero";
             ++iNumErr;
@@ -446,14 +446,14 @@ int ParserTester::TestRealProgram()
         ParserX p(Options(pckALL_COMPLEX));
         p.DefineVar("a", Variable(&a));
         p.DefineFun(new FunTwice);
-        p.SetExpr(test.szExpr);
+        Program f = p.Compile(test.szExpr);
         for (int i = 0; i < 2; ++i)
         {
             bool bValid = true;
             float_type result = 0;
             try
             {
-                result = p.EvalFloat();
+                result = f.EvalFloat();
             }
             catch (ParserError &)
             {
@@ -478,11 +478,11 @@ int ParserTester::TestRealProgram()
             ParserX p(Options(ePackages));
             p.DefineVar("a", Variable(&a));
             p.DefineFun(new FunTwice);
-            p.SetExpr(std::string("twice(a)+") + szExpr);
+            Program f = p.Compile(std::string("twice(a)+") + szExpr);
             bool bGeneral = false;
             try
             {
-                p.EvalFloat();
+                f.EvalFloat();
             }
             catch (ParserError &)
             {
@@ -506,8 +506,8 @@ int ParserTester::TestRealProgram()
     std::string sExpr = "a";
     for (int i = 1; i < 900; ++i)
         sExpr += "+sin(a)*0+a";
-    p.SetExpr(sExpr);
-    if (p.EvalFloat() != 900 || p.EvalFloat() != 900)
+    Program f = p.Compile(sExpr);
+    if (f.EvalFloat() != 900 || f.EvalFloat() != 900)
         iNumErr++;
 
     // Powers: both engines must return the same result, small rounding errors compared to std::pow are allowed
@@ -529,12 +529,12 @@ int ParserTester::TestRealProgram()
             b = (float_type)n;
             for (const std::string &sExpr : {"a^(" + std::to_string(n) + ")", std::string("a^b")})
             {
-                p.SetExpr(sExpr);
-                pGeneral.SetExpr(sExpr);
+                f = p.Compile(sExpr);
+                Program fGeneral = pGeneral.Compile(sExpr);
                 for (float_type val : values)
                 {
                     a = val;
-                    const float_type res = p.EvalFloat(), general = pGeneral.EvalFloat(), expected = std::pow(a, b);
+                    const float_type res = f.EvalFloat(), general = fGeneral.EvalFloat(), expected = std::pow(a, b);
                     const bool bSame = std::isnan(expected)
                                            ? std::isnan(res) && std::isnan(general)
                                            : res == general && std::signbit(res) == std::signbit(expected);
@@ -607,12 +607,12 @@ int ParserTester::TestOptimizer()
         auto *fun = new FunCount("count", nGeneralCalls, IToken::flNONE);
         fun->EnableReal();
         p.DefineFun(fun);
-        p.SetExpr("abs(sqrt(count(x)))");
-        const float_type first = p.EvalFloat();
+        Program f = p.Compile("abs(sqrt(count(x)))");
+        const float_type first = f.EvalFloat();
         x = -5;
-        const float_type fallback = p.EvalFloat();
+        const float_type fallback = f.EvalFloat();
         x = 8;
-        const float_type last = p.EvalFloat();
+        const float_type last = f.EvalFloat();
         ++ParserTester::c_iCount;
         if (first != 2 || fallback != 2 || last != 3 || nRealCalls != 3 || nGeneralCalls != 1)
         {
@@ -658,10 +658,10 @@ int ParserTester::TestOptimizer()
             p.DefineVar("x", Variable(&x));
             p.DefineFun(new FunCount("count", nCalls, IToken::flNONE));
             p.DefineFun(new FunCount("pure", nPureCalls, IToken::flPURE));
-            p.SetExpr(test.szExpr);
+            Program f = p.Compile(test.szExpr);
             for (int i = 0; i < 3; ++i)
             {
-                float_type result = p.Eval().GetFloat();
+                float_type result = f.Eval().GetFloat();
                 if (result != test.result)
                 {
                     *m_stream << "\n  " << test.szExpr << " : " << result << "; expected=" << test.result;
@@ -690,12 +690,12 @@ int ParserTester::TestOptimizer()
         for (int i = 0; i < 2; ++i)
         {
             ParserX p({.packages = pckALL_COMPLEX, .optimize = i == 0});
-            p.SetExpr(szExpr);
+            Program f = p.Compile(szExpr);
             for (int n = 0; n < 2; ++n)
             {
                 try
                 {
-                    p.Eval();
+                    f.Eval();
                     iNumErr++;
                 }
                 catch (ParserError &e)
@@ -725,10 +725,10 @@ int ParserTester::TestOptimizer()
                 iNumErr++;
             }
         };
-        const auto fails = [](ParserX &p) {
+        const auto fails = [](Program &f) {
             try
             {
-                p.Eval();
+                f.Eval();
             }
             catch (ParserError &)
             {
@@ -751,19 +751,19 @@ int ParserTester::TestOptimizer()
             p.DefineVar("x", &x);
             p.DefineVar("y", &y);
             p.DefineVar("b", Variable(&b));
-            p.SetExpr("b = x>1; y = b+1");
+            Program f = p.Compile("b = x>1; y = b+1");
             for (int i = 0; i < RUNS; ++i)
             {
                 b = (float_type)5;
-                check(fails(p) && y == 0 && b.GetType() == 'b', "adding a number to a variable that became boolean");
+                check(fails(f) && y == 0 && b.GetType() == 'b', "adding a number to a variable that became boolean");
             }
 
-            p.SetExpr("b = x>1; y = b ? 10 : 20");
+            f = p.Compile("b = x>1; y = b ? 10 : 20");
             for (int i = 0; i < RUNS; ++i)
             {
                 b = (float_type)5;
                 x = (float_type)i;
-                p.Eval();
+                f.Eval();
                 check(y == (i > 1 ? 10 : 20), "condition with a variable that became boolean");
             }
         }
@@ -779,13 +779,13 @@ int ParserTester::TestOptimizer()
             p.DefineVar("x", &x);
             p.DefineVar("n", &n);
             p.DefineVar("y", Variable(&y));
-            p.SetExpr(szExpr);
+            Program f = p.Compile(szExpr);
             for (int i = 0; i < RUNS; ++i)
             {
                 // sqrt(4) and sqrt(-4) in turns
                 n = 0;
                 x = (i % 2 == 0) ? (float_type)5 : (float_type)-3;
-                p.Eval();
+                f.Eval();
                 check(n == 1 && (i % 2 == 0 ? equals(y, 2, 0) : equals(y, 0, 2)), szExpr);
             }
         }
@@ -825,12 +825,12 @@ int ParserTester::TestOptimizer()
             p.DefineVar("n", &n);
             p.DefineVar("y", &y);
             p.DefineFun(new FunRoot(nGeneralCalls));
-            p.SetExpr("n = n+1; y = root(x-n)");
+            Program f = p.Compile("n = n+1; y = root(x-n)");
             for (int i = 0; i < RUNS; ++i)
             {
                 n = 0;
                 x = (i % 2 == 0) ? (float_type)5 : (float_type)-3;
-                p.Eval();
+                f.Eval();
                 check(n == 1 && y == (i % 2 == 0 ? 2 : -1), "Nan of an own function after an assignment");
             }
         }
@@ -843,11 +843,11 @@ int ParserTester::TestOptimizer()
             p.DefineVar("t", &t);
             p.DefineVar("y", &y);
             p.DefineVar("z", &z);
-            p.SetExpr("t = x*2+x; y = t*0+0; z = (t+0)*(x+0)+0*x; t+y+z+0");
+            Program f = p.Compile("t = x*2+x; y = t*0+0; z = (t+0)*(x+0)+0*x; t+y+z+0");
             for (int i = 0; i < RUNS; ++i)
             {
                 x = (float_type)(3 + 2 * (i % 2));
-                const float_type result = p.EvalFloat();
+                const float_type result = f.EvalFloat();
                 check(t == 3 * x && y == 0 && z == 3 * x * x && result == t + z, "constants and intermediate results");
             }
         }
@@ -859,11 +859,11 @@ int ParserTester::TestOptimizer()
             p.DefineVar("a", &v);
             p.DefineVar("b", &v);
             p.DefineVar("r", &r);
-            p.SetExpr("r = a+1; a = 10; r = r+(b+1)");
+            Program f = p.Compile("r = a+1; a = 10; r = r+(b+1)");
             for (int i = 0; i < RUNS; ++i)
             {
                 v = 1;
-                check(p.EvalFloat() == 13 && v == 10 && r == 13, "two variables bound to the same number");
+                check(f.EvalFloat() == 13 && v == 10 && r == 13, "two variables bound to the same number");
             }
         }
 
@@ -874,11 +874,11 @@ int ParserTester::TestOptimizer()
             p.DefineVar("x", &x);
             p.DefineVar("a", &a);
             p.DefineVar("b", &b);
-            p.SetExpr("a = x+1; x = 2; b = x+1; a*10+b");
+            Program f = p.Compile("a = x+1; x = 2; b = x+1; a*10+b");
             for (int i = 0; i < RUNS; ++i)
             {
                 x = 5;
-                check(p.EvalFloat() == 63 && a == 6 && b == 3 && x == 2, "equal parts of different statements");
+                check(f.EvalFloat() == 63 && a == 6 && b == 3 && x == 2, "equal parts of different statements");
             }
         }
     }

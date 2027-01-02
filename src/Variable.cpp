@@ -73,7 +73,7 @@ Variable::Variable(float_type *pVal)
 
 //-----------------------------------------------------------------------------------------------
 Variable::Variable(const Variable &obj)
-    : IValue(cmVAL)
+    : IValue(obj) // with name, position and flags
 {
     Assign(obj);
     AddFlags(IToken::flVOLATILE);

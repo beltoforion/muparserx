@@ -64,7 +64,7 @@ FunParserID::FunParserID()
 //------------------------------------------------------------------------------
 void FunParserID::Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/)
 {
-    std::string sVer = "muParserX V" + GetParent()->GetVersion();
+    std::string sVer = "muParserX V" + ParserXBase::GetVersion();
     Return(stack, 0, sVer);
 }
 
@@ -185,7 +185,7 @@ void FunMax::Eval(ptr_val_type *stack, int argc, int nret)
 
     Return(stack, 0, val);
     if (nret > 1)
-        Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
+        Return(stack, 1, (float_type)(pos + GetOptions().indexBase));
 }
 
 //------------------------------------------------------------------------------
@@ -237,7 +237,7 @@ void FunMin::Eval(ptr_val_type *stack, int argc, int nret)
 
     Return(stack, 0, val);
     if (nret > 1)
-        Return(stack, 1, (float_type)(pos + GetParent()->GetOptions().indexBase));
+        Return(stack, 1, (float_type)(pos + GetOptions().indexBase));
 }
 
 //------------------------------------------------------------------------------

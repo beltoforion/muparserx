@@ -1,6 +1,6 @@
 # Using a just-in-time compiler
 
-Expressions with real numbers can be translated into machine code. In the [benchmark of the Readme](../Readme.md#speed) this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. It is based on [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM64 and is included in the folder `third_party/sljit`. Turn it on with the setting `jit`:
+Expressions with real numbers can be translated into machine code. In the [benchmark of the Readme](../Readme.md#speed) this is about 1.6 times as fast as the evaluation without it: twice as fast for basic arithmetic, less for expressions with many functions. Generating the code takes a few microseconds, so it pays off if an expression is evaluated several hundred times. It is based on [sljit](https://github.com/zherczeg/sljit), which supports x86 and ARM64 and is included in the folder `third_party/sljit`. Pass it to `Compile`:
 
 ```cpp
 #include <muparserx/Parser.h>
@@ -8,12 +8,13 @@ Expressions with real numbers can be translated into machine code. In the [bench
 
 double x = 0;
 
-ParserX p({.jit = std::make_shared<JitSljit>()});
+ParserX p;
 p.DefineVar("x", Variable(&x));
-p.SetExpr("x*(x+1)/1000");
+Program f = p.Compile("x*(x+1)/1000", JitSljit{});
+double y = f.EvalFloat();
 ```
 
-`Eval` and `EvalFloat` use the generated code automatically.
+`Eval` and `EvalFloat` use the generated code automatically. `f.GetBackend()` returns `sljit` in this case, see [Programs and backends](programs-and-backends.md#which-backend-was-used).
 
 Link the library `muparserx::sljit` in addition. sljit is a part of it:
 
@@ -25,7 +26,7 @@ Without CMake add the files `src/jit/sljit/JitSljit.cpp` and `third_party/sljit/
 
 Programs compiled with Emscripten use `JitWasm` from `muparserx/jit/JitWasm.h` and the library `muparserx::wasm` instead. It creates WebAssembly in the browser or in Node.js.
 
-For all other libraries implement the interface `IJit`.
+For all other libraries implement the interface `IJit`. A program owns a copy of the compiler created with `Clone`.
 
 Everything that can not be translated is evaluated like before. Please note:
 

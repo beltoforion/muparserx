@@ -232,8 +232,8 @@ void TokenReader::SetExpr(const std::string &a_sExpr)
         throw ParserError(ErrorContext(ecNOT_PRINTABLE));
 
     // Positions and bytecode indices are ints. A small power can expand to several nodes.
-    const std::size_t limit = std::min<std::size_t>(m_pParser->GetOptions().maxExpressionLength,
-                                                    (std::numeric_limits<int>::max)() / 4);
+    const std::size_t limit =
+        std::min<std::size_t>(m_pParser->GetOptions().maxExpressionLength, (std::numeric_limits<int>::max)() / 4);
     if (a_sExpr.length() > limit)
     {
         ErrorContext err(ecEXPRESSION_TOO_LONG);
@@ -378,7 +378,7 @@ ptr_tok_type TokenReader::ReadNextToken()
     // occur. The GetExprVar function must supress the error for undefined
     // variables in order to collect all variable names including the
     // undefined ones.
-    if ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_options.autoCreateVar) && IsUndefVarTok(pTok))
+    if ((m_pParser->m_bIsQueryingExprVar || m_pParser->GetOptions().autoCreateVar) && IsUndefVarTok(pTok))
         return Store(pTok, token_pos);
 
     // Check for unknown token
@@ -523,7 +523,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
                 case cmBO:
                 {
                     // An opening bracket following a value starts an index
-                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.indexStyle == idxPARENTHESES;
+                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->GetOptions().indexStyle == idxPARENTHESES;
                     if (!bIndex && (m_nSynFlags & noBO))
                         throw ecUNEXPECTED_PARENS;
 
@@ -557,7 +557,7 @@ bool TokenReader::IsBuiltIn(ptr_tok_type &a_Tok)
 
                 case cmSBO:
                 {
-                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->m_options.indexStyle == idxBRACKETS;
+                    bool bIndex = !(m_nSynFlags & noIO) && m_pParser->GetOptions().indexStyle == idxBRACKETS;
                     if (!bIndex && (m_nSynFlags & noVAL))
                         throw ecUNEXPECTED_SQR_BRACKET;
 
@@ -1118,7 +1118,7 @@ ptr_tok_type TokenReader::CreateIndex(const Bracket &bracket) const
 /** \brief Returns true if a bracket must be closed with "]". */
 bool TokenReader::IsSquareBracket(const Bracket &bracket) const
 {
-    return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->m_options.indexStyle == idxBRACKETS);
+    return bracket.code == cmSBO || (bracket.code == cmIO && m_pParser->GetOptions().indexStyle == idxBRACKETS);
 }
 
 //---------------------------------------------------------------------------
@@ -1230,7 +1230,7 @@ bool TokenReader::IsMultiAssign(ptr_tok_type &a_Tok)
         int nStart = m_nPos;
         ptr_tok_type pTok;
         bool bFound =
-            IsVarOrConstTok(pTok) || ((m_pParser->m_bIsQueryingExprVar || m_pParser->m_options.autoCreateVar) &&
+            IsVarOrConstTok(pTok) || ((m_pParser->m_bIsQueryingExprVar || m_pParser->GetOptions().autoCreateVar) &&
                                       !IsFunTok(pTok) && IsUndefVarTok(pTok));
         int nTargetEnd = m_nPos;
         SkipCommentsAndWhitespaces();
@@ -1281,7 +1281,7 @@ bool TokenReader::IsUndefVarTok(ptr_tok_type &a_Tok)
     }
 
     // Create a variable token
-    if (m_pParser->m_options.autoCreateVar)
+    if (m_pParser->GetOptions().autoCreateVar)
     {
         ptr_val_type val(new Value);                   // Create new value token
         m_pDynVarShadowValues->push_back(val);         // push to the vector of shadow values

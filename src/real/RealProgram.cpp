@@ -1036,6 +1036,8 @@ void RealProgram::Reset()
     m_bCse = true;
     m_mode = Mode::actions;
     m_bBool = false;
+    m_bJit = false;
+    m_bCheck = false;
 }
 
 //---------------------------------------------------------------------------
@@ -1058,8 +1060,7 @@ bool RealProgram::CompileProducts(const RPN &rpn, const IJit *pJit, bool cse)
         if (operand.pVar)
             m_types.push_back(operand.pVar->GetTypePtr());
     DeduplicateTypes();
-    if (pJit)
-        products->CompileJit(*pJit);
+    m_bJit = pJit && products->CompileJit(*pJit);
     m_expression = std::move(products);
     return true;
 }
@@ -1078,11 +1079,13 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
         if (m_expression)
         {
             m_bBool = m_expression->IsBool();
+            m_bJit = true;
             return true;
         }
     }
 
     m_bCse = cse;
+    m_nodes.reserve(std::min<std::size_t>(rpn.GetSize(), 256));
     std::vector<Statement> statements;
     const auto status = BuildTree(rpn, statements);
     if (status == TreeStatus::tooDeep)
@@ -1099,6 +1102,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
         if (m_nodes[statement.root].nDepth > MAX_DEPTH)
             return CompileProducts(rpn, pJit, cse);
         statement.bCheck = HasCheck(statement.root);
+        m_bCheck = m_bCheck || statement.bCheck;
         bValid = !bAssigned || !statement.bCheck;
         bAssigned = bAssigned || statement.pTarget || statement.pRealTarget;
     }
@@ -1124,6 +1128,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
     if (pJit != nullptr && std::none_of(statements.begin(), statements.end() - 1,
                                         [](const Statement &st) { return st.pTarget != nullptr; }))
         CompileJit(statements, *pJit);
+    m_bJit = m_pCode != nullptr;
 
     for (const Statement &statement : statements)
         SplitIntoFormulas(statement.root);
@@ -1145,7 +1150,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
     }
 
     // The result of the last instruction is only stored if there are actions, machine code assigns to a double itself
-    m_nodes.clear();
+    m_nodes = {}; // releases the memory
     if (std::none_of(m_program.begin(), m_program.end(), [](const Instruction &op) { return op.nAction != 0; }))
     {
         if (m_pCode || (!last.pTarget && !last.pRealTarget))

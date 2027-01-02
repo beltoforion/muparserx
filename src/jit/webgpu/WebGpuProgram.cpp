@@ -33,13 +33,17 @@
 #include "muparserx/Error.h"
 #include "../BindColumns.h"
 #include "WebGpuKernel.h"
+#include "WebGpuProgram.h"
 
 #include <webgpu/webgpu.h>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <mutex>
 #include <thread>
 
@@ -168,23 +172,69 @@ struct WebGpuDevice
     }
 };
 
+constexpr std::size_t BLOCK_SIZE = 1024;
+
+/** \brief Convert a column. Numbers vanishing in single precision become infinite, the CPU calculates these points. */
+static float *ToFloat(std::span<const double> column, float *dest)
+{
+    // Transfers take most of the time. The compiler must be able to vectorize both loops, the third one is rare.
+    constexpr double smallest = (std::numeric_limits<float>::min)();
+    constexpr auto limit = std::bit_cast<std::uint64_t>(smallest);
+    for (std::size_t first = 0; first < column.size(); first += BLOCK_SIZE)
+    {
+        const auto block = column.subspan(first, std::min(BLOCK_SIZE, column.size() - first));
+        for (std::size_t i = 0; i < block.size(); ++i)
+            dest[i] = static_cast<float>(block[i]);
+
+        // The highest bit is set for 0 < |x| < smallest
+        std::uint64_t lost = 0;
+        for (const double value : block)
+        {
+            const std::uint64_t bits = (std::bit_cast<std::uint64_t>(value) & (UINT64_MAX >> 1)) - 1;
+            lost |= (bits - (limit - 1)) & ~bits;
+        }
+        for (std::size_t i = 0; lost >> 63 && i < block.size(); ++i)
+        {
+            if (block[i] != 0 && std::abs(block[i]) < smallest)
+                dest[i] = std::numeric_limits<float>::infinity();
+        }
+        dest += block.size();
+    }
+    return dest;
+}
+
+/** \brief Returns true if all values are finite. */
+static bool IsFinite(std::span<const float> values)
+{
+    unsigned invalid = 0;
+    for (const float value : values)
+        invalid |= !(std::abs(value) <= (std::numeric_limits<float>::max)());
+    return invalid == 0;
+}
+
 struct WebGpuProgram::Impl
 {
     // Default limits of WebGPU: 128 MiB for a buffer, 256 threads for a group and 65535 groups.
-    // The number of rows is smaller, the system may stop programs blocking the GPU for too long.
+    // The rows are divided into parts: the CPU copies one of them while the GPU calculates another one.
     static constexpr std::size_t MAX_SIZE = 128 * 1024 * 1024 / sizeof(float);
-    static constexpr std::size_t MAX_ROWS = 1 << 22;
+    static constexpr std::size_t MAX_ROWS = 1 << 18;
     static constexpr std::size_t GROUP_SIZE = 256;
+
+    /** \brief The memory for one part of the rows. */
+    struct Part
+    {
+        Buffer data; ///< Used by the kernel, which can not access memory visible to the CPU
+        Buffer upload;
+        Buffer download;
+        Handle<WGPUBindGroup, wgpuBindGroupRelease> bindings;
+        std::size_t inputCapacity = 0;
+        std::size_t resultCapacity = 0;
+    };
 
     std::shared_ptr<WebGpuDevice> gpu;
     WebGpuKernel kernel;
     Handle<WGPUComputePipeline, wgpuComputePipelineRelease> pipeline;
-    Handle<WGPUBindGroup, wgpuBindGroupRelease> bindings;
-    Buffer data; ///< Used by the kernel, which can not access memory visible to the CPU
-    Buffer upload;
-    Buffer download;
-    std::size_t inputCapacity = 0;
-    std::size_t resultCapacity = 0;
+    std::array<Part, 2> parts;
 
     Impl(std::shared_ptr<WebGpuDevice> device, WebGpuKernel &&source)
         : gpu(std::move(device))
@@ -195,11 +245,8 @@ struct WebGpuProgram::Impl
     {
         // Other programs may use the GPU at the same time
         const std::scoped_lock lock(gpu->mutex);
-        bindings.reset();
+        parts = {};
         pipeline.reset();
-        data.reset();
-        upload.reset();
-        download.reset();
     }
 
     void CreatePipeline()
@@ -229,8 +276,9 @@ struct WebGpuProgram::Impl
         return Buffer(wgpuDeviceCreateBuffer(gpu->device.get(), &descriptor));
     }
 
-    void Reserve(std::size_t inputs, std::size_t results)
+    void Reserve(Part &part, std::size_t inputs, std::size_t results)
     {
+        auto &[data, upload, download, bindings, inputCapacity, resultCapacity] = part;
         if (inputs <= inputCapacity && results <= resultCapacity)
             return;
 
@@ -280,15 +328,23 @@ struct WebGpuProgram::Impl
         return std::unique_ptr<WGPUBufferImpl, Releaser<wgpuBufferUnmap>>(buffer.get());
     }
 
-    /** \brief Calculate the rows beginning with FIRST. */
-    void EvalRows(std::size_t first, std::size_t rows, const std::vector<std::span<const float>> &columns,
-                  std::size_t inputs, std::span<float> results, const std::vector<std::span<float>> &targets)
+    /** \brief Number of columns to be copied from the GPU including the result. */
+    static std::size_t GetWidth(const std::vector<std::span<double>> &targets)
     {
         std::size_t width = 1 + targets.size();
         while (width > 1 && targets[width - 2].empty())
             --width;
+        return width;
+    }
+
+    /** \brief Start calculating the rows beginning with FIRST. */
+    void Start(const Part &part, std::size_t first, std::size_t rows,
+               const std::vector<std::span<const double>> &columns, std::size_t inputs,
+               const std::vector<std::span<double>> &targets)
+    {
+        const auto &[data, upload, download, bindings, inputCapacity, resultCapacity] = part;
         const std::size_t inputBytes = inputs * sizeof(float);
-        const std::size_t resultBytes = width * rows * sizeof(float);
+        const std::size_t resultBytes = GetWidth(targets) * rows * sizeof(float);
 
         {
             const auto mapped = Map(upload, WGPUMapMode_Write, inputBytes);
@@ -302,7 +358,7 @@ struct WebGpuProgram::Impl
                 const bool single = column.size() == 1;
                 header.push_back(static_cast<std::uint32_t>(dest - begin));
                 header.push_back(single ? 0 : UINT32_MAX);
-                dest = single ? std::copy_n(column.data(), 1, dest) : std::copy_n(column.data() + first, rows, dest);
+                dest = ToFloat(single ? column : column.subspan(first, rows), dest);
             }
             std::memcpy(begin, header.data(), header.size() * sizeof(header[0]));
         }
@@ -324,7 +380,16 @@ struct WebGpuProgram::Impl
             const WGPUCommandBuffer submitted = commands.get();
             wgpuQueueSubmit(gpu->queue.get(), 1, &submitted);
         });
+    }
 
+    /** \brief Wait for the GPU and store the results. */
+    void Finish(const Part &part, std::size_t first, std::size_t rows,
+                const std::vector<std::span<const double>> &columns, std::span<double> results,
+                const std::vector<std::span<double>> &targets)
+    {
+        const Buffer &download = part.download;
+        const std::size_t width = GetWidth(targets);
+        const std::size_t resultBytes = width * rows * sizeof(float);
         const auto mapped = Map(download, WGPUMapMode_Read, resultBytes);
         const auto *values = static_cast<const float *>(wgpuBufferGetConstMappedRange(download.get(), 0, resultBytes));
         if (!values)
@@ -332,10 +397,15 @@ struct WebGpuProgram::Impl
 
         // Outputs may use the memory of the inputs. Calculate the remaining points before overwriting anything.
         std::vector<std::size_t> invalid;
-        std::vector<float> corrected;
+        std::vector<double> corrected;
         for (std::size_t i = 0; i < rows; ++i)
         {
-            if (std::isfinite(values[i])) [[likely]]
+            if (i % BLOCK_SIZE == 0 && IsFinite({values + i, std::min(BLOCK_SIZE, rows - i)}))
+            {
+                i += BLOCK_SIZE - 1;
+                continue;
+            }
+            if (std::isfinite(values[i]))
                 continue;
 
             // All variables must be numbers, an assignment may have changed the type
@@ -345,11 +415,11 @@ struct WebGpuProgram::Impl
                 kernel.inputs[j]->SetScalar(columns[j][columns[j].size() == 1 ? 0 : first + i], false);
             float_type result;
             if (!kernel.cpu.Eval(result))
-                throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+                throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
             invalid.push_back(i);
-            corrected.push_back(static_cast<float>(result));
+            corrected.push_back(result);
             for (const Value *target : kernel.targets)
-                corrected.push_back(static_cast<float>(*target->GetRealPtr()));
+                corrected.push_back(*target->GetRealPtr());
         }
 
         for (std::size_t j = 0; j < width; ++j)
@@ -373,21 +443,17 @@ WebGpuProgram::WebGpuProgram(std::shared_ptr<WebGpuDevice> device, WebGpuKernel 
 }
 
 WebGpuProgram::~WebGpuProgram() = default;
-WebGpuProgram::WebGpuProgram(WebGpuProgram &&) noexcept = default;
-WebGpuProgram &WebGpuProgram::operator=(WebGpuProgram &&) noexcept = default;
 
-void WebGpuProgram::Eval(std::span<const Input> inputs, std::span<float> results, std::span<const Output> outputs)
-try
+void WebGpuProgram::Eval(std::span<const BatchInput> inputs, std::span<double> results,
+                         std::span<const BatchOutput> outputs)
 {
-    if (!m_impl)
-        throw ParserError(ErrorContext(ecGPU_EMPTY));
     const WebGpuKernel &kernel = m_impl->kernel;
     if (inputs.size() != kernel.names.size())
-        throw ParserError(ErrorContext(ecGPU_COLUMN_COUNT));
+        throw ParserError(ErrorContext(ecCOLUMN_COUNT));
 
     // Validate all columns before writing anything, including for empty batches.
-    std::vector<std::span<const float>> columns(inputs.size());
-    std::vector<std::span<float>> targets(kernel.outputs.size());
+    std::vector<std::span<const double>> columns(inputs.size());
+    std::vector<std::span<double>> targets(kernel.outputs.size());
     BindColumns(kernel.names, inputs, results.size(), columns);
     BindColumns(kernel.outputs, outputs, results.size(), targets);
     if (results.empty())
@@ -404,23 +470,18 @@ try
 
     const std::scoped_lock lock(m_impl->gpu->mutex);
     const std::size_t most = std::min(maxRows, results.size());
-    m_impl->Reserve(fixed + width * most, (1 + targets.size()) * most);
-    for (std::size_t first = 0; first < results.size(); first += maxRows)
+    const std::size_t count = (results.size() + maxRows - 1) / maxRows;
+    const auto rows = [&](std::size_t i) { return std::min(maxRows, results.size() - i * maxRows); };
+    auto &parts = m_impl->parts;
+    for (std::size_t i = 0; i < std::min(count, parts.size()); ++i)
+        m_impl->Reserve(parts[i], fixed + width * most, (1 + targets.size()) * most);
+    for (std::size_t i = 0; i <= count; ++i)
     {
-        const std::size_t rows = std::min(maxRows, results.size() - first);
-        m_impl->EvalRows(first, rows, columns, fixed + width * rows, results, targets);
+        if (i < count)
+            m_impl->Start(parts[i % 2], i * maxRows, rows(i), columns, fixed + width * rows(i), targets);
+        if (i > 0)
+            m_impl->Finish(parts[(i - 1) % 2], (i - 1) * maxRows, rows(i - 1), columns, results, targets);
     }
-}
-catch (ParserError &error)
-{
-    error.SetMessages(m_messages);
-    throw;
-}
-catch (const std::bad_alloc &)
-{
-    ParserError error{ErrorContext(ecOUT_OF_MEMORY)};
-    error.SetMessages(m_messages);
-    throw error;
 }
 
 JitWebGpu::JitWebGpu()

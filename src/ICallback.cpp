@@ -97,6 +97,23 @@ void ICallback::SetParent(parent_type *a_pParent)
 {
     assert(a_pParent);
     m_pParent = a_pParent;
+    m_pContext = a_pParent->m_pContext.get();
+}
+
+//------------------------------------------------------------------------------
+/** \brief The settings of the parser, still available after its destruction. */
+const ParserOptions &ICallback::GetOptions() const
+{
+    assert(m_pContext);
+    return m_pContext->options;
+}
+
+//------------------------------------------------------------------------------
+/** \brief The random number generator of the parser, still available after its destruction. */
+std::mt19937_64 &ICallback::GetRandomGenerator() const
+{
+    assert(m_pContext);
+    return m_pContext->GetRandomGenerator();
 }
 
 //------------------------------------------------------------------------------

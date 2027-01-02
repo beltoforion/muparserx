@@ -35,6 +35,7 @@
 
 #include "../ICallback.h"
 #include "../Types.h"
+#include "Batch.h"
 
 namespace mup
 {
@@ -125,14 +126,20 @@ public:
 
 /** \brief Interface for just-in-time compilers.
 
-    Implement this interface to use the library of your choice and activate it with
-    ParserOptions::jit. Copies of a parser share the compiler but own separate programs.
-    Both compilation methods may be called from several threads at the same time.
+    Implement this interface to use the library of your choice and pass it to ParserX::Compile.
+    The compilation methods may be called from several threads at the same time. All of them are
+    optional: what the backend can not do is done by the bytecode.
   */
 class IJit
 {
 public:
     virtual ~IJit() = default;
+
+    /** \brief Name of the backend, returned by Program::GetBackend. Must be valid as long as this object exists. */
+    virtual const char *GetName() const = 0;
+
+    /** \brief Every program owns a copy. */
+    virtual std::unique_ptr<IJit> Clone() const = 0;
 
     /** \brief Create an object generating the code for one expression.
           \return A null pointer if this is not possible, i.e. because the processor is not supported
@@ -146,6 +153,17 @@ public:
         the expression here. A null result selects the normal optimizer and CreateCompiler.
       */
     virtual std::unique_ptr<IJitProgram> CompileExpression(const RPN &, bool /*cse*/) const { return nullptr; }
+
+    /** \brief Optionally compile the expression for many points at once.
+          \throw ParserError with ecBACKEND_UNSUPPORTED if the expression can not be translated
+          \return A null pointer if this backend calculates the points one by one
+
+        Called by ParserX::Compile. Do not modify the tokens, they are not valid after the call.
+      */
+    virtual std::unique_ptr<IBatchProgram> CompileBatch(const RPN &, bool /*optimize*/, bool /*cse*/) const
+    {
+        return nullptr;
+    }
 };
 
 } // namespace mup

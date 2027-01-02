@@ -130,7 +130,7 @@ bool SumOfProducts::Eval(float_type &result)
 }
 
 //---------------------------------------------------------------------------
-void SumOfProducts::CompileJit(const IJit &jit)
+bool SumOfProducts::CompileJit(const IJit &jit)
 {
     // Limit the size of each generated function, including for WebAssembly.
     // Keep partial sums and products at full precision across function boundaries.
@@ -138,7 +138,7 @@ void SumOfProducts::CompileJit(const IJit &jit)
     std::vector<std::shared_ptr<jit_fun_type>> code;
     auto compiler = jit.CreateCompiler();
     if (!compiler)
-        return;
+        return false;
     unsigned count = 0;
     const auto finish = [&]() {
         compiler->Return();
@@ -161,7 +161,7 @@ void SumOfProducts::CompileJit(const IJit &jit)
         if (!op.pFun)
             continue;
         if (count == limit && !next())
-            return;
+            return false;
         compiler->Call(op.pFun, &op.pVal);
         compiler->Store(0, &m_values[i]);
         ++count;
@@ -184,7 +184,7 @@ void SumOfProducts::CompileJit(const IJit &jit)
                 if (!first)
                     compiler->Store(reg, &m_product);
                 if (!next())
-                    return;
+                    return false;
                 if (t)
                     compiler->Load(0, &m_sum);
                 if (!first)
@@ -199,8 +199,10 @@ void SumOfProducts::CompileJit(const IJit &jit)
         if (t)
             compiler->Calc(roADD, 0, 1);
     }
-    if (finish())
-        m_code = std::move(code);
+    if (!finish())
+        return false;
+    m_code = std::move(code);
+    return true;
 }
 
 } // namespace mup

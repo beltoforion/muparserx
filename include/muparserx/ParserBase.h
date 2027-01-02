@@ -55,8 +55,7 @@
 #include "Variable.h"
 #include "Types.h"
 #include "RPN.h"
-#include "RealProgram.h"
-#include "ValueCache.h"
+#include "Program.h"
 
 namespace mup
 {
@@ -97,20 +96,13 @@ struct ParserOptions
 
     /** \brief Start value of the random numbers, without one they are different for each run.
 
-        The same value always creates the same numbers. A copy of the parser starts again.
+        The same value always creates the same numbers. A copy of the parser starts again, its
+        programs share the sequence and must not be evaluated at the same time.
       */
     std::optional<std::uint64_t> seed = std::nullopt;
 
     /** \brief Used by A\b, inv, det and A^-1, nullptr selects the built-in implementation. */
     std::shared_ptr<const ILinAlg> linAlg = nullptr;
-
-    /** \brief Just-in-time compiler for expressions containing only real numbers, nullptr turns it off.
-        \sa IJit, JitSljit, JitCuda
-
-        Generating the code takes some time. This pays off if an expression is evaluated several
-        hundred times. Everything that can not be translated works like before.
-      */
-    std::shared_ptr<const IJit> jit = nullptr;
 
     /** \brief Language of the error messages, i.e. messagesGerman().
 
@@ -122,8 +114,18 @@ struct ParserOptions
     /** \brief Maximum expression length in bytes. Increase only for trusted input. */
     std::size_t maxExpressionLength = 9999;
 
-    /** \brief Reuse common subexpressions within one evaluation. Independent of the choice of JIT. */
+    /** \brief Reuse common subexpressions within one evaluation. Independent of the backend. */
     bool cse = true;
+};
+
+/** \brief Shared by a parser and its programs, which may exist longer. */
+struct ParserContext
+{
+    explicit ParserContext(const ParserOptions &opt);
+    std::mt19937_64 &GetRandomGenerator();
+
+    ParserOptions options;
+    std::unique_ptr<std::mt19937_64> pRandom; ///< Only used if there is a start value
 };
 
 /** \brief Implementation of the parser engine.
@@ -136,9 +138,9 @@ struct ParserOptions
 class ParserXBase
 {
     friend class TokenReader;
+    friend class ICallback;
 
 private:
-    typedef const IValue &(ParserXBase::*parse_function_type)() const;
     static const char *c_DefaultOprt[];
 
 public:
@@ -149,41 +151,22 @@ public:
     ParserXBase &operator=(const ParserXBase &a_Parser);
     virtual ~ParserXBase();
 
-    const IValue &Eval() const;
-    float_type EvalFloat() const;
+    /** \brief Prepare a formula for evaluation.
+          \param expr The formula, syntax errors are reported here
+          \return A program, which does not depend on the parser any more
 
-    /** \brief Compile a separate evaluator for a batch of input points.
-
-        The compiler may use the bytecode during this call only. Parsing a copy keeps
-        the scalar evaluator intact and avoids running the expression to compile it.
+        Without a backend the formula is calculated from its bytecode.
       */
-    template <class Compiler> auto CompileBatch(const Compiler &compiler) const
-    {
-        ParserXBase copy(*this);
-        try
-        {
-            copy.CreateRPN();
-            if (m_options.optimize)
-                copy.m_rpn.FoldConstants();
-            auto program = compiler.Compile(copy.m_rpn, m_options.optimize, m_options.cse);
-            if constexpr (requires { program.SetMessages(m_options.messages); })
-                program.SetMessages(m_options.messages);
-            return program;
-        }
-        catch (ParserError &exc)
-        {
-            if (exc.GetExpr().empty())
-                exc.GetContext().Expr = GetExpr();
-            exc.SetMessages(m_options.messages);
-            throw;
-        }
-        catch (const std::bad_alloc &)
-        {
-            ThrowOutOfMemory();
-        }
-    }
+    Program Compile(const std::string &expr) { return Compile(expr, nullptr); }
 
-    void SetExpr(const std::string &a_sExpr);
+    /** \brief Prepare a formula for evaluation by a backend.
+          \param jit JitSljit, JitWasm, JitCuda, JitWebGpu or your own one. The program keeps a copy of it.
+          \throw ParserError Also if there is no GPU or no driver for it
+
+        The bytecode is used if the backend can not translate the formula. Program::GetBackend tells what was used.
+      */
+    Program Compile(const std::string &expr, const IJit &jit) { return Compile(expr, &jit); }
+
     void AddValueReader(IValueReader *a_pReader);
 
     void AddPackage(IPackage *p);
@@ -220,14 +203,12 @@ public:
     void ClearInfixOprt();
     void ClearPostfixOprt();
     void ClearOprt();
-    void DumpRPN() const;
     void EnableDebugDump(bool bDumpRPN, bool bDumpStack);
 
-    const var_maptype &GetExprVar() const;
+    var_maptype GetExprVar(const std::string &expr) const;
     const var_maptype &GetVar() const;
     const val_maptype &GetConst() const;
     const fun_maptype &GetFun() const;
-    const std::string &GetExpr() const;
 
     void DefineOprtChars(const char *a_szCharset);
     void DefineInfixOprtChars(const char *a_szCharset);
@@ -252,9 +233,7 @@ protected:
 
 private:
     [[noreturn]] void ThrowError(const ErrorContext &err) const;
-    [[noreturn]] void ThrowOutOfMemory() const;
     void ReInit() const;
-    void ClearExpr();
     void CreateRPN() const;
     void StackDump(const Stack<ptr_tok_type> &a_stOprt) const;
 
@@ -270,18 +249,7 @@ private:
     void ApplyOprtShortcut(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyIfElse(Stack<ptr_tok_type> &a_stOpt) const;
     void ApplyRemainingOprt(Stack<ptr_tok_type> &a_stOpt) const;
-    const IValue &ParseFromString() const;
-    const IValue &ParseFromRPN() const;
-    const IValue &EvalReal() const;
-    const IValue &EvalExpression() const;
-    inline const IValue &EvalWithEngine(parse_function_type engine) const;
-
-    /** \brief Pointer to the parser function.
-
-
-      Eval() calls the function whose address is stored there.
-    */
-    mutable parse_function_type m_pParserEngine;
+    Program Compile(const std::string &expr, const IJit *pJit);
 
     /** \brief Managed pointer to the token reader object. */
     std::unique_ptr<TokenReader> m_pTokenReader;
@@ -312,16 +280,10 @@ private:
     */
     mutable bool m_bIsQueryingExprVar = false;
 
-    ParserOptions m_options; ///< Copies of the parser share linAlg and jit
+    std::shared_ptr<ParserContext> m_pContext;
     bool m_bDumpRPN = false;
     bool m_bDumpStack = false;
-    std::unique_ptr<std::mt19937_64> m_pRandom; ///< Only used if there is a start value
 
-    mutable RPN m_rpn;          ///< reverse polish notation
-    mutable RealProgram m_real; ///< Used instead of m_rpn if all values are real numbers
-    mutable Value m_realResult; ///< Result of m_real
-    mutable val_vec_type m_vStackBuffer;
-    mutable std::vector<int> m_vIndexedValues; ///< Stack positions of the values being indexed, required by "end"
-    mutable ValueCache m_cache;                ///< A cache for recycling value items instead of deleting them
+    mutable RPN m_rpn; ///< reverse polish notation of the expression being compiled
 };
 } // namespace mup

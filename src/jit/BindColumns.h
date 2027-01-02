@@ -30,12 +30,12 @@ void BindColumns(const std::vector<std::string> &names, std::span<const Column> 
                             ? names.begin() + i
                             : std::lower_bound(names.begin(), names.end(), column.name);
         if (it == names.end() || *it != column.name)
-            throw ParserError(ErrorContext(ecGPU_UNKNOWN_COLUMN, -1, std::string(column.name)));
+            throw ParserError(ErrorContext(ecUNKNOWN_COLUMN, -1, std::string(column.name)));
         const auto index = it - names.begin();
         if (provided[index])
-            throw ParserError(ErrorContext(ecGPU_DUPLICATE_COLUMN, -1, *it));
+            throw ParserError(ErrorContext(ecDUPLICATE_COLUMN, -1, *it));
         if (column.values.size() != rows && !(std::is_const_v<T> && column.values.size() == 1))
-            throw ParserError(ErrorContext(ecGPU_COLUMN_SIZE, -1, *it));
+            throw ParserError(ErrorContext(ecCOLUMN_SIZE, -1, *it));
         provided[index] = true;
         columns[index] = column.values;
     }

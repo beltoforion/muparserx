@@ -102,8 +102,7 @@ int ParserTester::TestUndefVar()
     // Test 1: No variables defined, test detection of undefined variables
     {
         ParserX p;
-        p.SetExpr("a+b+c+d");
-        const mup::var_maptype &expr_var = p.GetExprVar();
+        const mup::var_maptype expr_var = p.GetExprVar("a+b+c+d");
         const mup::var_maptype &var = p.GetVar();
 
         // The expression contains 4 undefined variables
@@ -126,8 +125,7 @@ int ParserTester::TestUndefVar()
         p.DefineVar("c", Variable(&vVarVal[2]));
         p.DefineVar("d", Variable(&vVarVal[3]));
 
-        p.SetExpr("a+b+c+d");
-        const mup::var_maptype &expr_var = p.GetExprVar();
+        const mup::var_maptype expr_var = p.GetExprVar("a+b+c+d");
         const mup::var_maptype &var = p.GetVar();
 
         // The expression contains 4 undefined variables
@@ -145,8 +143,7 @@ int ParserTester::TestUndefVar()
 
         // Now define the variables and perform the check again
 
-        p.SetExpr("a+b+c+d");
-        const mup::var_maptype &expr_var = p.GetExprVar();
+        const mup::var_maptype expr_var = p.GetExprVar("a+b+c+d");
         const mup::var_maptype &var = p.GetVar();
 
         // The expression contains 4 undefined variables
@@ -240,11 +237,11 @@ int ParserTester::TestErrorCodes()
         for (unsigned package : {pckALL_COMPLEX, pckALL_NON_COMPLEX})
         {
             ParserX p(Options(package));
-            p.SetExpr(szExpr);
+            Program f = p.Compile(szExpr);
             ParserTester::c_iCount++;
             try
             {
-                Value result = p.Eval();
+                Value result = f.Eval();
                 *m_stream << "\n  " << szExpr << " must be an error but returned " << result;
                 iNumErr++;
             }
@@ -267,12 +264,12 @@ int ParserTester::TestErrorCodes()
     for (const auto &sz : szMsg)
     {
         ParserX p;
-        p.SetExpr(sz[0]);
+        Program f = p.Compile(sz[0]);
         ParserTester::c_iCount++;
         std::string sMsg;
         try
         {
-            p.Eval();
+            f.Eval();
         }
         catch (ParserError &e)
         {
@@ -497,11 +494,11 @@ int ParserTester::TestScript()
         p.DefineVar("B", &B);
         p.DefineVar("H", &H);
         p.DefineVar("S", &S);
-        p.SetExpr("alpha = (Zm - Zv)/L;\n"
-                  "H = (Q / (Ks * B * sqrt(alpha)))^(3.0 / 5.0);\n"
-                  "Zc = H + Zv;\n"
-                  "Zd = Zb + Hd;\n"
-                  "S = Zc - Zd");
+        Program f = p.Compile("alpha = (Zm - Zv)/L;\n"
+                              "H = (Q / (Ks * B * sqrt(alpha)))^(3.0 / 5.0);\n"
+                              "Zc = H + Zv;\n"
+                              "Zd = Zb + Hd;\n"
+                              "S = Zc - Zd");
 
         for (float_type flow : {1013, 2000, 1013})
         {
@@ -509,7 +506,7 @@ int ParserTester::TestScript()
             try
             {
                 Q = flow;
-                const float_type last = p.EvalFloat();
+                const float_type last = f.EvalFloat();
                 const float_type h = std::pow(Q / (Ks * B * std::sqrt((Zm - Zv) / L)), (float_type)3 / 5);
 
                 // The documentation lists the results of the first flow rate: 2.142 and -11.358
@@ -702,10 +699,10 @@ int ParserTester::TestMuparser()
                            .optimize = (mode & 2) != 0});
                 for (int i = 0; i < 3; ++i)
                     p.DefineVar(szName[i], (mode & 4) ? Variable(&real[i]) : Variable(&value[i]));
-                p.SetExpr(test.szExpr);
+                Program f = p.Compile(test.szExpr);
 
                 // The first evaluation creates the bytecode
-                for (float_type result : {p.Eval().GetFloat(), p.Eval().GetFloat(), p.EvalFloat()})
+                for (float_type result : {f.Eval().GetFloat(), f.Eval().GetFloat(), f.EvalFloat()})
                 {
                     if (!(std::fabs(result - test.result) <= 1e-5 * std::fabs(test.result)))
                     {

@@ -19,7 +19,6 @@ int base = c.GetOptions().indexBase;
 | `optimize` | `true` | Calculate constant parts only once and evaluate real numbers the fast way |
 | `seed` | - | Start value of the random numbers, without one they are different for each run |
 | `linAlg` | `nullptr` | [Another linear algebra library](#using-another-linear-algebra-library) |
-| `jit` | `nullptr` | [A just-in-time compiler](just-in-time-compiler.md) |
 | `messages` | `messagesEnglish()` | [Language of the error messages](#language-of-the-error-messages) |
 | `maxExpressionLength` | 9999 | Maximum length of an expression in bytes. Increase it only for trusted input. |
 | `cse` | `true` | Calculate repeated parts of an expression only once |
@@ -46,7 +45,7 @@ static constexpr ErrorMessage messagesFrench[] = {
 ParserX p({.messages = messagesFrench});
 ```
 
-Missing texts are English. `static_assert(IsComplete(messagesFrench));` reports them when compiling. The table must exist as long as the parser and its errors. Errors that do not come from a parser are always English, for example `parser.Eval().GetString()` if the result is a number.
+Missing texts are English. `static_assert(IsComplete(messagesFrench));` reports them when compiling. The table must exist as long as the parser, its programs and their errors. Errors that do not come from a parser are always English, for example `program.Eval().GetString()` if the result is a number.
 
 ## Descriptions of the functions
 

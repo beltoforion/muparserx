@@ -37,7 +37,9 @@
 #include "../../operators/OprtNonCmplx.h"
 #include "muparserx/RPN.h"
 #include "muparserx/Variable.h"
+#include "../FindCallback.h"
 #include "WebGpuKernel.h"
+#include "WebGpuProgram.h"
 
 #include <bit>
 #include <cmath>
@@ -49,7 +51,7 @@ namespace mup
 
 // Match the implementation, never a user-supplied identifier. A replacement for "sin"
 // must not silently compile to the sine of the GPU. Only fixed strings enter the kernel.
-static std::string Function(real_fun_type fun, const std::string &a, const std::string &b)
+static std::string Function(const RPN &rpn, real_fun_type fun, const std::string &a, const std::string &b)
 {
     static const std::map<real_fun_type, std::string> calls = {
         {FunSin().GetRealForm().pFun, "f_sin"},     {FunCos().GetRealForm().pFun, "f_cos"},
@@ -84,7 +86,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
     // All values are finite, the CPU calculates the other points
     if (fun == FunIsNan().GetRealForm().pFun || fun == FunIsInf().GetRealForm().pFun)
         return "0.0";
-    throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+    throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED, -1, FindCallback(rpn, fun)));
 }
 
 // WGSL has no f64 and compilers may assume that there is neither infinity nor Nan. All operations
@@ -380,7 +382,7 @@ static std::string Literal(float_type value)
 {
     const float single = static_cast<float>(value);
     if (value != 0 && !std::isnormal(single))
-        throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+        throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED, -1, Value(value).ToString()));
     return "bitcast<f32>(" + std::to_string(std::bit_cast<std::uint32_t>(single)) + "u)";
 }
 
@@ -391,9 +393,10 @@ template <> struct KernelGenerator<JitWebGpu>
     static WebGpuKernel Compile(const RPN &rpn, bool optimize, bool cse);
 };
 
-WebGpuProgram JitWebGpu::Compile(const RPN &rpn, bool optimize, bool cse) const
+std::unique_ptr<IBatchProgram> JitWebGpu::CompileBatch(const RPN &rpn, bool optimize, bool cse) const
 {
-    return WebGpuProgram(m_device, KernelGenerator<JitWebGpu>::Compile(rpn, optimize, cse));
+    // The variables are bound to other values
+    return std::make_unique<WebGpuProgram>(m_device, KernelGenerator<JitWebGpu>::Compile(rpn.Clone(), optimize, cse));
 }
 
 WebGpuKernel KernelGenerator<JitWebGpu>::Compile(const RPN &rpn, bool optimize, bool cse)
@@ -444,17 +447,17 @@ WebGpuKernel KernelGenerator<JitWebGpu>::Compile(const RPN &rpn, bool optimize, 
     RealProgram program;
     std::vector<RealProgram::Statement> statements;
     if (program.BuildTree(rpn, statements) != RealProgram::TreeStatus::ready || !program.m_bPure)
-        throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+        throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
 
     program.m_bCse = cse;
     for (auto &statement : statements)
     {
         if (program.HasCheck(statement.root))
-            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
         if (optimize)
             statement.root = program.Simplify(statement.root);
         if (program.m_nodes[statement.root].nDepth > RealProgram::MAX_DEPTH)
-            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
     }
 
     // Each assignment creates a new temporary. Later reads use that version.
@@ -466,7 +469,7 @@ WebGpuKernel KernelGenerator<JitWebGpu>::Compile(const RPN &rpn, bool optimize, 
     const auto emit = [&](auto &self, int n, Scope &scope, int nesting) -> std::string {
         // The limit of WGSL is 127, if and its block are counted separately
         if (nesting > 60)
-            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
 
         const std::string result = temp(n);
         if (!scope.insert(n).second)
@@ -510,8 +513,8 @@ WebGpuKernel KernelGenerator<JitWebGpu>::Compile(const RPN &rpn, bool optimize, 
         case roSUB: expr = "sub(" + a + ", " + b + ")"; break;
         case roMUL: expr = "mul(" + a + ", " + b + ")"; break;
         case roDIV: expr = "div(" + a + ", " + b + ")"; break;
-        case roFUNCTION: expr = Function(node.pFun, a, b); break;
-        default: throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+        case roFUNCTION: expr = Function(rpn, node.pFun, a, b); break;
+        default: throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
         }
         source += "    let " + result + " = " + expr + ";\n";
         return result;
@@ -542,7 +545,7 @@ WebGpuKernel KernelGenerator<JitWebGpu>::Compile(const RPN &rpn, bool optimize, 
     source += "}\n";
 
     if (!kernel.cpu.Compile(rpn, nullptr, cse))
-        throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
+        throw ParserError(ErrorContext(ecBACKEND_UNSUPPORTED));
     return kernel;
 }
 

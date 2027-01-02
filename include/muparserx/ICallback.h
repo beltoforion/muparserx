@@ -39,6 +39,7 @@
 #pragma once
 
 //--- muParserX framework --------------------------------------------
+#include <random>
 #include <type_traits>
 
 #include "IToken.h"
@@ -128,7 +129,10 @@ public:
     void BindToCache(ValueCache *pCache);
 
 protected:
+    /** \brief The parser, which may no longer exist if a program is evaluated. \sa GetOptions, GetRandomGenerator */
     parent_type *GetParent();
+    const ParserOptions &GetOptions() const;
+    std::mt19937_64 &GetRandomGenerator() const;
     void SetArgc(int argc);
 
     /** \brief Allow the fast evaluation of this callback if all arguments are real numbers.
@@ -222,12 +226,13 @@ private:
     static void Assign(IValue &target, const matrix_type &val);
     static void Assign(IValue &target, const std::string &val);
 
-    parent_type *m_pParent; ///< Pointer to the parser object using this callback
-    int m_nArgc;            ///< Number of this function can take Arguments.
-    int m_nArgsPresent;     ///< Number of arguments actually submitted
-    int m_nRetc;            ///< Maximum number of return values
-    int m_nRetsPresent;     ///< Number of return values requested by the expression
-    ValueCache *m_pCache;   ///< Cache of the parser evaluating this callback (may be null)
+    parent_type *m_pParent;              ///< Pointer to the parser object using this callback
+    ParserContext *m_pContext = nullptr; ///< Exists as long as the parser or the program owning this callback
+    int m_nArgc;                         ///< Number of this function can take Arguments.
+    int m_nArgsPresent;                  ///< Number of arguments actually submitted
+    int m_nRetc;                         ///< Maximum number of return values
+    int m_nRetsPresent;                  ///< Number of return values requested by the expression
+    ValueCache *m_pCache;                ///< Cache of the parser evaluating this callback (may be null)
     RealForm m_realForm;
 }; // class ICallback
 
