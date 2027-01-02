@@ -258,7 +258,8 @@ private:
     std::deque<float_type> m_values;   ///< Constants and intermediate results
     std::vector<Store> m_stores;       ///< Assignments to variables bound to a Value
     int m_nBlockStart = 0;             ///< First instruction of a statement, after a jump or at its target
-    bool m_bCanReuse = true;           ///< All callbacks depend only on their arguments
+    bool m_bPure = true;              ///< All callbacks depend only on their arguments
+    bool m_bCse = true;               ///< The caller allows common subexpression elimination
     bool m_bSimple = false;            ///< No actions, the result of the last instruction is not stored
     bool m_bBool = false;
     std::unique_ptr<IJitProgram> m_expression; ///< Whole expression, used only when m_program is empty

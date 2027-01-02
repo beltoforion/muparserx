@@ -378,7 +378,7 @@ RealProgram::TreeStatus RealProgram::BuildTree(const RPN &rpn, std::vector<State
             }
 
             if (!pFun->IsFlagSet(IToken::flPURE))
-                m_bCanReuse = false;
+                m_bPure = false;
 
             const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
             if (node < 0)
@@ -469,7 +469,7 @@ bool RealProgram::IsSame(int a, int b) const
     if (IsConst(a))
         return x.bBool == y.bBool && SameConstant(*x.pVal, *y.pVal);
 
-    if (x.eOp == roFUNCTION && !m_bCanReuse)
+    if (x.eOp == roFUNCTION && !m_bPure)
         return false;
 
     for (int i = 0; i < x.nArgs; ++i)
@@ -524,13 +524,17 @@ void RealProgram::AddTerm(Sum &sum, float_type factor, int n) const
         return;
     }
 
-    for (Term &term : sum.terms)
+    // IsSame excludes impure function calls but still allows equal variable terms.
+    if (m_bCse)
     {
-        // Terms must not vanish, inf-inf is not zero
-        if (m_bCanReuse && term.factor + factor != 0 && IsSame(term.node, n))
+        for (Term &term : sum.terms)
         {
-            term.factor += factor;
-            return;
+            // Terms must not vanish, inf-inf is not zero
+            if (term.factor + factor != 0 && IsSame(term.node, n))
+            {
+                term.factor += factor;
+                return;
+            }
         }
     }
 
@@ -707,7 +711,7 @@ void RealProgram::SplitIntoFormulas(int n)
   */
 const float_type *RealProgram::AddInstruction(Instruction instr)
 {
-    if (instr.pResult == nullptr && m_bCanReuse)
+    if (instr.pResult == nullptr && m_bCse && m_bPure)
     {
         const int start = std::max(m_nBlockStart, (int)m_program.size() - REUSE_WINDOW);
         for (int i = (int)m_program.size() - 1; i >= start; --i)
@@ -904,7 +908,8 @@ void RealProgram::Reset()
     m_values.clear();
     m_stores.clear();
     m_nBlockStart = 0;
-    m_bCanReuse = true;
+    m_bPure = true;
+    m_bCse = true;
     m_bSimple = false;
     m_bBool = false;
 }
@@ -947,7 +952,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
         }
     }
 
-    m_bCanReuse = cse;
+    m_bCse = cse;
     std::vector<Statement> statements;
     const auto status = BuildTree(rpn, statements);
     if (status == TreeStatus::tooDeep)

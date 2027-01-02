@@ -306,10 +306,10 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     if (status == RealProgram::TreeStatus::tooDeep)
         return compileProducts();
     if (status != RealProgram::TreeStatus::ready || statements.size() != 1 || statements[0].pTarget ||
-        statements[0].pRealTarget || !program.m_bCanReuse || program.HasCheck(statements[0].root))
+        statements[0].pRealTarget || !program.m_bPure || program.HasCheck(statements[0].root))
         throw std::invalid_argument("CUDA requires one real expression without assignments or side effects");
 
-    program.m_bCanReuse = cse;
+    program.m_bCse = cse;
     int root = statements[0].root;
     if (optimize)
         root = program.Simplify(root);

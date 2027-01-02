@@ -522,10 +522,11 @@ int ParserTester::TestJit()
     class Probe : public ICallback
     {
     public:
-        Probe()
+        explicit Probe(bool pure = true)
             : ICallback(cmFUNC, "probe", 1)
         {
-            AddFlags(flPURE);
+            if (pure)
+                AddFlags(flPURE);
             SetRealForm(
                 roFUNCTION,
                 [](const float_type *const *args) {
@@ -560,6 +561,17 @@ int ParserTester::TestJit()
                 calls = 0;
                 check(p.EvalFloat() == 2 * n + 1 && calls == (cse ? 2 : n + 1), "CSE after changing x");
             }
+
+            // A callback without flPURE must run twice. It does not prevent the
+            // optimizer from combining the four x terms, which individually round away.
+            p.RemoveFun("probe");
+            p.DefineFun(new Probe(false));
+            x = 1;
+            y = std::ldexp(float_type(1), std::numeric_limits<float_type>::digits);
+            p.SetExpr("x+probe(y)+x+x+x+probe(y)");
+            calls = 0;
+            check(p.EvalFloat() == 2 * y + (cse ? 4 : 0), "independent terms beside an impure callback");
+            check(calls == 2, "impure calls must not be shared");
         }
     }
 
