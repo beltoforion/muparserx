@@ -44,7 +44,7 @@
 #include <optional>
 #include <random>
 
-#include "IJit.h"
+#include "jit/IJit.h"
 #include "ILinAlg.h"
 #include "IOprt.h"
 #include "IOprtBinShortcut.h"

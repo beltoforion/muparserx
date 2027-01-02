@@ -8,7 +8,7 @@
 #include "muparserx/jit/JitCuda.h"
 #endif
 #ifdef __EMSCRIPTEN__
-#include "JitWasm.h"
+#include "muparserx/jit/JitWasm.h"
 #endif
 
 #include <algorithm>

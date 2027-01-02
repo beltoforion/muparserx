@@ -16,32 +16,16 @@ jobs:
         os: [windows-2022, ubuntu-22.04, macos-latest]
         build_type: [Debug, Release]
         long_double: ['OFF']
-        sljit: ['OFF']
         include:
           - os: ubuntu-22.04
             build_type: Release
             long_double: 'ON'
-            sljit: 'OFF'
-          - os: windows-2022
-            build_type: Release
-            long_double: 'OFF'
-            sljit: 'ON'
-          - os: ubuntu-22.04
-            build_type: Release
-            long_double: 'OFF'
-            sljit: 'ON'
-          - os: macos-latest
-            build_type: Release
-            long_double: 'OFF'
-            sljit: 'ON'
           - os: ubuntu-24.04-arm
             build_type: Release
             long_double: 'OFF'
-            sljit: 'ON'
           - os: windows-11-arm
             build_type: Release
             long_double: 'OFF'
-            sljit: 'ON'
 
     runs-on: ${{ matrix.os }}
 
@@ -50,7 +34,7 @@ jobs:
 
     - name: Build
       run: |
-        cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DMUPARSERX_LONG_DOUBLE=${{ matrix.long_double }} -DMUPARSERX_SLJIT=${{ matrix.sljit }}
+        cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DMUPARSERX_LONG_DOUBLE=${{ matrix.long_double }}
         cmake --build build --config ${{ matrix.build_type }} --parallel 4
 
     - name: Test
@@ -71,3 +55,22 @@ jobs:
 
     - name: Test the packages for Linux distributions
       run: tests/install/package.sh build_package
+
+  wasm:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install Emscripten
+      run: |
+        git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+        "$RUNNER_TEMP/emsdk/emsdk" install 6.0.13
+        "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.13
+
+    - name: Build and test
+      run: |
+        . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+        emcmake cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-fwasm-exceptions -DBUILD_EXAMPLES=OFF
+        cmake --build build --parallel 4
+        ctest --test-dir build --output-on-failure --timeout 600

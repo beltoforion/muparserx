@@ -1,7 +1,9 @@
 // The part of the demo running in WebAssembly: evaluates a formula for a cloud of points.
 
-#include "JitWasm.h"
 #include "muparserx/Parser.h"
+#include "muparserx/jit/JitWasm.h"
+
+#include <emscripten.h>
 
 #include <cmath>
 #include <string>

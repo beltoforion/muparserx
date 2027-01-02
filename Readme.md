@@ -76,12 +76,13 @@ DESTDIR=package cmake --install build --component runtime
 |---|---|
 | `runtime` | `libmuparserx.so.5.0` |
 | `dev` | Headers, files for CMake and pkg-config |
+| `sljit` | Just-in-time compiler: `libmuparserx_sljit.so` with its header and the license of sljit |
 | `cuda` | `libmuparserx_cuda.so` with its header, only with `-DMUPARSERX_CUDA=ON` |
 
 - There are no dependencies apart from the C++ standard library. Nothing is downloaded during the build.
 - Releases with the same major and minor version are binary compatible, the SONAME is `libmuparserx.so.5.0`.
 - `cuda` uses internals of the parser. It must have exactly the same version as `runtime`.
-- `JitSljit.h` requires [sljit](https://github.com/zherczeg/sljit), which is not installed.
+- [sljit](https://github.com/zherczeg/sljit) is included in `third_party/sljit` and compiled into `libmuparserx_sljit.so`.
 
 ## Speed
 

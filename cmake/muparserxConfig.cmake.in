@@ -2,8 +2,18 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/@library_name@Targets.cmake")
 
-# The CUDA backend can be installed separately
-if("cuda" IN_LIST muparserx_FIND_COMPONENTS AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/muparserxCudaTargets.cmake")
+# The just-in-time compilers can be installed separately
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/muparserx_sljitTargets.cmake")
+    include(CMakeFindDependencyMacro)
+    find_dependency(Threads)
+    include("${CMAKE_CURRENT_LIST_DIR}/muparserx_sljitTargets.cmake")
+    set(muparserx_sljit_FOUND TRUE)
+endif()
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/muparserx_wasmTargets.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/muparserx_wasmTargets.cmake")
+    set(muparserx_wasm_FOUND TRUE)
+endif()
+if("cuda" IN_LIST muparserx_FIND_COMPONENTS AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/muparserx_cudaTargets.cmake")
     if(muparserx_FIND_REQUIRED_cuda)
         include(CMakeFindDependencyMacro)
         find_dependency(CUDAToolkit 11.2)
@@ -11,7 +21,7 @@ if("cuda" IN_LIST muparserx_FIND_COMPONENTS AND EXISTS "${CMAKE_CURRENT_LIST_DIR
         find_package(CUDAToolkit 11.2 QUIET)
     endif()
     if(TARGET CUDA::cuda_driver AND TARGET CUDA::nvrtc)
-        include("${CMAKE_CURRENT_LIST_DIR}/muparserxCudaTargets.cmake")
+        include("${CMAKE_CURRENT_LIST_DIR}/muparserx_cudaTargets.cmake")
         set(muparserx_cuda_FOUND TRUE)
     endif()
 endif()

@@ -45,6 +45,9 @@
 #include <thread>
 #include "muparserx/jit/JitSljit.h"
 #endif
+#ifdef MUP_TEST_WASM
+#include "muparserx/jit/JitWasm.h"
+#endif
 
 // The interpreter may use FMA instructions, the last digits of the results differ then
 #if defined(__FMA__) || defined(__AVX2__) || defined(__aarch64__) || defined(_M_ARM64)
@@ -493,6 +496,9 @@ int ParserTester::TestJit()
 #ifdef MUP_TEST_SLJIT
     testDepth(std::make_shared<JitSljit>());
 #endif
+#ifdef MUP_TEST_WASM
+    testDepth(std::make_shared<JitWasm>());
+#endif
 
     // A long product has a small evaluation stack. It must use the requested compiler.
     const auto testLongProduct = [&](const std::shared_ptr<const IJit> &jit, bool cse) {
@@ -526,6 +532,9 @@ int ParserTester::TestJit()
         testLongProduct(std::make_shared<JitPlayback>(2), cse);
 #ifdef MUP_TEST_SLJIT
         testLongProduct(std::make_shared<JitSljit>(), cse);
+#endif
+#ifdef MUP_TEST_WASM
+        testLongProduct(std::make_shared<JitWasm>(), cse);
 #endif
     }
 
@@ -645,6 +654,10 @@ int ParserTester::TestJit()
         std::unique_ptr<IJitCompiler> CreateCompiler() const override { return nullptr; }
     };
     iNumErr += TestJitWith(std::make_shared<JitUnavailable>(), 0, 0);
+
+#ifdef MUP_TEST_WASM
+    iNumErr += TestJitWith(std::make_shared<JitWasm>(), 16, 16);
+#endif
 
 #ifdef MUP_TEST_SLJIT
     // One formula needs 6 registers, there are only 5 on Windows with x64

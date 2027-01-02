@@ -22,8 +22,7 @@ option(BUILD_EXAMPLES "Build the example application" ${top_level})
 option(BUILD_TESTS "Build the tests" ${top_level})
 option(MUPARSERX_INSTALL "Install muparserx" ${top_level})
 option(MUPARSERX_LONG_DOUBLE "Calculate with long double instead of double" OFF)
-option(MUPARSERX_SLJIT "Build sljit and test the just-in-time compiler" OFF)
-option(MUPARSERX_CUDA "Build the CUDA batch evaluator" OFF)
+option(MUPARSERX_CUDA "Build the CUDA backend" OFF)
 
 include(GNUInstallDirs)
 
@@ -33,11 +32,9 @@ set(so_version ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 ########################################################################
 # Library
 ########################################################################
-file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB sources CONFIGURE_DEPENDS src/*.cpp src/jit/*.cpp)
 file(GLOB headers CONFIGURE_DEPENDS include/muparserx/*.h)
-file(GLOB jit_headers CONFIGURE_DEPENDS include/muparserx/jit/*.h)
-set(cuda_header "${CMAKE_CURRENT_SOURCE_DIR}/include/muparserx/jit/JitCuda.h")
-list(REMOVE_ITEM jit_headers "${cuda_header}")
+set(jit_headers include/muparserx/jit/IJit.h include/muparserx/jit/Batch.h)
 add_library(muparserx ${sources} ${headers} ${jit_headers})
 add_library(muparserx::muparserx ALIAS muparserx)
 
@@ -78,24 +75,70 @@ endif()
 target_link_libraries(muparserx PRIVATE $<BUILD_INTERFACE:muparserx_options>)
 
 ########################################################################
-# sljit, required by programs using JitSljit.h but not by muparserx itself
+# Just-in-time compilers. Each of them is a separate library, muparserx itself does not depend on them.
 ########################################################################
-if(MUPARSERX_SLJIT)
-    if(MUPARSERX_LONG_DOUBLE)
-        message(FATAL_ERROR "MUPARSERX_SLJIT can not be combined with MUPARSERX_LONG_DOUBLE")
-    endif()
+set(config_dir ${CMAKE_INSTALL_LIBDIR}/cmake/${library_name})
 
+# add_jit(<name> <header> <sources>...) creates the target muparserx::<name> and its installation component
+function(add_jit name header)
+    set(target muparserx_${name})
+    add_library(${target} ${ARGN} include/muparserx/jit/${header})
+    add_library(muparserx::${name} ALIAS ${target})
+    set_target_properties(${target} PROPERTIES
+        EXPORT_NAME ${name}
+        CXX_EXTENSIONS OFF
+        C_VISIBILITY_PRESET hidden
+        POSITION_INDEPENDENT_CODE ON
+        WINDOWS_EXPORT_ALL_SYMBOLS ON
+        VERSION ${PROJECT_VERSION}
+        SOVERSION ${so_version})
+    target_link_libraries(${target} PUBLIC muparserx::muparserx PRIVATE $<BUILD_INTERFACE:muparserx_options>)
+
+    if(MUPARSERX_INSTALL)
+        install(TARGETS ${target} EXPORT ${target}Targets
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT ${name}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT ${name}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT ${name})
+        install(FILES include/muparserx/jit/${header}
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx/jit COMPONENT ${name})
+        install(EXPORT ${target}Targets NAMESPACE muparserx:: DESTINATION ${config_dir} COMPONENT ${name})
+    else()
+        # A project containing muparserx builds only what it uses
+        set_target_properties(${target} PROPERTIES EXCLUDE_FROM_ALL ON)
+    endif()
+endfunction()
+
+if(EMSCRIPTEN AND NOT MUPARSERX_LONG_DOUBLE)
+    add_jit(wasm JitWasm.h src/jit/wasm/JitWasm.cpp)
+    target_link_options(muparserx_wasm INTERFACE -sALLOW_TABLE_GROWTH)
+elseif(NOT MUPARSERX_LONG_DOUBLE)
     enable_language(C)
-    find_package(Threads REQUIRED)
-    add_library(muparserx_sljit STATIC third_party/sljit/sljit_src/sljitLir.c)
-    target_include_directories(muparserx_sljit SYSTEM PUBLIC third_party/sljit/sljit_src)
-    target_compile_definitions(muparserx_sljit PUBLIC SLJIT_CONFIG_AUTO=1 SLJIT_DEBUG=0 SLJIT_VERBOSE=0)
-    target_link_libraries(muparserx_sljit PUBLIC Threads::Threads)
+
+    # sljit can not be compiled for processors it does not support
+    include(CheckCSourceCompiles)
+    set(CMAKE_REQUIRED_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/sljit/sljit_src)
+    set(CMAKE_REQUIRED_DEFINITIONS -DSLJIT_CONFIG_AUTO=1)
+    check_c_source_compiles("#include <sljitLir.h>\nint main(void) { return 0; }" MUPARSERX_HAS_SLJIT)
+    unset(CMAKE_REQUIRED_INCLUDES)
+    unset(CMAKE_REQUIRED_DEFINITIONS)
+
+    if(MUPARSERX_HAS_SLJIT)
+        find_package(Threads REQUIRED)
+        set(sljit_source third_party/sljit/sljit_src/sljitLir.c)
+        add_jit(sljit JitSljit.h src/jit/sljit/JitSljit.cpp ${sljit_source})
+        target_include_directories(muparserx_sljit SYSTEM PRIVATE third_party/sljit/sljit_src)
+        target_compile_definitions(muparserx_sljit PRIVATE SLJIT_CONFIG_AUTO=1 SLJIT_DEBUG=0 SLJIT_VERBOSE=0)
+        target_link_libraries(muparserx_sljit PRIVATE Threads::Threads)
+        if(NOT MSVC)
+            set_source_files_properties(${sljit_source} PROPERTIES COMPILE_OPTIONS -w)
+        endif()
+        if(MUPARSERX_INSTALL)
+            install(FILES third_party/sljit/LICENSE DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE.sljit COMPONENT sljit)
+        endif()
+    endif()
 endif()
 
-########################################################################
-# CUDA kernels are compiled at runtime. Only the optional target needs the toolkit.
-########################################################################
+# The kernels are compiled at runtime. Only this target needs the toolkit.
 if(MUPARSERX_CUDA)
     if(MUPARSERX_LONG_DOUBLE)
         message(FATAL_ERROR "MUPARSERX_CUDA can not be combined with MUPARSERX_LONG_DOUBLE")
@@ -104,17 +147,8 @@ if(MUPARSERX_CUDA)
     if(NOT TARGET CUDA::cuda_driver OR NOT TARGET CUDA::nvrtc)
         message(FATAL_ERROR "MUPARSERX_CUDA requires the CUDA driver library and NVRTC")
     endif()
-    add_library(muparserx_cuda src/jit/cuda/JitCuda.cpp src/jit/cuda/CudaProgram.cpp ${cuda_header})
-    add_library(muparserx::cuda ALIAS muparserx_cuda)
-    set_target_properties(muparserx_cuda PROPERTIES
-        EXPORT_NAME cuda
-        CXX_EXTENSIONS OFF
-        POSITION_INDEPENDENT_CODE ON
-        WINDOWS_EXPORT_ALL_SYMBOLS ON
-        VERSION ${PROJECT_VERSION}
-        SOVERSION ${so_version})
-    target_link_libraries(muparserx_cuda PUBLIC muparserx::muparserx
-        PRIVATE CUDA::cuda_driver CUDA::nvrtc $<BUILD_INTERFACE:muparserx_options>)
+    add_jit(cuda JitCuda.h src/jit/cuda/JitCuda.cpp src/jit/cuda/CudaProgram.cpp)
+    target_link_libraries(muparserx_cuda PRIVATE CUDA::cuda_driver CUDA::nvrtc)
 endif()
 
 ########################################################################
@@ -123,17 +157,17 @@ endif()
 if(top_level AND NOT MUPARSERX_LONG_DOUBLE)
     add_executable(long_expression_benchmark EXCLUDE_FROM_ALL benchmarks/LongExpression.cpp)
     target_link_libraries(long_expression_benchmark PRIVATE muparserx::muparserx muparserx_options)
-    if(MUPARSERX_SLJIT)
-        target_link_libraries(long_expression_benchmark PRIVATE muparserx_sljit)
+    if(TARGET muparserx_sljit)
+        target_link_libraries(long_expression_benchmark PRIVATE muparserx::sljit)
         target_compile_definitions(long_expression_benchmark PRIVATE MUP_BENCH_SLJIT)
     endif()
     if(MUPARSERX_CUDA)
         target_link_libraries(long_expression_benchmark PRIVATE muparserx::cuda)
         target_compile_definitions(long_expression_benchmark PRIVATE MUP_BENCH_CUDA)
     endif()
-    if(EMSCRIPTEN)
-        target_include_directories(long_expression_benchmark PRIVATE sample/sample-wasm)
-        target_link_options(long_expression_benchmark PRIVATE -sNODERAWFS=1 -sALLOW_TABLE_GROWTH -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=2MB)
+    if(TARGET muparserx_wasm)
+        target_link_libraries(long_expression_benchmark PRIVATE muparserx::wasm)
+        target_link_options(long_expression_benchmark PRIVATE -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=2MB)
     endif()
 endif()
 
@@ -153,9 +187,16 @@ if(BUILD_TESTS)
         add_test(NAME muparserx_cuda_test COMMAND muparserx_cuda_test)
         set_tests_properties(muparserx_cuda_test PROPERTIES SKIP_RETURN_CODE 77)
     endif()
-    if(MUPARSERX_SLJIT)
-        target_link_libraries(muparserx_test PRIVATE muparserx_sljit)
+    if(TARGET muparserx_sljit)
+        target_link_libraries(muparserx_test PRIVATE muparserx::sljit Threads::Threads)
         target_compile_definitions(muparserx_test PRIVATE MUP_TEST_SLJIT)
+    endif()
+    if(TARGET muparserx_wasm)
+        target_link_libraries(muparserx_test PRIVATE muparserx::wasm)
+        target_compile_definitions(muparserx_test PRIVATE MUP_TEST_WASM)
+    endif()
+    if(EMSCRIPTEN)
+        target_link_options(muparserx_test PRIVATE -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=2MB)
     endif()
 endif()
 
@@ -163,11 +204,10 @@ endif()
 # Installation, the components are
 #   runtime  shared library
 #   dev      headers, static library and the files for CMake and pkg-config
-#   cuda     everything belonging to muparserx_cuda
+#   sljit    everything belonging to muparserx_sljit, likewise cuda and wasm
 ########################################################################
 if(MUPARSERX_INSTALL)
     include(CMakePackageConfigHelpers)
-    set(config_dir ${CMAKE_INSTALL_LIBDIR}/cmake/${library_name})
 
     install(TARGETS muparserx EXPORT muparserxTargets
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT runtime NAMELINK_COMPONENT dev
@@ -177,14 +217,6 @@ if(MUPARSERX_INSTALL)
     install(FILES ${jit_headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx/jit COMPONENT dev)
     install(EXPORT muparserxTargets NAMESPACE ${library_name}:: FILE ${library_name}Targets.cmake
         DESTINATION ${config_dir} COMPONENT dev)
-    if(MUPARSERX_CUDA)
-        install(TARGETS muparserx_cuda EXPORT muparserxCudaTargets
-            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT cuda
-            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT cuda
-            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT cuda)
-        install(FILES ${cuda_header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx/jit COMPONENT cuda)
-        install(EXPORT muparserxCudaTargets NAMESPACE muparserx:: DESTINATION ${config_dir} COMPONENT cuda)
-    endif()
 
     configure_package_config_file(cmake/muparserxConfig.cmake.in ${library_name}Config.cmake
         INSTALL_DESTINATION ${config_dir})

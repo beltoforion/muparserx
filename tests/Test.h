@@ -34,7 +34,7 @@
 #include <numeric> // for accumulate
 #include "muparserx/Parser.h"
 #include "muparserx/OprtBinCommon.h"
-#include "muparserx/IJit.h"
+#include "muparserx/jit/IJit.h"
 
 namespace mup
 {

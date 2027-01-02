@@ -22,6 +22,7 @@ for variant in muparserx:OFF muparserxl:ON; do
     cmake --install "$work/$name" --component runtime
     cmake --install "$work/$name" --component dev
 done
+cmake --install "$work/muparserx" --component sljit
 
 # Test both variants after both are installed, they must not overwrite each other
 for name in muparserx muparserxl; do

@@ -9,10 +9,12 @@
   - Long sums of products now work in the real evaluator and JIT without increasing the recursion limit for nested expressions.
   - Single assignments to variables bound to `double` run faster.
   - Sums of short products can reuse pure unary function calls across terms and run in a single loop after simplification.
-  - The just-in-time compilers moved into a folder: `muparserx/JitSljit.h` is now `muparserx/jit/JitSljit.h`.
+  - Everything belonging to just-in-time compilers moved into a folder: `muparserx/JitSljit.h` is now `muparserx/jit/JitSljit.h` and `muparserx/IJit.h` is `muparserx/jit/IJit.h`.
+  - `JitSljit` is a library now: link `muparserx::sljit` instead of `muparserx_sljit`. It contains sljit and is installed too. The CMake option `MUPARSERX_SLJIT` was removed.
+  - `JitWasm`, the just-in-time compiler for WebAssembly, is no longer a part of the demo only. Link `muparserx::wasm` with Emscripten.
   - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, their codes `ecGPU_*` do not depend on the backend.
   - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
-  - The installation is divided into the components `runtime`, `dev` and `cuda`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
+  - The installation is divided into the components `runtime`, `dev`, `sljit` and `cuda`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
   - With `MUPARSERX_LONG_DOUBLE` the package for CMake and pkg-config is named `muparserxl` too, the target is `muparserxl::muparserxl`. Both variants can be installed at the same time.
   - The `long_expression_benchmark` target compares evaluation paths with and without common subexpression elimination.
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.
@@ -292,17 +294,15 @@ p.SetExpr("x*(x+1)/1000");
 
 `Eval` and `EvalFloat` use the generated code automatically.
 
-Your program has to be linked with sljit. If muparserx is a part of your CMake project:
+Link the library `muparserx::sljit` in addition. sljit is a part of it:
 
 ```cmake
-set(MUPARSERX_SLJIT ON)
-add_subdirectory(muparserx)
-
-add_executable(myapp main.cpp)
-target_link_libraries(myapp PRIVATE muparserx::muparserx muparserx_sljit)
+target_link_libraries(myapp PRIVATE muparserx::sljit)
 ```
 
-Without CMake, or if muparserx is installed, compile the C file `third_party/sljit/sljit_src/sljitLir.c` as a part of your program. Add its folder to the include path and define `SLJIT_CONFIG_AUTO=1` and `SLJIT_DEBUG=0` for this file and for all files including `JitSljit.h`. The license of sljit (BSD 2-Clause) requires its copyright notice in the documentation of your program.
+Without CMake add the files `src/jit/sljit/JitSljit.cpp` and `third_party/sljit/sljit_src/sljitLir.c` to your program. Both need the define `SLJIT_CONFIG_AUTO=1` and the include path `third_party/sljit/sljit_src`. The license of sljit (BSD 2-Clause) requires its copyright notice in the documentation of your program.
+
+Programs compiled with Emscripten use `JitWasm` from `muparserx/jit/JitWasm.h` and the library `muparserx::wasm` instead. It creates WebAssembly in the browser or in Node.js.
 
 For all other libraries implement the interface `IJit`.
 

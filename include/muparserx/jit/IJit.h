@@ -33,8 +33,8 @@
 
 #include <memory>
 
-#include "ICallback.h"
-#include "Types.h"
+#include "../ICallback.h"
+#include "../Types.h"
 
 namespace mup
 {

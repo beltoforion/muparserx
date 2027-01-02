@@ -31,132 +31,23 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-/** \file
-    \brief Adapter for the just-in-time compiler sljit (https://github.com/zherczeg/sljit).
+#include "IJit.h"
 
-  This file is not used by muparserx itself. Include it in your own code if you
-  want to use sljit and add its source file sljitLir.c to your project:
+namespace mup
+{
+
+/** \brief Just-in-time compiler for x86 and ARM64 based on sljit (https://github.com/zherczeg/sljit).
+
+    Link muparserx::sljit, which contains sljit.
 
   \code
     ParserX p({.jit = std::make_shared<JitSljit>()});
   \endcode
 */
-
-#include <memory>
-#include <new>
-#include <type_traits>
-#include <vector>
-
-#include <sljitLir.h>
-
-#include "../IJit.h"
-
-namespace mup
-{
-
-static_assert(std::is_same_v<float_type, double>, "sljit does not support long double");
-
-//------------------------------------------------------------------------------
-/** \brief Just-in-time compiler based on sljit. */
 class JitSljit : public IJit
 {
 public:
-    std::unique_ptr<IJitCompiler> CreateCompiler() const override { return std::make_unique<Compiler>(); }
-
-private:
-    class Compiler : public IJitCompiler
-    {
-    public:
-        Compiler()
-            : m_pComp(sljit_create_compiler(nullptr), &sljit_free_compiler)
-        {
-            if (m_pComp == nullptr)
-                throw std::bad_alloc();
-
-            sljit_emit_enter(Get(), 0, SLJIT_ARGS1(F64, P_R), 2 | SLJIT_ENTER_FLOAT(NUM_REGISTERS), 0, 0);
-        }
-
-        int GetRegisterCount() const override { return NUM_REGISTERS; }
-
-        void Load(int reg, const float_type *pVal) override
-        {
-            sljit_emit_fop1(Get(), SLJIT_MOV_F64, SLJIT_FR(reg), 0, SLJIT_MEM0(), (sljit_sw)pVal);
-        }
-
-        void Store(int reg, float_type *pVal) override
-        {
-            sljit_emit_fop1(Get(), SLJIT_MOV_F64, SLJIT_MEM0(), (sljit_sw)pVal, SLJIT_FR(reg), 0);
-        }
-
-        void Calc(ERealOp op, int reg, int src) override
-        {
-            sljit_emit_fop2(Get(), GetOperation(op), SLJIT_FR(reg), 0, SLJIT_FR(reg), 0, SLJIT_FR(src), 0);
-        }
-
-        void Calc(ERealOp op, int reg, const float_type *pVal) override
-        {
-            sljit_emit_fop2(Get(), GetOperation(op), SLJIT_FR(reg), 0, SLJIT_FR(reg), 0, SLJIT_MEM0(), (sljit_sw)pVal);
-        }
-
-        void Call(real_fun_type pFun, const float_type *const *pArg) override
-        {
-            sljit_emit_op1(Get(), SLJIT_MOV_P, SLJIT_R0, 0, SLJIT_IMM, (sljit_sw)pArg);
-            sljit_emit_icall(Get(), SLJIT_CALL, SLJIT_ARGS1(F64, P), SLJIT_IMM, SLJIT_FUNC_ADDR(pFun));
-        }
-
-        int Jump(ECondition cond) override
-        {
-            static const float_type zero = 0;
-            sljit_jump *pJump = nullptr;
-            switch (cond)
-            {
-            case jcALWAYS: pJump = sljit_emit_jump(Get(), SLJIT_JUMP); break;
-            case jcNAN: pJump = sljit_emit_fcmp(Get(), SLJIT_UNORDERED, SLJIT_FR0, 0, SLJIT_FR0, 0); break;
-            case jcZERO:
-            case jcNOT_ZERO:
-                pJump = sljit_emit_fcmp(Get(), cond == jcZERO ? SLJIT_ORDERED_EQUAL : SLJIT_UNORDERED_OR_NOT_EQUAL,
-                                        SLJIT_FR0, 0, SLJIT_MEM0(), (sljit_sw)&zero);
-                break;
-            }
-
-            m_jumps.push_back(pJump);
-            return (int)m_jumps.size() - 1;
-        }
-
-        void SetJumpTarget(int jump) override { sljit_set_label(m_jumps[jump], sljit_emit_label(Get())); }
-
-        void Return() override { sljit_emit_return(Get(), SLJIT_MOV_F64, SLJIT_FR0, 0); }
-
-        std::shared_ptr<jit_fun_type> Finish() override
-        {
-            // Returns a null pointer too if one of the previous operations failed
-            void *pCode = sljit_generate_code(Get(), 0, nullptr);
-            if (pCode == nullptr)
-                return nullptr;
-
-            return {reinterpret_cast<jit_fun_type *>(pCode),
-                    [pCode](jit_fun_type *) { sljit_free_code(pCode, nullptr); }};
-        }
-
-    private:
-        static constexpr int NUM_REGISTERS = SLJIT_NUMBER_OF_SCRATCH_FLOAT_REGISTERS;
-
-        sljit_compiler *Get() const { return m_pComp.get(); }
-
-        static sljit_s32 GetOperation(ERealOp op)
-        {
-            switch (op)
-            {
-            case roADD: return SLJIT_ADD_F64;
-            case roSUB: return SLJIT_SUB_F64;
-            case roMUL: return SLJIT_MUL_F64;
-            default: return SLJIT_DIV_F64;
-            }
-        }
-
-        std::unique_ptr<sljit_compiler, void (*)(sljit_compiler *)> m_pComp;
-        std::vector<sljit_jump *> m_jumps;
-    };
+    std::unique_ptr<IJitCompiler> CreateCompiler() const override;
 };
 
 } // namespace mup

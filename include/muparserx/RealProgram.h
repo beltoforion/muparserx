@@ -39,7 +39,7 @@
 #include <vector>
 
 #include "ICallback.h"
-#include "IJit.h"
+#include "jit/IJit.h"
 #include "Types.h"
 #include "Value.h"
 

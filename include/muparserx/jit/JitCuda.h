@@ -40,7 +40,7 @@
 
 #include "../ErrorMessages.h"
 #include "Batch.h"
-#include "../IJit.h"
+#include "IJit.h"
 
 namespace mup
 {

@@ -15,7 +15,6 @@ Open `build-demo/muparserx-demo.html` in a browser.
 | File | |
 |---|---|
 | `kernel.cpp` | Connects muparserx with the page |
-| `JitWasm.h` | Just-in-time compiler for WebAssembly, an implementation of `IJit` |
 | `worker.js` | Runs the calculation in several threads |
 | `page.html` | User interface and graphics |
 

@@ -11,7 +11,7 @@ It evaluates one expression containing 2,000 products of 600 factors.
 ```bash
 curl -fL https://github.com/openturns/openturns/files/3857585/formula.zip -o formula.zip
 unzip formula.zip formula.txt
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUPARSERX_SLJIT=ON -DMUPARSERX_CUDA=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUPARSERX_CUDA=ON
 cmake --build build --target long_expression_benchmark
 ./build/long_expression_benchmark formula.txt interpreter off original
 for variant in original unique; do

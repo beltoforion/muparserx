@@ -40,7 +40,7 @@
 #include <utility>
 #include <vector>
 
-#include "muparserx/IJit.h"
+#include "muparserx/jit/IJit.h"
 
 namespace mup
 {
