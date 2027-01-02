@@ -43,7 +43,7 @@
 #include <map>
 #include <optional>
 #include <set>
-#include <stdexcept>
+#include "muparserx/Error.h"
 
 namespace mup
 {
@@ -82,7 +82,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
         return it->second + "(" + a + (b.empty() ? "" : ", " + b) + ")";
     if (const auto it = comparisons.find(fun); it != comparisons.end())
         return a + " " + it->second + " " + b;
-    throw std::invalid_argument("CUDA does not support this callback");
+    throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
 }
 
 // Preserve muparserx conventions for small powers, signs of zero and NaN.
@@ -241,10 +241,11 @@ std::unique_ptr<IJitProgram> JitCuda::CompileExpression(const RPN &rpn, bool cse
         scalar->gpu.emplace(Compile(rpn, true, cse, scalar.get()));
         return scalar;
     }
-    catch (const std::invalid_argument &)
+    catch (const ParserError &error)
     {
-        // Unsupported expressions use the normal CPU path. Driver errors still propagate.
-        return nullptr;
+        if (error.GetCode() == ecCUDA_UNSUPPORTED)
+            return nullptr;
+        throw;
     }
 }
 
@@ -278,7 +279,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
             {
                 const auto *value = var->GetPtr()->AsValue();
                 if (!value)
-                    throw std::invalid_argument("CUDA requires scalar inputs");
+                    throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
                 column.data = value->GetRealPtr();
                 scalar->types.push_back(value->GetTypePtr());
             }
@@ -300,7 +301,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     const auto compileProducts = [&]() {
         SumOfProducts plan;
         if (!plan.Build(rpn, optimize && cse))
-            throw std::invalid_argument("CUDA expression too deep");
+            throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
         std::vector<std::uint32_t> table;
         const auto source = ProductKernel(plan, indices, table);
         return CudaProgram(m_device, source, std::move(names), table, plan.operands.size(), plan.offsets.size() - 1);
@@ -313,7 +314,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
         return compileProducts();
     if (status != RealProgram::TreeStatus::ready || statements.size() != 1 || statements[0].pTarget ||
         statements[0].pRealTarget || !program.m_bPure || program.HasCheck(statements[0].root))
-        throw std::invalid_argument("CUDA requires one real expression without assignments or side effects");
+        throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
 
     program.m_bCse = cse;
     int root = statements[0].root;
@@ -375,7 +376,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
         case roMUL: expr = a + " * " + b; break;
         case roDIV: expr = a + " / " + b; break;
         case roFUNCTION: expr = Function(node.pFun, a, b); break;
-        default: throw std::invalid_argument("Unsupported CUDA operation");
+        default: throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
         }
         source += "    const double " + result + " = " + expr + ";\n";
         return result;

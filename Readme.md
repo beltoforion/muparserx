@@ -145,7 +145,7 @@ int main()
 
 Changing the expression discards the program. Each parser copy compiles its own program.
 Unsupported expressions use the CPU. If a bound value temporarily changes to a non-real type,
-the interpreter handles that call. Device and compiler errors propagate as `std::runtime_error`.
+the interpreter handles that call. Device and compiler errors propagate as `ParserError` with the driver or compiler diagnostic.
 Setting `optimize = false` disables the JIT. Setting `cse = false` keeps it active.
 
 ### Explicit batches
@@ -177,7 +177,7 @@ It can outlive the parser. Use a separate program for each concurrent evaluation
 - A single expression can use real arithmetic, common math functions, comparisons, logical
   operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
 - Explicit batch compilation rejects unsupported expressions such as assignments, matrices,
-  random numbers and custom callbacks with `std::invalid_argument`.
+  random numbers and custom callbacks with `ParserError` (`ecCUDA_UNSUPPORTED`).
 - `CompileBatch()` leaves the parser's scalar backend unchanged.
 
 ## Documentation

@@ -458,6 +458,18 @@ int ParserTester::TestJit()
         check(parser.EvalFloat() == 7, "scalar evaluation after batch compilation");
     }
 
+    // A standalone batch program must retain the parser's translations after compilation.
+    struct BatchMessages
+    {
+        ParserError Compile(const RPN &, bool, bool) const { return ParserError(ErrorContext(ecINTERNAL_ERROR)); }
+    };
+    {
+        const ErrorMessage messages[] = {{ecINTERNAL_ERROR, "batch translation"}};
+        ParserX parser({.messages = messages});
+        parser.SetExpr("1");
+        check(parser.CompileBatch(BatchMessages{}).GetMsg() == "batch translation", "batch error messages");
+    }
+
     // At depth 500 the normal optimizer can combine 499 copies of x. Adding
     // them individually, as in the deeper iterative path, rounds each one away.
     const auto testDepth = [&](const std::shared_ptr<const IJit> &jit) {

@@ -54,8 +54,9 @@ template <class F> static void Reject(F test, const std::string &message)
     {
         test();
     }
-    catch (const std::invalid_argument &)
+    catch (const ParserError &error)
     {
+        Check(!error.GetMsg().empty(), "missing error message");
         return;
     }
     throw std::runtime_error("Expected rejection of " + message);
@@ -97,6 +98,19 @@ static void TestUnsupported()
         expression += "*sin(x)";
     parser.SetExpr(expression);
     Reject([&] { parser.CompileBatch(JitCuda()); }, "custom sin in a long product");
+
+    ParserX translated({.messages = messagesGerman()});
+    translated.SetExpr("rand()");
+    try
+    {
+        translated.CompileBatch(JitCuda());
+        Check(false, "unsupported CUDA function");
+    }
+    catch (const ParserError &error)
+    {
+        Check(error.GetCode() == ecCUDA_UNSUPPORTED && error.GetExpr() == "rand()" &&
+                  error.GetMsg().starts_with("Dieser Ausdruck"), "translated compilation error");
+    }
 
     ParserX complex(pckALL_COMPLEX);
     complex.DefineVar("x", &x);
@@ -154,9 +168,9 @@ static void TestScalar()
         {
             invalid.EvalFloat();
         }
-        catch (const std::runtime_error &)
+        catch (const ParserError &error)
         {
-            failed = true;
+            failed = error.GetCode() == ecCUDA_DRIVER && !error.GetMsg().empty();
         }
         Check(failed, "invalid CUDA device");
     }
@@ -166,7 +180,7 @@ static void TestBatch()
 {
     auto program = [] {
         double x = 3;
-        ParserX parser;
+        ParserX parser({.messages = messagesGerman()});
         parser.DefineVar("x", &x);
         parser.DefineVar("y", &x);
         parser.SetExpr("x - 2*y");
@@ -195,6 +209,16 @@ static void TestBatch()
     Reject([&] { program.Eval({{"x", a}, {"x", a}}, b); }, "duplicate column");
     Reject([&] { program.Eval({{"x", a}, {"z", a}}, b); }, "unknown column");
     Reject([&] { program.Eval({{"x", a}, {"y", {}}}, b); }, "short column");
+    try
+    {
+        program.Eval({{"x", a}, {"bad", b}}, b);
+        Check(false, "unknown CUDA column");
+    }
+    catch (const ParserError &error)
+    {
+        Check(error.GetCode() == ecCUDA_UNKNOWN_COLUMN && error.GetToken() == "bad" &&
+                  error.GetMsg() == "Unbekannte CUDA-Spalte 'bad'.", "translation after parser destruction");
+    }
     program.Eval({{"x", a}, {"y", b}}, a);
     Check(a[0] == -5 && a[1] == -6, "in-place results");
 

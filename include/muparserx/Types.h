@@ -430,6 +430,17 @@ enum class EErrorCodes
     ecINVALID_INDEX_BASE = 64,     ///< ParserOptions::indexBase is neither 0 nor 1
     ecVARIABLE_WITHOUT_VALUE = 65, ///< A variable is read before a value was assigned to it
 
+    ecCUDA_UNSUPPORTED = 66,
+    ecCUDA_DRIVER = 67,
+    ecCUDA_COMPILER = 68,
+    ecCUDA_ARCH = 69,
+    ecCUDA_EMPTY = 70,
+    ecCUDA_COLUMN_COUNT = 71,
+    ecCUDA_UNKNOWN_COLUMN = 72,
+    ecCUDA_DUPLICATE_COLUMN = 73,
+    ecCUDA_COLUMN_SIZE = 74,
+    ecCUDA_TOO_LARGE = 75,
+
     // The last two are special entries
     ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes
     ecUNDEFINED = -1 ///< Undefined message, placeholder to detect unassigned error messages

@@ -167,12 +167,21 @@ public:
             copy.CreateRPN();
             if (m_options.optimize)
                 copy.m_rpn.FoldConstants();
-            return compiler.Compile(copy.m_rpn, m_options.optimize, m_options.cse);
+            auto program = compiler.Compile(copy.m_rpn, m_options.optimize, m_options.cse);
+            if constexpr (requires { program.SetMessages(m_options.messages); })
+                program.SetMessages(m_options.messages);
+            return program;
         }
         catch (ParserError &exc)
         {
+            if (exc.GetExpr().empty())
+                exc.GetContext().Expr = GetExpr();
             exc.SetMessages(m_options.messages);
             throw;
+        }
+        catch (const std::bad_alloc &)
+        {
+            ThrowOutOfMemory();
         }
     }
 

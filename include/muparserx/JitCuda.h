@@ -39,6 +39,7 @@
 #include <string_view>
 #include <vector>
 
+#include "ErrorMessages.h"
 #include "IJit.h"
 
 namespace mup
@@ -73,7 +74,10 @@ public:
     }
 
 private:
+    friend class ParserXBase;
     friend class JitCuda;
+    void SetMessages(std::span<const ErrorMessage> messages) { m_messages = messages; }
+    std::span<const ErrorMessage> m_messages;
     CudaProgram(int device, const std::string &source, std::vector<std::string> names,
                 std::span<const std::uint32_t> table = {}, unsigned operands = 0, unsigned terms = 0);
     void EvalColumns(std::span<const double *const> columns, std::span<double> results);
