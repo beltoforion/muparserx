@@ -325,8 +325,9 @@ void ParserXBase::InitTokenReader() { m_pTokenReader.reset(new TokenReader(this)
 float_type ParserXBase::EvalFloat() const
 {
     float_type result;
-    const bool bTryReal = m_real.IsValid() && !m_real.IsBool();
-    if (bTryReal && m_real.Eval(result))
+    // Inline the instruction loop. Whole-expression programs use the selected engine below.
+    const bool bTryReal = m_real.HasInstructions() && !m_real.IsBool();
+    if (bTryReal && m_real.EvalInstructions(result))
         return result;
 
     // If real evaluation failed, run the general engine directly for this call only.
@@ -351,7 +352,18 @@ float_type ParserXBase::EvalFloat() const
 const IValue &ParserXBase::EvalReal() const
 {
     float_type result;
-    if (!m_real.Eval(result))
+    if (!m_real.EvalInstructions(result))
+        return ParseFromRPN();
+
+    m_realResult.SetScalar(result, m_real.IsBool());
+    return m_realResult;
+}
+
+//---------------------------------------------------------------------------
+const IValue &ParserXBase::EvalExpression() const
+{
+    float_type result;
+    if (!m_real.EvalExpression(result))
         return ParseFromRPN();
 
     m_realResult.SetScalar(result, m_real.IsBool());
@@ -1092,7 +1104,10 @@ const IValue &ParserXBase::ParseFromString() const
     // The result of an expression consisting of a single variable is the variable itself
     const bool real =
         m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.cse) && m_rpn.GetSize() > 1;
-    m_pParserEngine = real ? &ParserXBase::EvalReal : &ParserXBase::ParseFromRPN;
+    if (!real)
+        m_pParserEngine = &ParserXBase::ParseFromRPN;
+    else
+        m_pParserEngine = m_real.HasInstructions() ? &ParserXBase::EvalReal : &ParserXBase::EvalExpression;
 
     return (this->*m_pParserEngine)();
 }

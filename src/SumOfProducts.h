@@ -15,7 +15,7 @@ class Value;
 
 // Iterative representation of left-associated sums and products. Each term
 // occupies factors[offsets[i]..offsets[i+1]). No tree or reassociation needed.
-class SumOfProducts
+class SumOfProducts final : public IJitProgram
 {
 public:
     struct Operand
@@ -27,7 +27,7 @@ public:
 
     bool Build(const RPN &rpn, bool cse);
     void CompileJit(const IJit &jit);
-    float_type Eval();
+    bool Eval(float_type &result) override;
 
     std::vector<Operand> operands;
     std::vector<std::uint32_t> factors;

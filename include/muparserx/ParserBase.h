@@ -265,6 +265,7 @@ private:
     const IValue &ParseFromString() const;
     const IValue &ParseFromRPN() const;
     const IValue &EvalReal() const;
+    const IValue &EvalExpression() const;
     inline const IValue &EvalWithEngine(parse_function_type engine) const;
 
     /** \brief Pointer to the parser function.

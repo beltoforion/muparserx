@@ -41,9 +41,6 @@
 namespace mup
 {
 
-RealProgram::RealProgram() = default;
-RealProgram::~RealProgram() = default;
-
 //---------------------------------------------------------------------------
 //
 //  Precompiled formulas
@@ -866,15 +863,6 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
 /** \brief Evaluate a program with jumps, checks for Nan or an assignment. */
 bool RealProgram::EvalWithActions(float_type &result)
 {
-    if (m_expression)
-        return m_expression->Eval(result);
-
-    if (m_products)
-    {
-        result = m_products->Eval();
-        return true;
-    }
-
     float_type val = 0;
     const Instruction *const pEnd = m_program.data() + m_program.size();
     for (const Instruction *p = m_program.data(); p < pEnd; ++p)
@@ -909,7 +897,6 @@ void RealProgram::Reset()
     m_expression.reset();
     m_nodes.clear();
     m_program.clear();
-    m_products.reset();
     m_pCode.reset();
     m_pInvalid = nullptr;
     m_jitArgs.clear();
@@ -938,7 +925,7 @@ bool RealProgram::CompileProducts(const RPN &rpn, const IJit *pJit, bool cse)
     m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
     if (pJit)
         products->CompileJit(*pJit);
-    m_products = std::move(products);
+    m_expression = std::move(products);
     return true;
 }
 

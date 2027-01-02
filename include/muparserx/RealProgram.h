@@ -47,7 +47,6 @@ namespace mup
 {
 
 class RPN;
-class SumOfProducts;
 
 /** \brief Fast evaluation of expressions containing only real numbers and conditions.
 
@@ -72,13 +71,11 @@ class RealProgram
 public:
     static constexpr int MAX_OPERANDS = 4; ///< Maximum number of operands of a precompiled formula
 
-    RealProgram();
-    ~RealProgram();
     bool Compile(const RPN &rpn, const IJit *pJit, bool cse = true);
     void Reset();
 
     /** \brief Returns true if the expression can be evaluated by this class. */
-    bool IsValid() const { return !m_program.empty() || m_products || m_expression; }
+    bool IsValid() const { return HasInstructions() || m_expression; }
 
     /** \brief Returns true if the result is a boolean value. */
     bool IsBool() const { return m_bBool; }
@@ -88,12 +85,33 @@ public:
       */
     bool Eval(float_type &result)
     {
+        return HasInstructions() ? EvalInstructions(result) : EvalExpression(result);
+    }
+
+private:
+    friend class ParserXBase;
+
+    bool HasInstructions() const { return !m_program.empty(); }
+
+    bool CheckTypes() const
+    {
         for (const char *pType : m_types)
         {
             if (*pType != 'i' && *pType != 'f')
                 return false;
         }
+        return true;
+    }
 
+    bool EvalExpression(float_type &result)
+    {
+        return m_expression && CheckTypes() && m_expression->Eval(result);
+    }
+
+    bool EvalInstructions(float_type &result)
+    {
+        if (!CheckTypes())
+            return false;
         if (!m_bSimple)
             return EvalWithActions(result);
 
@@ -107,7 +125,6 @@ public:
         return true;
     }
 
-private:
     struct JitGenerator;
     friend class JitCuda;
 
@@ -236,8 +253,6 @@ private:
     void CompileJit(const std::vector<Statement> &statements, const IJit &jit);
 
     std::vector<Node> m_nodes;
-    std::unique_ptr<IJitProgram> m_expression;
-    std::unique_ptr<SumOfProducts> m_products;
     std::vector<Instruction> m_program;
     std::vector<const char *> m_types; ///< The types of the variables
     std::deque<float_type> m_values;   ///< Constants and intermediate results
@@ -246,6 +261,7 @@ private:
     bool m_bCanReuse = true;           ///< All callbacks depend only on their arguments
     bool m_bSimple = false;            ///< No actions, the result of the last instruction is not stored
     bool m_bBool = false;
+    std::unique_ptr<IJitProgram> m_expression; ///< Whole expression, used only when m_program is empty
 
     /// Machine code of all statements, m_program is a single call of it. A null pointer if there is none
     std::shared_ptr<jit_fun_type> m_pCode;

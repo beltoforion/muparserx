@@ -100,14 +100,13 @@ bool SumOfProducts::Build(const RPN &rpn, bool cse)
 }
 
 //---------------------------------------------------------------------------
-float_type SumOfProducts::Eval()
+bool SumOfProducts::Eval(float_type &result)
 {
     if (!m_code.empty())
     {
-        float_type result = 0;
         for (const auto &fn : m_code)
             result = fn.get()(nullptr);
-        return result;
+        return true;
     }
 
     m_values.resize(operands.size());
@@ -126,7 +125,8 @@ float_type SumOfProducts::Eval()
             product *= m_values[factors[k]];
         sum = t ? sum + product : product;
     }
-    return sum;
+    result = sum;
+    return true;
 }
 
 //---------------------------------------------------------------------------
