@@ -31,6 +31,8 @@
   - Expressions with real numbers are evaluated faster, especially short ones. Equal parts like `sin(a+b)` in `sin(a+b)*(c+sin(a+b))` are usually calculated only once. Your own functions need the flag `IToken::flPURE` for this.
   - `imag` returned -0 for negative real numbers: `1/imag(-3)` was `-inf`
   - `<<` and `>>` returned -0 if all bits of a negative number were shifted out: `1/(-1>>1)` was `-inf`
+  - `pow` was inexact for real numbers if complex numbers are enabled: `pow(10,2)==100` was `false`
+  - Names can start with `true` or `false`: `trueval+1` was an error
   - New functions `log1p`, `expm1` and `gammaln`: `log1p(x)` is `log(1+x)` and `expm1(x)` is `exp(x)-1`, both are accurate for small `x` too. `gammaln(x)` is `log(gamma(x))` without overflow. The names can no longer be used for your own variables and functions.
   - Reading a variable without a value is the new error `ecVARIABLE_WITHOUT_VALUE`: `Variable "alhpa" has no value.` With `autoCreateVar` this is most likely a misspelled name. `sin(alhpa)` was 0, `alhpa==1` was `false` and `alhpa+1` was an error that did not contain the name.
   - Several statements are evaluated the fast way too if they contain only real numbers: `t=x*2; y=t+1`. This is about twenty times faster than before. Each statement may end with an assignment. No function may need the general evaluation after the first assignment: with complex numbers this applies to functions like `sqrt` and `ln`, for your own functions call `SetRealForm` with `bCheckNan = false`. The just-in-time compiler translates all statements into a single function. It is not used if a statement other than the last one assigns to a variable that is not bound to a `double`.
