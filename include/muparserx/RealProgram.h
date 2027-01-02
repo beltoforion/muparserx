@@ -116,8 +116,16 @@ private:
     {
         if (!CheckTypes())
             return false;
-        if (!m_bSimple)
+        if (m_mode != Mode::simple)
+        {
+            if (m_mode == Mode::store)
+            {
+                const auto &op = m_program.front();
+                result = *op.pResult = op.Eval();
+                return true;
+            }
             return EvalWithActions(result);
+        }
 
         // Only intermediate results need a destination. For a single formula this is just one call.
         const Instruction *p = m_program.data();
@@ -265,7 +273,13 @@ private:
     int m_nBlockStart = 0;             ///< First instruction of a statement, after a jump or at its target
     bool m_bPure = true;              ///< All callbacks depend only on their arguments
     bool m_bCse = true;               ///< The caller allows common subexpression elimination
-    bool m_bSimple = false;            ///< No actions, the result of the last instruction is not stored
+    enum class Mode : unsigned char
+    {
+        simple, ///< No actions, no store of the final result
+        store,  ///< One formula writes directly to a bound number
+        actions
+    };
+    Mode m_mode = Mode::actions;
     bool m_bBool = false;
     std::unique_ptr<IJitProgram> m_expression; ///< Whole expression, used only when m_program is empty
 

@@ -957,7 +957,7 @@ void RealProgram::Reset()
     m_nBlockStart = 0;
     m_bPure = true;
     m_bCse = true;
-    m_bSimple = false;
+    m_mode = Mode::actions;
     m_bBool = false;
 }
 
@@ -1055,8 +1055,13 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
 
     // The result of the last instruction is only stored if there are actions, machine code assigns to a double itself
     m_nodes.clear();
-    m_bSimple = (m_pCode != nullptr || (!last.pTarget && !last.pRealTarget)) &&
-                std::none_of(m_program.begin(), m_program.end(), [](const Instruction &op) { return op.nAction != 0; });
+    if (std::none_of(m_program.begin(), m_program.end(), [](const Instruction &op) { return op.nAction != 0; }))
+    {
+        if (m_pCode || (!last.pTarget && !last.pRealTarget))
+            m_mode = Mode::simple;
+        else if (m_program.size() == 1 && last.pRealTarget)
+            m_mode = Mode::store;
+    }
 
     std::sort(m_types.begin(), m_types.end());
     m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
