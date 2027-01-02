@@ -105,6 +105,9 @@ void PackageCommon::AddToParser(ParserXBase *pParser)
     pParser->DefineFun(new FunErf());
     pParser->DefineFun(new FunErfc());
     pParser->DefineFun(new FunGamma());
+    pParser->DefineFun(new FunGammaLn());
+    pParser->DefineFun(new FunLog1p());
+    pParser->DefineFun(new FunExpm1());
     pParser->DefineFun(new FunNormPdf());
     pParser->DefineFun(new FunNormCdf());
     pParser->DefineFun(new FunMod());

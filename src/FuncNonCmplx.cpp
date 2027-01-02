@@ -118,10 +118,12 @@ MUP_UNARY_FUNC(FunLog, "log", std::log, "log(x) - Returns the natural logarithm 
 MUP_UNARY_FUNC(FunLog10, "log10", std::log10, "log10(x) - Returns the base 10 logarithm of x.")
 MUP_UNARY_FUNC(FunLog2, "log2", std::log2, "log2(x) - Returns the base 2 logarithm of x.")
 MUP_UNARY_FUNC(FunLn, "ln", std::log, "ln(x) - Returns the natural logarithm of x.")
+MUP_UNARY_FUNC(FunLog1p, "log1p", std::log1p, "log1p(x) - Returns log(1+x), accurate for small x too.")
 // square root
 MUP_UNARY_FUNC(FunSqrt, "sqrt", std::sqrt, "sqrt(x) - Returns the square root of x.")
 MUP_UNARY_FUNC(FunCbrt, "cbrt", std::cbrt, "cbrt(x) - Returns the cube root of x.")
 MUP_UNARY_FUNC(FunExp, "exp", std::exp, "exp(x) - Returns e to the power of x.")
+MUP_UNARY_FUNC(FunExpm1, "expm1", std::expm1, "expm1(x) - Returns exp(x)-1, accurate for small x too.")
 MUP_UNARY_FUNC(FunAbs, "abs", std::fabs, "abs(x) - Returns the absolute value of x.")
 // rounding
 MUP_UNARY_FUNC(FunRound, "round", Round,
@@ -135,6 +137,8 @@ MUP_UNARY_FUNC(FunErf, "erf", std::erf, "erf(x) - Returns the error function of 
 MUP_UNARY_FUNC(FunErfc, "erfc", std::erfc, "erfc(x) - Returns the complementary error function of x, 1-erf(x).")
 MUP_UNARY_FUNC(FunGamma, "gamma", std::tgamma,
                "gamma(x) - Returns the gamma function of x, (x-1)! for positive integers.")
+MUP_UNARY_FUNC(FunGammaLn, "gammaln", std::lgamma,
+               "gammaln(x) - Returns the natural logarithm of the absolute value of gamma(x).")
 #undef MUP_UNARY_FUNC
 
 #define MUP_BINARY_FUNC(CLASS, IDENT, FUNC, DESC)                                                                   \

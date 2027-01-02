@@ -4143,6 +4143,18 @@ int ParserTester::TestFunctions()
         {"erfc(0)", 1.0},
         {"abs(erf(1)-0.8427007929497149)<1e-15", true},
         {"erf(a)+erfc(a)", 1.0},
+        // No cancellation for small numbers
+        {"log1p(0)", 0.0},
+        {"abs(log1p(1e-20)/1e-20-1)<1e-12", true},
+        {"abs(log1p(a)-1.252762968495368)<1e-12", true},
+        {"expm1(0)", 0.0},
+        {"abs(expm1(1e-20)/1e-20-1)<1e-12", true},
+        {"abs(expm1(log1p(a))/a-1)<1e-12", true},
+        // No overflow, gamma(1000) is inf
+        {"gammaln(1)", 0.0},
+        {"abs(gammaln(5)-log(24))<1e-12", true},
+        {"abs(gammaln(1000)/5905.220423209181-1)<1e-12", true},
+        {"sum(gammaln([1 2]))", 0.0},
         {"abs(normpdf(0)-0.3989422804014327)<1e-15", true},
         {"abs(normpdf(5,3,2)-0.1209853622595717)<1e-15", true},
         {"normcdf(0)", 0.5},
