@@ -5047,6 +5047,32 @@ int ParserTester::TestInterface()
         check(error([&] { p.DefineVar("not", &val); }) == ecVARIABLE_DEFINED, "variable with the name of an operator");
     }
 
+    // Names can start with "true" or "false"
+    {
+        ParserX p;
+        float_type val = 3;
+        for (const char *szName : {"trueval", "true_val", "true1", "falseval", "false_val", "false1", "falsetrue"})
+        {
+            p.DefineVar(szName, &val);
+            p.SetExpr(std::string("-") + szName + "+2*" + szName);
+            check(eval(p) == ecNONE && p.EvalFloat() == 3, szName);
+        }
+
+        p.DefineConst("trueconst", 7);
+        p.SetExpr("false ? 1 : trueconst");
+        check(eval(p) == ecNONE && p.EvalFloat() == 7, "trueconst");
+
+        p.DefineVar("trueandfalse", &val);
+        p.SetExpr("trueandfalse+1");
+        check(eval(p) == ecNONE && p.EvalFloat() == 4, "trueandfalse");
+
+        ptr_cal_type fun(new FunTest0);
+        fun->SetIdent("false_f");
+        p.DefineFun(fun);
+        p.SetExpr("false_f()");
+        check(eval(p) == ecNONE && p.EvalFloat() == 0, "false_f()");
+    }
+
     // Removing definitions affects expressions that have already been evaluated
     {
         const struct

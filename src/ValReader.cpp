@@ -38,7 +38,6 @@
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
-
 #include <cstring>
 
 namespace mup
@@ -112,14 +111,16 @@ BoolValReader::~BoolValReader() {}
 
 bool BoolValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 {
-    // A string_view constructed from a C string would scan the entire remaining expression.
-    if (std::strncmp(a_szExpr + a_iPos, "true", 4) == 0)
+    const char *szExpr = a_szExpr + a_iPos;
+
+    // "true_value" is a name, just like "note" for the operator "not".
+    if (std::strncmp(szExpr, "true", 4) == 0 && !IsNameChar(szExpr[4]))
     {
         a_Val = true;
         a_iPos += 4;
         return true;
     }
-    else if (std::strncmp(a_szExpr + a_iPos, "false", 5) == 0)
+    else if (std::strncmp(szExpr, "false", 5) == 0 && !IsNameChar(szExpr[5]))
     {
         a_Val = false;
         a_iPos += 5;
