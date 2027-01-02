@@ -35,9 +35,10 @@ set(so_version ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 ########################################################################
 file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
 file(GLOB headers CONFIGURE_DEPENDS include/muparserx/*.h)
-set(cuda_header "${CMAKE_CURRENT_SOURCE_DIR}/include/muparserx/JitCuda.h")
-list(REMOVE_ITEM headers "${cuda_header}")
-add_library(muparserx ${sources} ${headers})
+file(GLOB jit_headers CONFIGURE_DEPENDS include/muparserx/jit/*.h)
+set(cuda_header "${CMAKE_CURRENT_SOURCE_DIR}/include/muparserx/jit/JitCuda.h")
+list(REMOVE_ITEM jit_headers "${cuda_header}")
+add_library(muparserx ${sources} ${headers} ${jit_headers})
 add_library(muparserx::muparserx ALIAS muparserx)
 
 target_compile_features(muparserx PUBLIC cxx_std_20)
@@ -103,7 +104,7 @@ if(MUPARSERX_CUDA)
     if(NOT TARGET CUDA::cuda_driver OR NOT TARGET CUDA::nvrtc)
         message(FATAL_ERROR "MUPARSERX_CUDA requires the CUDA driver library and NVRTC")
     endif()
-    add_library(muparserx_cuda src/cuda/JitCuda.cpp src/cuda/CudaProgram.cpp ${cuda_header})
+    add_library(muparserx_cuda src/jit/cuda/JitCuda.cpp src/jit/cuda/CudaProgram.cpp ${cuda_header})
     add_library(muparserx::cuda ALIAS muparserx_cuda)
     set_target_properties(muparserx_cuda PROPERTIES
         EXPORT_NAME cuda
@@ -173,6 +174,7 @@ if(MUPARSERX_INSTALL)
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT runtime)
     install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx COMPONENT dev)
+    install(FILES ${jit_headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx/jit COMPONENT dev)
     install(EXPORT muparserxTargets NAMESPACE ${library_name}:: FILE ${library_name}Targets.cmake
         DESTINATION ${config_dir} COMPONENT dev)
     if(MUPARSERX_CUDA)
@@ -180,7 +182,7 @@ if(MUPARSERX_INSTALL)
             LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT cuda
             ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT cuda
             RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT cuda)
-        install(FILES ${cuda_header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx COMPONENT cuda)
+        install(FILES ${cuda_header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/muparserx/jit COMPONENT cuda)
         install(EXPORT muparserxCudaTargets NAMESPACE muparserx:: DESTINATION ${config_dir} COMPONENT cuda)
     endif()
 

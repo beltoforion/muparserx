@@ -139,7 +139,9 @@ private:
     }
 
     struct JitGenerator;
-    friend class JitCuda;
+
+    /// Translates the expression tree for a GPU, each backend defines its own specialization
+    template <class Jit> friend struct KernelGenerator;
 
     bool EvalWithActions(float_type &result);
 

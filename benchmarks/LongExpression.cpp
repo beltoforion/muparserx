@@ -2,10 +2,10 @@
 #include "muparserx/Parser.h"
 #include "../tests/JitPlayback.h"
 #ifdef MUP_BENCH_SLJIT
-#include "muparserx/JitSljit.h"
+#include "muparserx/jit/JitSljit.h"
 #endif
 #ifdef MUP_BENCH_CUDA
-#include "muparserx/JitCuda.h"
+#include "muparserx/jit/JitCuda.h"
 #endif
 #ifdef __EMSCRIPTEN__
 #include "JitWasm.h"

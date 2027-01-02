@@ -49,7 +49,7 @@
 
 #include <sljitLir.h>
 
-#include "IJit.h"
+#include "../IJit.h"
 
 namespace mup
 {

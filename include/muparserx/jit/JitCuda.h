@@ -36,16 +36,18 @@
 #include <memory>
 #include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
-#include "ErrorMessages.h"
-#include "IJit.h"
+#include "../ErrorMessages.h"
+#include "Batch.h"
+#include "../IJit.h"
 
 namespace mup
 {
 
+class JitCuda;
 class RPN;
+template <class Jit> struct KernelGenerator;
 
 /** \brief A CUDA kernel for real expressions and assignments. Owns the kernel and its reusable device buffer.
 
@@ -54,17 +56,8 @@ class RPN;
 class CudaProgram
 {
 public:
-    struct Input
-    {
-        std::string_view name;
-        std::span<const double> values;
-    };
-
-    struct Output
-    {
-        std::string_view name;
-        std::span<double> values;
-    };
+    using Input = BatchInput<double>;
+    using Output = BatchOutput<double>;
 
     ~CudaProgram();
     CudaProgram(CudaProgram &&) noexcept;
@@ -84,6 +77,7 @@ public:
 private:
     friend class ParserXBase;
     friend class JitCuda;
+    friend struct KernelGenerator<JitCuda>;
     void SetMessages(std::span<const ErrorMessage> messages) { m_messages = messages; }
     std::span<const ErrorMessage> m_messages;
     CudaProgram(int device, const std::string &source, std::vector<std::string> names,
@@ -108,6 +102,7 @@ public:
 
 private:
     friend class ParserXBase;
+    friend struct KernelGenerator<JitCuda>;
     struct Scalar;
     CudaProgram Compile(const RPN &rpn, bool optimize, bool cse, Scalar *scalar = nullptr) const;
 

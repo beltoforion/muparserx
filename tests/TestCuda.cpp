@@ -30,7 +30,7 @@
 */
 
 #include "muparserx/Parser.h"
-#include "muparserx/JitCuda.h"
+#include "muparserx/jit/JitCuda.h"
 #include "JitPlayback.h"
 #include <cuda.h>
 #include <algorithm>
@@ -108,7 +108,7 @@ static void TestUnsupported()
     }
     catch (const ParserError &error)
     {
-        Check(error.GetCode() == ecCUDA_UNSUPPORTED && error.GetExpr() == "rand()" &&
+        Check(error.GetCode() == ecGPU_UNSUPPORTED && error.GetExpr() == "rand()" &&
                   error.GetMsg().starts_with("Dieser Ausdruck"),
               "translated compilation error");
     }
@@ -174,7 +174,7 @@ static void TestScalar()
         }
         catch (const ParserError &error)
         {
-            failed = error.GetCode() == ecCUDA_DRIVER && !error.GetMsg().empty();
+            failed = error.GetCode() == ecGPU_DRIVER && !error.GetMsg().empty();
         }
         Check(failed, "invalid CUDA device");
     }
@@ -288,8 +288,8 @@ static void TestBatch()
     }
     catch (const ParserError &error)
     {
-        Check(error.GetCode() == ecCUDA_UNKNOWN_COLUMN && error.GetToken() == "bad" &&
-                  error.GetMsg() == "Unbekannte CUDA-Spalte 'bad'.",
+        Check(error.GetCode() == ecGPU_UNKNOWN_COLUMN && error.GetToken() == "bad" &&
+                  error.GetMsg() == "Unbekannte Spalte 'bad'.",
               "translation after parser destruction");
     }
     program.Eval({{"x", a}, {"y", b}}, a);

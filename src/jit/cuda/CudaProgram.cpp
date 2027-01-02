@@ -29,7 +29,7 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "muparserx/JitCuda.h"
+#include "muparserx/jit/JitCuda.h"
 #include "muparserx/Error.h"
 
 #include <cuda.h>
@@ -48,14 +48,14 @@ static void Check(CUresult status)
     {
         const char *description = nullptr;
         cuGetErrorString(status, &description);
-        throw ParserError(ErrorContext(ecCUDA_DRIVER, -1, description ? description : std::to_string(status)));
+        throw ParserError(ErrorContext(ecGPU_DRIVER, -1, description ? description : std::to_string(status)));
     }
 }
 
 static void Check(nvrtcResult status)
 {
     if (status != NVRTC_SUCCESS)
-        throw ParserError(ErrorContext(ecCUDA_COMPILER, -1, nvrtcGetErrorString(status)));
+        throw ParserError(ErrorContext(ecGPU_COMPILER, -1, nvrtcGetErrorString(status)));
 }
 
 // Use the best virtual architecture supported by both NVRTC and the selected device.
@@ -69,7 +69,7 @@ static std::string Architecture(CUdevice device)
     Check(nvrtcGetSupportedArchs(archs.data()));
     const auto it = std::upper_bound(archs.begin(), archs.end(), 10 * major + minor);
     if (it == archs.begin())
-        throw ParserError(ErrorContext(ecCUDA_ARCH));
+        throw ParserError(ErrorContext(ecGPU_ARCH));
     return "--gpu-architecture=compute_" + std::to_string(*(it - 1));
 }
 
@@ -96,7 +96,7 @@ static std::vector<char> CompilePtx(CUdevice device, const std::string &source)
         std::string log(size, '\0');
         Check(nvrtcGetProgramLog(program.handle, log.data()));
         throw ParserError(
-            ErrorContext(ecCUDA_COMPILER, -1, std::string(nvrtcGetErrorString(status)) + "\n" + log.c_str()));
+            ErrorContext(ecGPU_COMPILER, -1, std::string(nvrtcGetErrorString(status)) + "\n" + log.c_str()));
     }
     Check(nvrtcGetPTXSize(program.handle, &size));
     std::vector<char> ptx(size);
@@ -198,10 +198,10 @@ void CudaProgram::Eval(std::span<const Input> inputs, std::span<double> results,
 try
 {
     if (!m_impl)
-        throw ParserError(ErrorContext(ecCUDA_EMPTY));
+        throw ParserError(ErrorContext(ecGPU_EMPTY));
     Impl &gpu = *m_impl;
     if (inputs.size() != gpu.names.size())
-        throw ParserError(ErrorContext(ecCUDA_COLUMN_COUNT));
+        throw ParserError(ErrorContext(ecGPU_COLUMN_COUNT));
 
     // Validate all columns before writing anything, including for empty batches.
     const auto bind = [&](const auto &names, auto supplied, auto &columns) {
@@ -213,12 +213,12 @@ try
                                 ? names.begin() + i
                                 : std::lower_bound(names.begin(), names.end(), column.name);
             if (it == names.end() || *it != column.name)
-                throw ParserError(ErrorContext(ecCUDA_UNKNOWN_COLUMN, -1, std::string(column.name)));
+                throw ParserError(ErrorContext(ecGPU_UNKNOWN_COLUMN, -1, std::string(column.name)));
             const auto index = it - names.begin();
             if (provided[index])
-                throw ParserError(ErrorContext(ecCUDA_DUPLICATE_COLUMN, -1, *it));
+                throw ParserError(ErrorContext(ecGPU_DUPLICATE_COLUMN, -1, *it));
             if (column.values.size() != results.size())
-                throw ParserError(ErrorContext(ecCUDA_COLUMN_SIZE, -1, *it));
+                throw ParserError(ErrorContext(ecGPU_COLUMN_SIZE, -1, *it));
             provided[index] = true;
             columns[index] = column.values.data();
         }
@@ -250,7 +250,7 @@ void CudaProgram::EvalColumns(std::span<const double *const> columns, std::size_
     const std::size_t blocks = 1 + (rows - 1) / threads;
     const std::size_t scratch = std::size_t(gpu.operands) + gpu.terms;
     if (scratch > (std::numeric_limits<std::size_t>::max)() / sizeof(double))
-        throw ParserError(ErrorContext(ecCUDA_TOO_LARGE));
+        throw ParserError(ErrorContext(ecGPU_TOO_LARGE));
     // Process a tile of rows at a time, keeping intermediate storage within
     // 128 MiB (or one row) and the y dimension within the CUDA grid limit.
     constexpr std::size_t budget = 128 * 1024 * 1024 / sizeof(double);
@@ -259,7 +259,7 @@ void CudaProgram::EvalColumns(std::span<const double *const> columns, std::size_
     if (rows > ((std::numeric_limits<std::size_t>::max)() / sizeof(double) - extra) /
                    (columns.size() + 1 + gpu.outputs.size()) ||
         blocks > (std::numeric_limits<int>::max)())
-        throw ParserError(ErrorContext(ecCUDA_TOO_LARGE));
+        throw ParserError(ErrorContext(ecGPU_TOO_LARGE));
 
     const ScopedCudaContext current(gpu.context);
     const std::size_t bytes = rows * sizeof(double);

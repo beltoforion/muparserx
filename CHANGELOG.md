@@ -9,7 +9,8 @@
   - Long sums of products now work in the real evaluator and JIT without increasing the recursion limit for nested expressions.
   - Single assignments to variables bound to `double` run faster.
   - Sums of short products can reuse pure unary function calls across terms and run in a single loop after simplification.
-  - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. CUDA errors use `ParserError` and the selected translation.
+  - The just-in-time compilers moved into a folder: `muparserx/JitSljit.h` is now `muparserx/jit/JitSljit.h`.
+  - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, their codes `ecGPU_*` do not depend on the backend.
   - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
   - The installation is divided into the components `runtime`, `dev` and `cuda`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
   - With `MUPARSERX_LONG_DOUBLE` the package for CMake and pkg-config is named `muparserxl` too, the target is `muparserxl::muparserxl`. Both variants can be installed at the same time.
@@ -280,7 +281,7 @@ Expressions with real numbers can be translated into machine code. In the benchm
 
 ```cpp
 #include <muparserx/Parser.h>
-#include <muparserx/JitSljit.h>
+#include <muparserx/jit/JitSljit.h>
 
 double x = 0;
 

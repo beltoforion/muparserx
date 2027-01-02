@@ -29,9 +29,9 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "muparserx/JitCuda.h"
+#include "muparserx/jit/JitCuda.h"
 #include "muparserx/Error.h"
-#include "../SumOfProducts.h"
+#include "../../SumOfProducts.h"
 #include "muparserx/FuncCommon.h"
 #include "muparserx/FuncNonCmplx.h"
 #include "muparserx/OprtBinCommon.h"
@@ -82,7 +82,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
         return it->second + "(" + a + (b.empty() ? "" : ", " + b) + ")";
     if (const auto it = comparisons.find(fun); it != comparisons.end())
         return a + " " + it->second + " " + b;
-    throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+    throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
 }
 
 // Preserve muparserx conventions for small powers, signs of zero and NaN.
@@ -299,13 +299,24 @@ std::unique_ptr<IJitProgram> JitCuda::CompileExpression(const RPN &rpn, bool cse
     }
     catch (const ParserError &error)
     {
-        if (error.GetCode() == ecCUDA_UNSUPPORTED)
+        if (error.GetCode() == ecGPU_UNSUPPORTED)
             return nullptr;
         throw;
     }
 }
 
+template <> struct KernelGenerator<JitCuda>
+{
+    static CudaProgram Compile(int device, const RPN &rpn, bool optimize, bool cse, JitCuda::Scalar *scalar);
+};
+
 CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *scalar) const
+{
+    return KernelGenerator<JitCuda>::Compile(m_device, rpn, optimize, cse, scalar);
+}
+
+CudaProgram KernelGenerator<JitCuda>::Compile(int device, const RPN &rpn, bool optimize, bool cse,
+                                              JitCuda::Scalar *scalar)
 {
     struct Column
     {
@@ -346,7 +357,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
             {
                 const auto *value = var->GetPtr()->AsValue();
                 if (!value)
-                    throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+                    throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
                 column.data = value->GetRealPtr();
                 column.type = value->GetTypePtr();
             }
@@ -376,11 +387,10 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     const auto compileProducts = [&]() {
         SumOfProducts plan;
         if (!plan.Build(rpn, optimize && cse))
-            throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
         std::vector<std::uint32_t> table;
         const auto source = ProductKernel(plan, indices, table);
-        return CudaProgram(m_device, source, std::move(names), {}, table, plan.operands.size(),
-                           plan.offsets.size() - 1);
+        return CudaProgram(device, source, std::move(names), {}, table, plan.operands.size(), plan.offsets.size() - 1);
     };
 
     RealProgram program;
@@ -389,13 +399,13 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     if (status == RealProgram::TreeStatus::tooDeep)
         return compileProducts();
     if (status != RealProgram::TreeStatus::ready || !program.m_bPure)
-        throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+        throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
 
     program.m_bCse = cse;
     for (auto &statement : statements)
     {
         if (program.HasCheck(statement.root))
-            throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+            throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
         if (optimize)
             statement.root = program.Simplify(statement.root);
         if (program.m_nodes[statement.root].nDepth > RealProgram::MAX_DEPTH)
@@ -461,7 +471,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
         case roMUL: expr = a + " * " + b; break;
         case roDIV: expr = a + " / " + b; break;
         case roFUNCTION: expr = Function(node.pFun, a, b); break;
-        default: throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+        default: throw ParserError(ErrorContext(ecGPU_UNSUPPORTED));
         }
         source += "    const double " + result + " = " + expr + ";\n";
         return result;
@@ -496,7 +506,7 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
         assigned.erase(it);
     }
     source += "}\n";
-    return CudaProgram(m_device, source, std::move(names), std::move(outputs));
+    return CudaProgram(device, source, std::move(names), std::move(outputs));
 }
 
 } // namespace mup

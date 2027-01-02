@@ -152,7 +152,7 @@ Subsequent evaluations reuse the program and read the current values of the boun
 
 ```cpp
 #include <muparserx/Parser.h>
-#include <muparserx/JitCuda.h>
+#include <muparserx/jit/JitCuda.h>
 
 int main()
 {
@@ -178,7 +178,7 @@ Each scalar call waits for its result. When several input points are available t
 
 ```cpp
 #include <muparserx/Parser.h>
-#include <muparserx/JitCuda.h>
+#include <muparserx/jit/JitCuda.h>
 
 int main()
 {
@@ -200,7 +200,7 @@ It can outlive the parser. Use a separate program for each concurrent evaluation
 - Each statement can use real arithmetic, common math functions, comparisons, logical
   operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
 - Explicit batch compilation rejects unsupported expressions such as matrices,
-  random numbers and custom callbacks with `ParserError` (`ecCUDA_UNSUPPORTED`).
+  random numbers and custom callbacks with `ParserError` (`ecGPU_UNSUPPORTED`).
 - `CompileBatch()` leaves the parser's scalar backend unchanged.
 
 ### Floating-point results

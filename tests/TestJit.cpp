@@ -43,7 +43,7 @@
 
 #ifdef MUP_TEST_SLJIT
 #include <thread>
-#include "muparserx/JitSljit.h"
+#include "muparserx/jit/JitSljit.h"
 #endif
 
 // The interpreter may use FMA instructions, the last digits of the results differ then
