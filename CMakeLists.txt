@@ -23,6 +23,7 @@ option(BUILD_TESTS "Build the tests" ${top_level})
 option(MUPARSERX_INSTALL "Install muparserx" ${top_level})
 option(MUPARSERX_LONG_DOUBLE "Calculate with long double instead of double" OFF)
 option(MUPARSERX_CUDA "Build the CUDA backend" OFF)
+option(MUPARSERX_WEBGPU "Build the WebGPU backend" OFF)
 
 include(GNUInstallDirs)
 
@@ -151,6 +152,20 @@ if(MUPARSERX_CUDA)
     target_link_libraries(muparserx_cuda PRIVATE CUDA::cuda_driver CUDA::nvrtc)
 endif()
 
+# Set WebGPU_ROOT to the folder of Dawn or wgpu-native
+if(MUPARSERX_WEBGPU)
+    if(MUPARSERX_LONG_DOUBLE)
+        message(FATAL_ERROR "MUPARSERX_WEBGPU can not be combined with MUPARSERX_LONG_DOUBLE")
+    endif()
+    list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+    find_package(WebGPU REQUIRED)
+    add_jit(webgpu JitWebGpu.h src/jit/webgpu/JitWebGpu.cpp src/jit/webgpu/WebGpuProgram.cpp)
+    target_link_libraries(muparserx_webgpu PRIVATE WebGPU::WebGPU)
+    if(MUPARSERX_INSTALL)
+        install(FILES cmake/FindWebGPU.cmake DESTINATION ${config_dir} COMPONENT webgpu)
+    endif()
+endif()
+
 ########################################################################
 # Examples and tests
 ########################################################################
@@ -187,6 +202,18 @@ if(BUILD_TESTS)
         add_test(NAME muparserx_cuda_test COMMAND muparserx_cuda_test)
         set_tests_properties(muparserx_cuda_test PROPERTIES SKIP_RETURN_CODE 77)
     endif()
+    if(MUPARSERX_WEBGPU)
+        add_executable(muparserx_webgpu_test tests/TestWebGpu.cpp)
+        target_link_libraries(muparserx_webgpu_test PRIVATE muparserx::webgpu muparserx_options)
+        if(EMSCRIPTEN)
+            # There is no WebGPU in Node.js, open muparserx_webgpu_test.html with a browser
+            set_target_properties(muparserx_webgpu_test PROPERTIES SUFFIX .html)
+            target_link_options(muparserx_webgpu_test PRIVATE -sJSPI -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=2MB)
+        else()
+            add_test(NAME muparserx_webgpu_test COMMAND muparserx_webgpu_test)
+            set_tests_properties(muparserx_webgpu_test PROPERTIES SKIP_RETURN_CODE 77)
+        endif()
+    endif()
     if(TARGET muparserx_sljit)
         target_link_libraries(muparserx_test PRIVATE muparserx::sljit Threads::Threads)
         target_compile_definitions(muparserx_test PRIVATE MUP_TEST_SLJIT)
@@ -204,7 +231,7 @@ endif()
 # Installation, the components are
 #   runtime  shared library
 #   dev      headers, static library and the files for CMake and pkg-config
-#   sljit    everything belonging to muparserx_sljit, likewise cuda and wasm
+#   sljit    everything belonging to muparserx_sljit, likewise cuda, webgpu and wasm
 ########################################################################
 if(MUPARSERX_INSTALL)
     include(CMakePackageConfigHelpers)

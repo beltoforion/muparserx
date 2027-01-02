@@ -31,6 +31,7 @@
 
 #include "muparserx/jit/JitCuda.h"
 #include "muparserx/Error.h"
+#include "../BindColumns.h"
 
 #include <cuda.h>
 #include <nvrtc.h>
@@ -204,29 +205,10 @@ try
         throw ParserError(ErrorContext(ecGPU_COLUMN_COUNT));
 
     // Validate all columns before writing anything, including for empty batches.
-    const auto bind = [&](const auto &names, auto supplied, auto &columns) {
-        std::vector<bool> provided(names.size());
-        for (std::size_t i = 0; i < supplied.size(); ++i)
-        {
-            const auto &column = supplied[i];
-            const auto it = i < names.size() && names[i] == column.name
-                                ? names.begin() + i
-                                : std::lower_bound(names.begin(), names.end(), column.name);
-            if (it == names.end() || *it != column.name)
-                throw ParserError(ErrorContext(ecGPU_UNKNOWN_COLUMN, -1, std::string(column.name)));
-            const auto index = it - names.begin();
-            if (provided[index])
-                throw ParserError(ErrorContext(ecGPU_DUPLICATE_COLUMN, -1, *it));
-            if (column.values.size() != results.size())
-                throw ParserError(ErrorContext(ecGPU_COLUMN_SIZE, -1, *it));
-            provided[index] = true;
-            columns[index] = column.values.data();
-        }
-    };
     std::vector<const double *> columns(inputs.size());
     std::vector<double *> targets(gpu.outputs.size());
-    bind(gpu.names, inputs, columns);
-    bind(gpu.outputs, outputs, targets);
+    BindColumns(gpu.names, inputs, results.size(), columns);
+    BindColumns(gpu.outputs, outputs, results.size(), targets);
     if (!results.empty())
         EvalColumns(columns, results.size(), results, targets);
 }

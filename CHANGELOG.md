@@ -15,8 +15,9 @@
   - Debug builds can use several parsers in different threads. The list of all tokens was not thread safe, `MUP_LEAKAGE_REPORT` and `IToken::LeakageReport` were removed.
   - `EnableDebugDump` applies to a single parser and its copies: `p.EnableDebugDump(true, true)`
   - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, their codes `ecGPU_*` do not depend on the backend.
+  - Build with `MUPARSERX_WEBGPU=ON` for the optional `muparserx::webgpu` library. `JitWebGpu` evaluates batches in single precision on any GPU and in the browser, see [WebGPU evaluation](Readme.md#webgpu-evaluation).
   - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
-  - The installation is divided into the components `runtime`, `dev`, `sljit` and `cuda`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
+  - The installation is divided into the components `runtime`, `dev`, `sljit`, `cuda` and `webgpu`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).
   - With `MUPARSERX_LONG_DOUBLE` the package for CMake and pkg-config is named `muparserxl` too, the target is `muparserxl::muparserxl`. Both variants can be installed at the same time.
   - The `long_expression_benchmark` target compares evaluation paths with and without common subexpression elimination.
   - More functions are named like in MATLAB: `strlen` is now `strlength`, `toupper` is `upper`, `tolower` is `lower`, `str2dbl` is `str2double`, `fmod` is `rem` and `arg` is `angle`. The new names can no longer be used for your own variables and functions, `angle` only with complex numbers.

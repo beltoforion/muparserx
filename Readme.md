@@ -78,10 +78,11 @@ DESTDIR=package cmake --install build --component runtime
 | `dev` | Headers, files for CMake and pkg-config |
 | `sljit` | Just-in-time compiler: `libmuparserx_sljit.so` with its header and the license of sljit |
 | `cuda` | `libmuparserx_cuda.so` with its header, only with `-DMUPARSERX_CUDA=ON` |
+| `webgpu` | `libmuparserx_webgpu.so` with its header, only with `-DMUPARSERX_WEBGPU=ON` |
 
 - There are no dependencies apart from the C++ standard library. Nothing is downloaded during the build.
 - Releases with the same major and minor version are binary compatible, the SONAME is `libmuparserx.so.5.0`.
-- `cuda` uses internals of the parser. It must have exactly the same version as `runtime`.
+- `cuda` and `webgpu` use internals of the parser. They must have exactly the same version as `runtime`.
 - [sljit](https://github.com/zherczeg/sljit) is included in `third_party/sljit` and compiled into `libmuparserx_sljit.so`.
 
 ## Speed
@@ -232,6 +233,48 @@ gpu.Eval({{"Q", q}}, s, {{"H", h}}); // h = {4, 6}, s = {5, 7}
 Inputs and outputs are identified by their variable names in a batch. For scalar evaluation,
 names bound to the same address share updates. A batch program never changes the parser's
 scalar variables. Keep any custom translation table alive while the program or its errors exist.
+
+## WebGPU evaluation
+
+`JitWebGpu` evaluates batches on GPUs of any manufacturer and in the browser. WebGPU offers only
+**single precision**: the columns are `float` and results have about 7 digits. Therefore `JitWebGpu`
+can not be used for `ParserOptions::jit`, `Eval()` and `EvalFloat()` always calculate with `double`.
+
+Download a release of [Dawn](https://github.com/google/dawn/releases) or
+[wgpu-native](https://github.com/gfx-rs/wgpu-native/releases), build with `-DMUPARSERX_WEBGPU=ON
+-DWebGPU_ROOT=<folder>` and link `muparserx::webgpu`. For an installed library use
+`find_package(muparserx CONFIG REQUIRED COMPONENTS webgpu)`. This option is incompatible with `MUPARSERX_LONG_DOUBLE`.
+
+```cpp
+#include <muparserx/Parser.h>
+#include <muparserx/jit/JitWebGpu.h>
+
+int main()
+{
+    mup::ParserX parser({.autoCreateVar = true});
+    parser.SetExpr("sin(x) + y^2 / sqrt(z)");
+    const mup::JitWebGpu gpu; // Reuse it, opening the GPU takes a while
+    auto program = parser.CompileBatch(gpu);
+
+    float x[] = {0, 0}, y[] = {3, 4}, z[] = {4, 16}, out[2];
+    program.Eval({{"x", x}, {"y", y}, {"z", z}}, out); // 4.5, 4
+}
+```
+
+Several statements and output variables work [like in CUDA](#multiple-statements-and-output-variables).
+
+- WebGPU does not guarantee correct results for infinity and Nan. Points with such an intermediate
+  result, i.e. `1/0` or `sqrt(-1)`, and those with numbers above 8e37 are calculated by the CPU in
+  double precision. The results are correct but this is slower. The same applies to `sin`, `cos` and `tan` above 8192.
+- All numbers are rounded to single precision, including those in the expression. This may change
+  the result of comparisons, `mod` and `floor`. Numbers below 1.2e-38 may become zero.
+- Functions are accurate to about 6 digits or better, powers of very large or small results to 5.
+- `gamma`, `gammaln`, numbers out of the range of a `float`, more than 60 nested conditions and expressions
+  deeper than 500 levels are rejected with `ecGPU_UNSUPPORTED`, like everything CUDA does not support either.
+- Programs of one `JitWebGpu` may be used by several threads but they wait for each other.
+- Without a GPU the system may offer a slow software implementation, see `JitWebGpu::GetAdapterName()`.
+- With Emscripten nothing has to be downloaded. Link your program with `-sJSPI`, the browser must
+  support JavaScript Promise Integration. Call the parser from `main` or a function exported as a promise.
 
 ## Documentation
 
