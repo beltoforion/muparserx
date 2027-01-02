@@ -285,6 +285,26 @@ work like in CUDA.
 - With Emscripten nothing has to be downloaded. Link your program with `-sJSPI`, the browser must
   support JavaScript Promise Integration. Call the parser from `main` or a function exported as a promise.
 
+## CPU or GPU for large batches?
+
+Million points per second for one million points. Inputs and results are in host memory, parameters are
+[single values](#explicit-batches):
+
+| Expression | 1 CPU thread | 16 CPU threads | CUDA | WebGPU |
+|---|---:|---:|---:|---:|
+| `x*y+z` | 210 | 1430 | 320 | 250 |
+| `A*exp(-d*t)*cos(w*t+p)`, 4 parameters | 45 | 335 | 560 | 380 |
+| `(Q/(Ks*B*sqrt((Zm-Zv)/L)))^(3/5)+Zv-(Zb+Hd)`, 6 parameters | 34 | 280 | 330 | 305 |
+| Black-Scholes formula, 3 parameters | 17 | 158 | 255 | 255 |
+
+- The GPU pays off for expressions with many functions and few columns. Transfers take most of the time,
+  for simple expressions the CPU is faster.
+- With 1,000 points the GPU is about as fast as a single CPU thread. It needs 100,000 points or more to beat all of them.
+- WebGPU calculates with `float`, all others with `double`.
+
+Measured on a Ryzen 7 3700X with 8 cores and a GeForce RTX 4060 Ti (PCIe 4.0 x8), Linux, GCC. The CPU uses
+`JitSljit` and one parser per thread.
+
 ## Documentation
 
 - [Documentation of version 5](https://beltoforion.de/en/muparserx/5.x)
