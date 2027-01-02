@@ -3421,6 +3421,176 @@ int ParserTester::TestOptimizer()
     }
     iNumErr += EqnTest("true ? 1 : inv([1 2;2 4])", 1.0, true);
 
+    // Several statements are evaluated by the general engine. The results below must stay the same if they are
+    // evaluated the fast way one day: it checks the types of the variables only once, starts again with the general
+    // engine if a function returns Nan and shares equal constants and intermediate results.
+    {
+        const auto check = [&](bool bOk, const char *szWhat) {
+            ParserTester::c_iCount++;
+            if (!bOk)
+            {
+                *m_stream << "\n  statements: " << szWhat << " failed";
+                iNumErr++;
+            }
+        };
+        const auto fails = [](ParserX &p) {
+            try
+            {
+                p.Eval();
+            }
+            catch (ParserError &)
+            {
+                return true;
+            }
+            return false;
+        };
+        const auto equals = [](const Value &val, float_type re, float_type im) {
+            return std::abs(val.GetFloat() - re) < 1e-12 && std::abs(val.GetImag() - im) < 1e-12;
+        };
+
+        // The first evaluation translates the expression, only the following ones can be fast
+        constexpr int RUNS = 4;
+
+        // A statement changes the type of a variable read by a later statement
+        {
+            float_type x = 2, y = 0;
+            Value b;
+            ParserX p;
+            p.DefineVar("x", &x);
+            p.DefineVar("y", &y);
+            p.DefineVar("b", Variable(&b));
+            p.SetExpr("b = x>1; y = b+1");
+            for (int i = 0; i < RUNS; ++i)
+            {
+                b = (float_type)5;
+                check(fails(p) && y == 0 && b.GetType() == 'b', "adding a number to a variable that became boolean");
+            }
+
+            p.SetExpr("b = x>1; y = b ? 10 : 20");
+            for (int i = 0; i < RUNS; ++i)
+            {
+                b = (float_type)5;
+                x = (float_type)i;
+                p.Eval();
+                check(y == (i > 1 ? 10 : 20), "condition with a variable that became boolean");
+            }
+        }
+
+        // Nan of a function with a complex result: the statements in front of it were executed already.
+        // In the last expression the function belongs to the first assignment and reads its target.
+        for (const char *szExpr :
+             {"n = n+1; y = sqrt(x-n)", "n = n+1; y = x-n; y = sqrt(y)", "n = n+1; y = x-n; y = n>0 ? sqrt(y) : 1"})
+        {
+            float_type x = 0, n = 0;
+            Value y;
+            ParserX p(pckALL_COMPLEX);
+            p.DefineVar("x", &x);
+            p.DefineVar("n", &n);
+            p.DefineVar("y", Variable(&y));
+            p.SetExpr(szExpr);
+            for (int i = 0; i < RUNS; ++i)
+            {
+                // sqrt(4) and sqrt(-4) in turns
+                n = 0;
+                x = (i % 2 == 0) ? (float_type)5 : (float_type)-3;
+                p.Eval();
+                check(n == 1 && (i % 2 == 0 ? equals(y, 2, 0) : equals(y, 0, 2)), szExpr);
+            }
+        }
+
+        // Nan of an own function: Eval provides the result
+        {
+            class FunRoot : public ICallback
+            {
+            public:
+                explicit FunRoot(int &count)
+                    : ICallback(cmFUNC, "root", 1)
+                    , m_count(count)
+                {
+                    SetRealForm(roFUNCTION, [](const float_type *const *args) {
+                        return *args[0] < 0 ? std::numeric_limits<float_type>::quiet_NaN() : std::sqrt(*args[0]);
+                    });
+                }
+
+                void Eval(ptr_val_type *stack, int /*argc*/, int /*nret*/) override
+                {
+                    ++m_count;
+                    const float_type x = stack[0]->GetFloat();
+                    Return(stack, 0, x < 0 ? (float_type)-1 : std::sqrt(x));
+                }
+
+                const char *GetDesc() const override { return ""; }
+                IToken *Clone() const override { return new FunRoot(*this); }
+
+            private:
+                int &m_count;
+            };
+
+            int nGeneralCalls = 0;
+            float_type x = 0, n = 0, y = 0;
+            ParserX p;
+            p.DefineVar("x", &x);
+            p.DefineVar("n", &n);
+            p.DefineVar("y", &y);
+            p.DefineFun(new FunRoot(nGeneralCalls));
+            p.SetExpr("n = n+1; y = root(x-n)");
+            for (int i = 0; i < RUNS; ++i)
+            {
+                n = 0;
+                x = (i % 2 == 0) ? (float_type)5 : (float_type)-3;
+                p.Eval();
+                check(n == 1 && y == (i % 2 == 0 ? 2 : -1), "Nan of an own function after an assignment");
+            }
+        }
+
+        // Constants must not share their memory with intermediate results
+        {
+            float_type x = 0, t = 0, y = 0, z = 0;
+            ParserX p;
+            p.DefineVar("x", &x);
+            p.DefineVar("t", &t);
+            p.DefineVar("y", &y);
+            p.DefineVar("z", &z);
+            p.SetExpr("t = x*2+x; y = t*0+0; z = (t+0)*(x+0)+0*x; t+y+z+0");
+            for (int i = 0; i < RUNS; ++i)
+            {
+                x = (float_type)(3 + 2 * (i % 2));
+                const float_type result = p.EvalFloat();
+                check(t == 3 * x && y == 0 && z == 3 * x * x && result == t + z, "constants and intermediate results");
+            }
+        }
+
+        // Two names of the same number
+        {
+            float_type v = 0, r = 0;
+            ParserX p;
+            p.DefineVar("a", &v);
+            p.DefineVar("b", &v);
+            p.DefineVar("r", &r);
+            p.SetExpr("r = a+1; a = 10; r = r+(b+1)");
+            for (int i = 0; i < RUNS; ++i)
+            {
+                v = 1;
+                check(p.EvalFloat() == 13 && v == 10 && r == 13, "two variables bound to the same number");
+            }
+        }
+
+        // Equal parts of different statements have different results if a variable changes in between
+        {
+            float_type x = 0, a = 0, b = 0;
+            ParserX p;
+            p.DefineVar("x", &x);
+            p.DefineVar("a", &a);
+            p.DefineVar("b", &b);
+            p.SetExpr("a = x+1; x = 2; b = x+1; a*10+b");
+            for (int i = 0; i < RUNS; ++i)
+            {
+                x = 5;
+                check(p.EvalFloat() == 63 && a == 6 && b == 3 && x == 2, "equal parts of different statements");
+            }
+        }
+    }
+
     Assessment(iNumErr);
     return iNumErr;
 }
@@ -4056,6 +4226,51 @@ int ParserTester::TestScript()
     iNumErr += EqnTest("[1 2;3 4]; 5", 5., true);
     iNumErr += EqnTest("[a,b]=max([3 9]); a", 9., true);
     iNumErr += EqnTest("\"a;b\"", "a;b", true);
+
+    // Flood model from the documentation of OpenTURNS: several statements, intermediate values and two results
+    {
+        float_type Q = 1013, Ks = 30, Zv = 50, Zm = 55, Hd = 8, Zb = 55.5, L = 5000, B = 300, H = 0, S = 0;
+        ParserX p({.autoCreateVar = true});
+        p.DefineVar("Q", &Q);
+        p.DefineVar("Ks", &Ks);
+        p.DefineVar("Zv", &Zv);
+        p.DefineVar("Zm", &Zm);
+        p.DefineVar("Hd", &Hd);
+        p.DefineVar("Zb", &Zb);
+        p.DefineVar("L", &L);
+        p.DefineVar("B", &B);
+        p.DefineVar("H", &H);
+        p.DefineVar("S", &S);
+        p.SetExpr("alpha = (Zm - Zv)/L;\n"
+                  "H = (Q / (Ks * B * sqrt(alpha)))^(3.0 / 5.0);\n"
+                  "Zc = H + Zv;\n"
+                  "Zd = Zb + Hd;\n"
+                  "S = Zc - Zd");
+
+        for (float_type flow : {1013, 2000, 1013})
+        {
+            ParserTester::c_iCount++;
+            try
+            {
+                Q = flow;
+                const float_type last = p.EvalFloat();
+                const float_type h = std::pow(Q / (Ks * B * std::sqrt((Zm - Zv) / L)), (float_type)3 / 5);
+
+                // The documentation lists the results of the first flow rate: 2.142 and -11.358
+                if ((Q == 1013 && (std::abs(H - 2.142) > 0.0005 || std::abs(S + 11.358) > 0.0005)) ||
+                    std::abs(H / h - 1) > 1e-12 || std::abs(S - (h + Zv - Zb - Hd)) > 1e-12 || last != S)
+                {
+                    *m_stream << "\n  flood model: H = " << H << " and S = " << S << " for Q = " << Q;
+                    iNumErr++;
+                }
+            }
+            catch (ParserError &e)
+            {
+                *m_stream << "\n  flood model: " << e.GetMsg();
+                iNumErr++;
+            }
+        }
+    }
 
     Assessment(iNumErr);
     return iNumErr;
