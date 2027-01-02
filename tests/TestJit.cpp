@@ -458,6 +458,30 @@ int ParserTester::TestJit()
         check(parser.EvalFloat() == 7, "scalar evaluation after batch compilation");
     }
 
+    // At depth 500 the normal optimizer can combine 499 copies of x. Adding
+    // them individually, as in the deeper iterative path, rounds each one away.
+    const auto testDepth = [&](const std::shared_ptr<const IJit> &jit) {
+        auto counter = jit ? std::make_shared<JitCounter>(jit) : nullptr;
+        ParserX parser({.jit = counter});
+        float_type x = 1, y = std::ldexp(float_type(1), std::numeric_limits<float_type>::digits);
+        parser.DefineVar("x", &x);
+        parser.DefineVar("y", &y);
+        std::string expression = "y";
+        for (int i = 0; i < 499; ++i)
+            expression += "+x";
+        parser.SetExpr(expression);
+        check(parser.EvalFloat() == y + 499, "combine terms at the depth limit");
+        check(!counter || counter->GetAlive() == 1, "JIT at the depth limit");
+        parser.SetExpr(expression + "+x");
+        check(parser.Eval().GetFloat() == y, "preserve order beyond the depth limit");
+        check(!counter || counter->GetAlive() == 1, "JIT beyond the depth limit");
+    };
+    testDepth(nullptr);
+    testDepth(std::make_shared<JitPlayback>(2));
+#ifdef MUP_TEST_SLJIT
+    testDepth(std::make_shared<JitSljit>());
+#endif
+
     // A long product has a small evaluation stack. It must use the requested compiler.
     const auto testLongProduct = [&](const std::shared_ptr<const IJit> &jit, bool cse) {
         const auto counter = std::make_shared<JitCounter>(jit);

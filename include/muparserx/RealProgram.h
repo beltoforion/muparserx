@@ -198,9 +198,16 @@ private:
     };
 
     static constexpr int REUSE_WINDOW = 16; ///< Limit the search for equal constants and instructions
-    static constexpr int MAX_DEPTH = 500;   ///< Limits the recursion, deeper trees use the general engine
+    static constexpr int MAX_DEPTH = 500;   ///< Limits recursion during tree optimization and code generation
 
-    bool BuildTree(const RPN &rpn, std::vector<Statement> &statements);
+    enum class TreeStatus
+    {
+        ready,
+        unsupported,
+        tooDeep
+    };
+    TreeStatus BuildTree(const RPN &rpn, std::vector<Statement> &statements);
+    bool CompileProducts(const RPN &rpn, const IJit *pJit, bool cse);
     int AddNode(const Node &node);
     void UpdateCost(int n);
     int AddConst(float_type val, bool bBool = false);

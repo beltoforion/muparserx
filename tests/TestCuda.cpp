@@ -250,6 +250,23 @@ static void TestMath()
 
 static void TestLongProducts()
 {
+    // The CUDA compiler must apply the same term merging as the CPU at depth 500.
+    {
+        double x = 1, y = std::ldexp(1.0, std::numeric_limits<double>::digits);
+        ParserX parser({.jit = std::make_shared<JitCuda>()});
+        parser.DefineVar("x", &x);
+        parser.DefineVar("y", &y);
+        std::string sum = "y";
+        for (int i = 0; i < 499; ++i)
+            sum += "+x";
+        parser.SetExpr(sum);
+        Check(parser.EvalFloat() == y + 499, "CUDA sum at the depth limit");
+        auto batch = parser.CompileBatch(JitCuda());
+        double out[1];
+        batch.Eval({{"x", {&x, 1}}, {"y", {&y, 1}}}, out);
+        Check(out[0] == y + 499, "CUDA batch at the depth limit");
+    }
+
     std::string expression = "0.5*y";
     for (int i = 0; i < 1500; ++i)
         expression += "*cos(x)";

@@ -291,21 +291,21 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
             scalar->inputs.push_back(column.data);
     }
 
-    if (rpn.GetSize() > RealProgram::MAX_DEPTH)
-    {
+    const auto compileProducts = [&]() {
         SumOfProducts plan;
-        if (plan.Build(rpn, optimize && cse))
-        {
-            std::vector<std::uint32_t> table;
-            const auto source = ProductKernel(plan, indices, table);
-            return CudaProgram(m_device, source, std::move(names), table, plan.operands.size(),
-                               plan.offsets.size() - 1);
-        }
-    }
+        if (!plan.Build(rpn, optimize && cse))
+            throw std::invalid_argument("CUDA expression too deep");
+        std::vector<std::uint32_t> table;
+        const auto source = ProductKernel(plan, indices, table);
+        return CudaProgram(m_device, source, std::move(names), table, plan.operands.size(), plan.offsets.size() - 1);
+    };
 
     RealProgram program;
     std::vector<RealProgram::Statement> statements;
-    if (!program.BuildTree(rpn, statements) || statements.size() != 1 || statements[0].pTarget ||
+    const auto status = program.BuildTree(rpn, statements);
+    if (status == RealProgram::TreeStatus::tooDeep)
+        return compileProducts();
+    if (status != RealProgram::TreeStatus::ready || statements.size() != 1 || statements[0].pTarget ||
         statements[0].pRealTarget || !program.m_bCanReuse || program.HasCheck(statements[0].root))
         throw std::invalid_argument("CUDA requires one real expression without assignments or side effects");
 
@@ -313,11 +313,9 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     int root = statements[0].root;
     if (optimize)
         root = program.Simplify(root);
-
-    // Keep repeated subexpressions small. The only operands in the source are
-    // generated temporaries, column offsets and the exact bits of constants.
     if (program.m_nodes[root].nDepth > RealProgram::MAX_DEPTH)
-        throw std::invalid_argument("CUDA expression too deep");
+        return compileProducts();
+
     if (scalar)
         scalar->boolean = program.m_nodes[root].bBool;
     std::string source = helpers;

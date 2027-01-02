@@ -262,10 +262,8 @@ int RealProgram::AddCallback(const RealForm &form, const int *pArg, int nArgs)
 }
 
 //---------------------------------------------------------------------------
-/** \brief Create the expression tree of each statement.
-      \return false if the expression can not be evaluated by this class
-  */
-bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
+/** \brief Create each statement tree, distinguishing excessive depth from unsupported operations. */
+RealProgram::TreeStatus RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
 {
     struct Pending
     {
@@ -294,7 +292,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
 
     // The end of a statement
     const auto finish = [&]() {
-        if (stack.size() != 1 || !pending.empty() || m_nodes[stack[0]].nDepth > MAX_DEPTH)
+        if (stack.size() != 1 || !pending.empty())
             return false;
 
         statement.root = stack[0];
@@ -316,7 +314,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
             {
                 const char type = pVal->GetType();
                 if (type != 'i' && type != 'f' && type != 'b')
-                    return false;
+                    return TreeStatus::unsupported;
 
                 stack.push_back(AddConst(pVal->GetFloat(), type == 'b'));
                 break;
@@ -324,7 +322,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
 
             const Variable *pVariable = dynamic_cast<Variable *>(pVal);
             if (pVariable == nullptr)
-                return false;
+                return TreeStatus::unsupported;
 
             Node node{roVALUE, false};
             node.pReal = pVariable->GetRealPtr();
@@ -333,13 +331,13 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
             {
                 node.pVar = pVariable->GetPtr()->AsValue();
                 if (node.pVar == nullptr)
-                    return false;
+                    return TreeStatus::unsupported;
                 node.pVal = node.pVar->GetRealPtr();
 
                 // The types are checked only once, a previous statement must not turn a number into a boolean value
                 if (!pTok->IsFlagSet(IToken::flTARGET) &&
                     std::find(boolVars.begin(), boolVars.end(), node.pVar) != boolVars.end())
-                    return false;
+                    return TreeStatus::unsupported;
             }
             stack.push_back(AddNode(node));
             break;
@@ -347,7 +345,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
 
         case cmNEWLINE:
             if ((!stack.empty() || !pending.empty()) && !finish())
-                return false;
+                return TreeStatus::unsupported;
             break;
 
         case cmFUNC:
@@ -358,7 +356,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
             ICallback *pFun = pTok->AsICallback();
             const int nArgs = pFun->GetArgsPresent();
             if (pFun->GetRetsPresent() != 1 || nArgs < 1 || nArgs > (int)stack.size())
-                return false;
+                return TreeStatus::unsupported;
 
             // An assignment must be the last operation of its statement
             if (pFun->GetRealForm().eOp == roASSIGN)
@@ -368,11 +366,11 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
                 const bool bLast = i + 1 == tokens.size() || tokens[i + 1]->GetCode() == cmNEWLINE;
                 const bool bBool = m_nodes[stack.back()].bBool;
                 if (!bLast || stack.size() != 2 || !pending.empty() || (!statement.pTarget && !statement.pRealTarget))
-                    return false;
+                    return TreeStatus::unsupported;
 
                 // A double can not store a boolean value
                 if (statement.pRealTarget && bBool)
-                    return false;
+                    return TreeStatus::unsupported;
 
                 std::erase(boolVars, statement.pTarget);
                 if (statement.pTarget && bBool)
@@ -387,7 +385,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
 
             const int node = AddCallback(pFun->GetRealForm(), &stack[stack.size() - nArgs], nArgs);
             if (node < 0)
-                return false;
+                return TreeStatus::unsupported;
 
             stack.resize(stack.size() - nArgs);
             stack.push_back(node);
@@ -397,20 +395,20 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
         case cmIF:
         case cmSHORTCUT_BEGIN:
             if (stack.empty() || !m_nodes[stack.back()].bBool)
-                return false;
+                return TreeStatus::unsupported;
             suspend();
             break;
 
         case cmELSE:
             if (!isComplete())
-                return false;
+                return TreeStatus::unsupported;
             suspend();
             break;
 
         case cmENDIF:
         {
             if (!isComplete() || pending.size() < 2)
-                return false;
+                return TreeStatus::unsupported;
 
             Node node{roIF, m_nodes[stack.back()].bBool};
             node.nArgs = 3;
@@ -420,7 +418,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
             node.arg[0] = pending.back().node;
             pending.pop_back();
             if (m_nodes[node.arg[1]].bBool != node.bBool)
-                return false;
+                return TreeStatus::unsupported;
 
             stack.back() = AddNode(node);
             break;
@@ -429,7 +427,7 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
         case cmSHORTCUT_END:
         {
             if (!isComplete() || !m_nodes[stack.back()].bBool)
-                return false;
+                return TreeStatus::unsupported;
 
             Node node{pTok->AsIPrecedence()->GetPri() == prLOGIC_OR ? roOR : roAND, true};
             node.nArgs = 2;
@@ -440,11 +438,16 @@ bool RealProgram::BuildTree(const RPN &rpn, std::vector<Statement> &statements)
             break;
         }
 
-        default: return false;
+        default: return TreeStatus::unsupported;
         }
+
+        // A parent cannot reduce the depth of a subtree. Stop before building
+        // millions of unused nodes for a flat chain of sums or products.
+        if (!stack.empty() && m_nodes[stack.back()].nDepth > MAX_DEPTH)
+            return TreeStatus::tooDeep;
     }
 
-    return finish();
+    return finish() ? TreeStatus::ready : TreeStatus::unsupported;
 }
 
 //---------------------------------------------------------------------------
@@ -920,6 +923,26 @@ void RealProgram::Reset()
 }
 
 //---------------------------------------------------------------------------
+/** \brief Try the iterative representation only when recursive compilation would be too deep. */
+bool RealProgram::CompileProducts(const RPN &rpn, const IJit *pJit, bool cse)
+{
+    Reset();
+    auto products = std::make_unique<SumOfProducts>();
+    if (!products->Build(rpn, cse))
+        return false;
+
+    for (const auto &operand : products->operands)
+        if (operand.pVar)
+            m_types.push_back(operand.pVar->GetTypePtr());
+    std::sort(m_types.begin(), m_types.end());
+    m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
+    if (pJit)
+        products->CompileJit(*pJit);
+    m_products = std::move(products);
+    return true;
+}
+
+//---------------------------------------------------------------------------
 /** \brief Translate the bytecode.
       \param pJit Generates machine code if it is not a null pointer
       \return false if the expression can not be evaluated by this class
@@ -938,25 +961,11 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
     }
 
     m_bCanReuse = cse;
-    if (rpn.GetSize() > MAX_DEPTH)
-    {
-        auto products = std::make_unique<SumOfProducts>();
-        if (products->Build(rpn, cse))
-        {
-            for (const auto &operand : products->operands)
-                if (operand.pVar)
-                    m_types.push_back(operand.pVar->GetTypePtr());
-            std::sort(m_types.begin(), m_types.end());
-            m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
-            if (pJit)
-                products->CompileJit(*pJit);
-            m_products = std::move(products);
-            return true;
-        }
-    }
-
     std::vector<Statement> statements;
-    bool bValid = BuildTree(rpn, statements);
+    const auto status = BuildTree(rpn, statements);
+    if (status == TreeStatus::tooDeep)
+        return CompileProducts(rpn, pJit, cse);
+    bool bValid = status == TreeStatus::ready;
 
     // Equal constants share their location: simplify all statements before the first intermediate result is created.
     // Once a variable was changed the general parser engine can not start again.
@@ -966,10 +975,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
         Statement &statement = statements[i];
         statement.root = Simplify(statement.root);
         if (m_nodes[statement.root].nDepth > MAX_DEPTH)
-        {
-            bValid = false;
-            break;
-        }
+            return CompileProducts(rpn, pJit, cse);
         statement.bCheck = HasCheck(statement.root);
         bValid = !bAssigned || !statement.bCheck;
         bAssigned = bAssigned || statement.pTarget || statement.pRealTarget;
