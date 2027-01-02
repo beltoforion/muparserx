@@ -174,11 +174,31 @@ and returns the results in host memory. Supply each variable once, in any order,
 It can outlive the parser. Use a separate program for each concurrent evaluation.
 
 - `JitCuda{}` uses device 0. Pass a device number to select another GPU.
-- A single expression can use real arithmetic, common math functions, comparisons, logical
+- Each statement can use real arithmetic, common math functions, comparisons, logical
   operators and `?:`. Boolean results are 0 or 1. Math functions may differ from the CPU in the last digits.
-- Explicit batch compilation rejects unsupported expressions such as assignments, matrices,
+- Explicit batch compilation rejects unsupported expressions such as matrices,
   random numbers and custom callbacks with `ParserError` (`ecCUDA_UNSUPPORTED`).
 - `CompileBatch()` leaves the parser's scalar backend unchanged.
+
+### Multiple statements and output variables
+
+Separate statements with newlines. The scalar JIT reads the current bindings on each call.
+Assignments update the bound variables and `EvalFloat()` returns the last result as usual.
+For batches, supply only the variables read before their first assignment. The optional third
+argument selects any subset of the assigned variables. Each column receives the final value
+for each row. Output buffers must be distinct and may reuse input storage.
+
+```cpp
+mup::ParserX parser({.autoCreateVar = true});
+parser.SetExpr("H=Q*2\nS=H+1");
+auto gpu = parser.CompileBatch(mup::JitCuda{});
+double q[] = {2, 3}, h[2], s[2];
+gpu.Eval({{"Q", q}}, s, {{"H", h}}); // h = {4, 6}, s = {5, 7}
+```
+
+Inputs and outputs are identified by their variable names in a batch. For scalar evaluation,
+names bound to the same address share updates. A batch program never changes the parser's
+scalar variables. Keep any custom translation table alive while the program or its errors exist.
 
 ## Documentation
 

@@ -67,7 +67,7 @@ static void TestUnsupported()
     double x = 2;
     ParserX parser;
     parser.DefineVar("x", &x);
-    for (const char *expr : {"x=3", "x=3\nx+1", "x\nx+2", "rand()+x", "[x,2]", "\"test\""})
+    for (const char *expr : {"rand()+x", "[x,2]", "\"test\""})
     {
         parser.SetExpr(expr);
         Reject([&] { parser.CompileBatch(JitCuda()); }, expr);
@@ -109,7 +109,8 @@ static void TestUnsupported()
     catch (const ParserError &error)
     {
         Check(error.GetCode() == ecCUDA_UNSUPPORTED && error.GetExpr() == "rand()" &&
-                  error.GetMsg().starts_with("Dieser Ausdruck"), "translated compilation error");
+                  error.GetMsg().starts_with("Dieser Ausdruck"),
+              "translated compilation error");
     }
 
     ParserX complex(pckALL_COMPLEX);
@@ -153,7 +154,10 @@ static void TestScalar()
     Check(!parser.Eval().GetBool(), "updated comparison");
 
     parser.SetExpr("x=x+1");
-    Check(parser.EvalFloat() == 8 && x == 8 && jit->GetAlive() == 0, "CPU fallback assigns once");
+    Check(parser.EvalFloat() == 8 && x == 8 && jit->GetAlive() == 1, "CUDA assigns once");
+    parser.SetExpr("x=x+1\nx+rand()");
+    parser.Eval();
+    Check(x == 9 && jit->GetAlive() == 0, "unsupported program applies assignments only once on the CPU");
     parser.SetExpr("x");
     Check(parser.Eval().IsVariable(), "preserve a single variable");
 
@@ -173,6 +177,74 @@ static void TestScalar()
             failed = error.GetCode() == ecCUDA_DRIVER && !error.GetMsg().empty();
         }
         Check(failed, "invalid CUDA device");
+    }
+}
+
+static void TestStatements()
+{
+    const char *flood = "slope=(Zm-Zv)/L\nscale=Ks*B*sqrt(slope)\nH=(Q/scale)^(3/5)\nlevel=H+Zv\nS=level-(Zb+Hd)";
+    double Q = 1013, Ks = 30, Zv = 50, Zm = 55, Hd = 8, Zb = 55.5, L = 5000, B = 300, H = -1, S = -1;
+    auto jit = std::make_shared<JitCounter>(std::make_shared<JitCuda>());
+    ParserX parser({.autoCreateVar = true, .jit = jit});
+    parser.DefineVar("Q", &Q);
+    parser.DefineVar("Ks", &Ks);
+    parser.DefineVar("Zv", &Zv);
+    parser.DefineVar("Zm", &Zm);
+    parser.DefineVar("Hd", &Hd);
+    parser.DefineVar("Zb", &Zb);
+    parser.DefineVar("L", &L);
+    parser.DefineVar("B", &B);
+    parser.DefineVar("H", &H);
+    parser.DefineVar("S", &S);
+    parser.SetExpr(flood);
+    const auto height = [&](double q) { return std::pow(q / (Ks * B * std::sqrt((Zm - Zv) / L)), 0.6); };
+    for (double q : {1013., 1500., 200.})
+    {
+        Q = q;
+        Check(parser.EvalFloat() == S && std::abs(H - height(Q)) < 1e-13 && S == H + Zv - (Zb + Hd),
+              "scalar flood outputs");
+    }
+    Check(jit->GetCreated() == 1 && jit->GetEvaluations() == 3, "flood model must run on CUDA");
+    parser.SetExpr("H=H+1\nS=H+1\nH=S*2\nH+S");
+    H = 1;
+    Check(parser.Eval().GetFloat() == 9 && H == 6 && S == 3, "repeated assignment");
+    Check(parser.EvalFloat() == 24 && H == 16 && S == 8, "read the updated inputs");
+    parser.DefineVar("alias", &H);
+    parser.SetExpr("H=3\nalias=alias+1\nS=H+alias\nS>7");
+    Check(parser.Eval().GetBool() && H == 4 && S == 8 && jit->GetEvaluations() == 6, "aliased assignment");
+    Value v("text");
+    parser.DefineVar("v", Variable(&v));
+    parser.SetExpr("v=Q\nH=v+1\nv=H>0");
+    Check(parser.Eval().GetBool() && v.GetBool() && H == Q + 1 && jit->GetEvaluations() == 7, "typed targets");
+
+    for (bool optimize : {true, false})
+    {
+        ParserX batch({.autoCreateVar = true, .optimize = optimize});
+        batch.SetExpr(flood);
+        auto gpu = batch.CompileBatch(JitCuda());
+        const double qs[] = {1013, 1500, 200};
+        double h[3], s[3], result[3];
+        const std::vector<double> ks(3, Ks), zv(3, Zv), zm(3, Zm), hd(3, Hd), zb(3, Zb), l(3, L), b(3, B);
+        gpu.Eval({{"Q", qs}, {"Ks", ks}, {"Zv", zv}, {"Zm", zm}, {"Hd", hd}, {"Zb", zb}, {"L", l}, {"B", b}}, result,
+                 {{"S", s}, {"H", h}});
+        for (int i = 0; i < 3; ++i)
+            Check(std::abs(h[i] - height(qs[i])) < 1e-13 && s[i] == h[i] + Zv - (Zb + Hd) && result[i] == s[i],
+                  "batch flood outputs");
+        batch.SetExpr("x=x+1\ny=x>1 ? x*x : -x\nx=y+x\nx-y");
+        auto seq = batch.CompileBatch(JitCuda());
+        double x[] = {1, 2, -1};
+        seq.Eval({{"x", x}}, result, {{"x", x}, {"y", s}});
+        Check(x[0] == 6 && x[1] == 12 && x[2] == 0 && result[0] == 2 && s[1] == 9, "in-place batch outputs");
+        seq.Eval({{"x", x}}, result);
+        Check(result[0] == 7 && result[2] == 1, "optional batch outputs");
+        Reject([&] { seq.Eval({{"x", x}}, result, {{"z", s}}); }, "unknown output");
+        Reject([&] { seq.Eval({{"x", x}}, result, {{"x", h}, {"x", s}}); }, "duplicate output");
+        Reject([&] { seq.Eval({{"x", x}}, result, {{"x", {}}}); }, "wrong output size");
+        seq.Eval({{"x", {}}}, {}, {{"y", {}}});
+        batch.SetExpr("x=3\nx+5\nx*2");
+        auto constants = batch.CompileBatch(JitCuda());
+        constants.Eval({}, result, {{"x", x}});
+        Check(result[0] == 6 && result[2] == 6 && x[1] == 3, "write-only target requires no input");
     }
 }
 
@@ -217,7 +289,8 @@ static void TestBatch()
     catch (const ParserError &error)
     {
         Check(error.GetCode() == ecCUDA_UNKNOWN_COLUMN && error.GetToken() == "bad" &&
-                  error.GetMsg() == "Unbekannte CUDA-Spalte 'bad'.", "translation after parser destruction");
+                  error.GetMsg() == "Unbekannte CUDA-Spalte 'bad'.",
+              "translation after parser destruction");
     }
     program.Eval({{"x", a}, {"y", b}}, a);
     Check(a[0] == -5 && a[1] == -6, "in-place results");
@@ -371,6 +444,7 @@ int main()
         CUcontext before, after;
         Check(cuCtxGetCurrent(&before) == CUDA_SUCCESS, "initial context");
         TestReciprocal();
+        TestStatements();
         TestScalar();
         TestBatch();
         TestLongProducts();

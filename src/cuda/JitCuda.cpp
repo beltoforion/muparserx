@@ -30,6 +30,7 @@
 */
 
 #include "muparserx/JitCuda.h"
+#include "muparserx/Error.h"
 #include "../SumOfProducts.h"
 #include "muparserx/FuncCommon.h"
 #include "muparserx/FuncNonCmplx.h"
@@ -43,7 +44,6 @@
 #include <map>
 #include <optional>
 #include <set>
-#include "muparserx/Error.h"
 
 namespace mup
 {
@@ -67,7 +67,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
         {FunErf().GetRealForm().pFun, "erf"},           {FunErfc().GetRealForm().pFun, "erfc"},
         {FunGamma().GetRealForm().pFun, "tgamma"},      {FunGammaLn().GetRealForm().pFun, "lgamma"},
         {FunAtan2().GetRealForm().pFun, "atan2"},       {FunHypot().GetRealForm().pFun, "hypot"},
-        {FunPow().GetRealForm().pFun, "realPow"},           {OprtPow().GetRealForm().pFun, "power"},
+        {FunPow().GetRealForm().pFun, "realPow"},       {OprtPow().GetRealForm().pFun, "power"},
         {FunFmod().GetRealForm().pFun, "fmod"},         {FunMod().GetRealForm().pFun, "modulo"},
         {FunIsNan().GetRealForm().pFun, "isnan"},       {FunIsInf().GetRealForm().pFun, "isinf"},
         {FunMax().GetRealForm().pFun, "maximum"},       {FunMin().GetRealForm().pFun, "minimum"},
@@ -220,6 +220,14 @@ struct JitCuda::Scalar final : IJitProgram
     std::optional<CudaProgram> gpu;
     std::vector<const double *> inputs;
     std::vector<const char *> types;
+    struct Target
+    {
+        double *real;
+        Value *value;
+        bool boolean;
+    };
+    std::vector<Target> targets;
+    std::vector<double> results;
     bool boolean = false;
 
     bool IsBool() const override { return boolean; }
@@ -228,7 +236,19 @@ struct JitCuda::Scalar final : IJitProgram
         for (const char *type : types)
             if (*type != 'i' && *type != 'f')
                 return false;
-        gpu->EvalColumns(inputs, {&result, 1});
+        // Commit the final values only after a successful kernel and transfer.
+        gpu->EvalColumns(inputs, 1, results);
+        result = results[0];
+        for (std::size_t i = 0; i < targets.size(); ++i)
+        {
+            const Target &target = targets[i];
+            if (target.real)
+                *target.real = results[i + 1];
+            else if (target.boolean)
+                *target.value = results[i + 1] != 0;
+            else
+                *target.value = results[i + 1];
+        }
         return true;
     }
 };
@@ -239,6 +259,7 @@ std::unique_ptr<IJitProgram> JitCuda::CompileExpression(const RPN &rpn, bool cse
     try
     {
         scalar->gpu.emplace(Compile(rpn, true, cse, scalar.get()));
+        scalar->results.resize(1 + scalar->targets.size());
         return scalar;
     }
     catch (const ParserError &error)
@@ -255,10 +276,21 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     {
         std::unique_ptr<Value> placeholder;
         const double *data = nullptr;
+        const char *type = nullptr;
+        bool input = false;
     };
     std::map<std::string_view, Column> columns;
+    std::set<const double *> written;
+    const double *target = nullptr;
     for (const auto &token : rpn.GetData())
     {
+        // The target precedes its right-hand side in the bytecode. In x=x+1,
+        // the old x is an input until the entire statement has completed.
+        if (token->GetCode() == cmNEWLINE && target)
+        {
+            written.insert(target);
+            target = nullptr;
+        }
         auto *var = dynamic_cast<Variable *>(token.Get());
         if (!var)
             continue;
@@ -281,9 +313,13 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
                 if (!value)
                     throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
                 column.data = value->GetRealPtr();
-                scalar->types.push_back(value->GetTypePtr());
+                column.type = value->GetTypePtr();
             }
         }
+        if (token->IsFlagSet(IToken::flTARGET))
+            target = column.data;
+        else if (!written.contains(column.data))
+            column.input = true;
     }
 
     std::vector<std::string> names;
@@ -291,11 +327,15 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     for (const auto &[name, column] : columns)
     {
         // Aliases share a scalar input. Explicit batch columns always have unique placeholders.
-        if (!indices.emplace(column.data, names.size()).second)
+        if (!column.input || !indices.emplace(column.data, names.size()).second)
             continue;
         names.emplace_back(name);
         if (scalar)
+        {
             scalar->inputs.push_back(column.data);
+            if (column.type)
+                scalar->types.push_back(column.type);
+        }
     }
 
     const auto compileProducts = [&]() {
@@ -304,7 +344,8 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
             throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
         std::vector<std::uint32_t> table;
         const auto source = ProductKernel(plan, indices, table);
-        return CudaProgram(m_device, source, std::move(names), table, plan.operands.size(), plan.offsets.size() - 1);
+        return CudaProgram(m_device, source, std::move(names), {}, table, plan.operands.size(),
+                           plan.offsets.size() - 1);
     };
 
     RealProgram program;
@@ -312,24 +353,31 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
     const auto status = program.BuildTree(rpn, statements);
     if (status == RealProgram::TreeStatus::tooDeep)
         return compileProducts();
-    if (status != RealProgram::TreeStatus::ready || statements.size() != 1 || statements[0].pTarget ||
-        statements[0].pRealTarget || !program.m_bPure || program.HasCheck(statements[0].root))
+    if (status != RealProgram::TreeStatus::ready || !program.m_bPure)
         throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
 
     program.m_bCse = cse;
-    int root = statements[0].root;
-    if (optimize)
-        root = program.Simplify(root);
-    if (program.m_nodes[root].nDepth > RealProgram::MAX_DEPTH)
-        return compileProducts();
-
+    for (auto &statement : statements)
+    {
+        if (program.HasCheck(statement.root))
+            throw ParserError(ErrorContext(ecCUDA_UNSUPPORTED));
+        if (optimize)
+            statement.root = program.Simplify(statement.root);
+        if (program.m_nodes[statement.root].nDepth > RealProgram::MAX_DEPTH)
+            return compileProducts();
+    }
     if (scalar)
-        scalar->boolean = program.m_nodes[root].bBool;
+        scalar->boolean = program.m_nodes[statements.back().root].bBool;
+
+    // Each assignment creates a new temporary. Later reads use that version,
+    // including reads through another name bound to the same scalar.
+    std::map<const double *, const RealProgram::Statement *> assigned;
+    const auto temp = [](int n) { return "v" + std::to_string(n); };
     std::string source = helpers;
     source += kernel;
     using Scope = std::set<int>;
     const auto emit = [&](auto &self, int n, Scope &scope) -> std::string {
-        const std::string result = "v" + std::to_string(n);
+        const std::string result = temp(n);
         if (!scope.insert(n).second)
             return result;
 
@@ -366,7 +414,9 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
         switch (node.eOp)
         {
         case roVALUE:
-            if (node.pVar || node.pReal)
+            if (const auto it = assigned.find(node.pVal); it != assigned.end())
+                expr = temp(it->second->root);
+            else if (node.pVar || node.pReal)
                 expr = "data[" + std::to_string(indices.at(node.pVal)) + " * count + i]";
             else
                 expr = "__longlong_as_double(" + std::to_string(std::bit_cast<std::uint64_t>(*node.pVal)) + "ULL)";
@@ -382,9 +432,36 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse, Scalar *sc
         return result;
     };
     Scope scope;
-    const std::string result = emit(emit, root, scope);
-    source += "    data[" + std::to_string(names.size()) + " * count + i] = " + result + ";\n}\n";
-    return CudaProgram(m_device, source, std::move(names));
+    for (const auto &statement : statements)
+    {
+        emit(emit, statement.root, scope);
+        const auto *address = statement.pTarget ? statement.pTarget->GetRealPtr() : statement.pRealTarget;
+        if (address)
+            assigned[address] = &statement;
+    }
+
+    std::vector<std::string> outputs;
+    const auto store = [&](int root) {
+        source += "    data[" + std::to_string(names.size() + outputs.size()) + " * count + i] = " + temp(root) + ";\n";
+    };
+    store(statements.back().root);
+    for (const auto &[name, column] : columns)
+    {
+        if (assigned.empty())
+            break;
+        const auto it = assigned.find(column.data);
+        if (it == assigned.end())
+            continue;
+        const auto &statement = *it->second;
+        outputs.emplace_back(name);
+        store(statement.root);
+        if (scalar)
+            scalar->targets.push_back(
+                {statement.pRealTarget, statement.pTarget, program.m_nodes[statement.root].bBool});
+        assigned.erase(it);
+    }
+    source += "}\n";
+    return CudaProgram(m_device, source, std::move(names), std::move(outputs));
 }
 
 } // namespace mup

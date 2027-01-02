@@ -47,7 +47,7 @@ namespace mup
 
 class RPN;
 
-/** \brief A CUDA kernel for a single real expression. Owns the kernel and its reusable device buffer.
+/** \brief A CUDA kernel for real expressions and assignments. Owns the kernel and its reusable device buffer.
 
     A program is independent of the parser after compilation. Use separate programs for concurrent calls.
   */
@@ -60,17 +60,25 @@ public:
         std::span<const double> values;
     };
 
+    struct Output
+    {
+        std::string_view name;
+        std::span<double> values;
+    };
+
     ~CudaProgram();
     CudaProgram(CudaProgram &&) noexcept;
     CudaProgram &operator=(CudaProgram &&) noexcept;
 
-    /** \brief Evaluate one point per output element. Supply each variable once, in any order.
-        All spans refer to host memory and must have the same size. Results are ready on return.
+    /** \brief Evaluate one point per result. Supply variables read before their first assignment.
+        Results contain the last statement. Optionally receive the final values of assigned variables.
+        All columns refer to host memory and must have the same size. Results are ready on return.
       */
-    void Eval(std::span<const Input> inputs, std::span<double> results);
-    void Eval(std::initializer_list<Input> inputs, std::span<double> results)
+    void Eval(std::span<const Input> inputs, std::span<double> results, std::span<const Output> outputs = {});
+    void Eval(std::initializer_list<Input> inputs, std::span<double> results,
+              std::initializer_list<Output> outputs = {})
     {
-        Eval(std::span<const Input>(inputs.begin(), inputs.size()), results);
+        Eval({inputs.begin(), inputs.size()}, results, {outputs.begin(), outputs.size()});
     }
 
 private:
@@ -79,8 +87,10 @@ private:
     void SetMessages(std::span<const ErrorMessage> messages) { m_messages = messages; }
     std::span<const ErrorMessage> m_messages;
     CudaProgram(int device, const std::string &source, std::vector<std::string> names,
-                std::span<const std::uint32_t> table = {}, unsigned operands = 0, unsigned terms = 0);
-    void EvalColumns(std::span<const double *const> columns, std::span<double> results);
+                std::vector<std::string> outputs = {}, std::span<const std::uint32_t> table = {}, unsigned operands = 0,
+                unsigned terms = 0);
+    void EvalColumns(std::span<const double *const> columns, std::size_t rows, std::span<double> results,
+                     std::span<double *const> outputs = {});
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;
