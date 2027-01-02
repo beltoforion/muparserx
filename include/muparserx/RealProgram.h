@@ -93,6 +93,7 @@ private:
 
     bool HasInstructions() const { return !m_program.empty(); }
 
+    void DeduplicateTypes();
     bool CheckTypes() const
     {
         // Keep the common case of direct double bindings out of the type-check loop.
@@ -253,6 +254,7 @@ private:
     void CollectSum(int n, float_type factor, Sum &sum);
     void CollectProduct(int n, bool bDivide, Product &product);
     void AddTerm(Sum &sum, float_type factor, int n) const;
+    bool CompileShortProducts(const std::vector<Statement> &statements);
     void ShareUnaryCalls(std::vector<Statement> &statements);
     void SplitIntoFormulas(int n);
 

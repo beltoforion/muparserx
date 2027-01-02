@@ -5232,6 +5232,40 @@ int ParserTester::TestInterface()
         check(error([&] { small.SetExpr("1+23"); }) == ecEXPRESSION_TOO_LONG, "configured length limit");
     }
 
+    // The short-product loop must keep the original grouping and read current values.
+    for (bool cse : {false, true})
+    {
+        ParserX p({.cse = cse});
+        Value x(1);
+        float_type y = 2, out = 0;
+        p.DefineVar("x", Variable(&x));
+        p.DefineVar("y", &y);
+        p.DefineVar("out", &out);
+        std::vector<float_type> values(48, 1);
+        std::string sum;
+        for (std::size_t i = 0; i < values.size(); ++i)
+        {
+            const auto name = "v" + std::to_string(i);
+            p.DefineVar(name, &values[i]);
+            if (i)
+                sum += "+";
+            sum += name + "*x*y";
+        }
+        p.SetExpr(sum);
+        check(p.EvalFloat() == 96, "short products");
+        values[0] = std::ldexp(float_type(1), std::numeric_limits<float_type>::digits);
+        check(p.EvalFloat() == values[0] * 2, "short product addition order");
+        values[0] = 3;
+        x = "bad";
+        check(eval(p) != ecNONE, "short products with a string");
+        x = 3;
+        check(p.Eval().GetFloat() == 300, "short products after a type change");
+        p.SetExpr("out=" + sum);
+        check(p.EvalFloat() == 300 && out == 300, "assignment of a sum");
+        p.SetExpr("out=out+y");
+        check(p.EvalFloat() == 302 && out == 302 && p.Eval().GetFloat() == 304 && out == 304, "direct store");
+    }
+
     // A long flat sum does not require deep recursion. Keep checking the type of a bound Value.
     {
         std::string expr = "0.5";

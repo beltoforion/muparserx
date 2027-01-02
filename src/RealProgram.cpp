@@ -727,6 +727,83 @@ void RealProgram::ShareUnaryCalls(std::vector<Statement> &statements)
 }
 
 //---------------------------------------------------------------------------
+/** \brief Evaluate a sum of short products without an indirect call for each term.
+
+    Only used after simplification and sharing unary calls. Keep the order of the
+    sum, the factors and any leading coefficient added by SimplifySum.
+  */
+bool RealProgram::CompileShortProducts(const std::vector<Statement> &statements)
+{
+    struct Products final : IJitProgram
+    {
+        std::vector<Instruction> calls;
+        std::vector<Arguments> terms;
+
+        bool Eval(float_type &result) override
+        {
+            for (const auto &call : calls)
+                *call.pResult = call.Eval();
+
+            const auto product = [](const Arguments &a) { return *a[3] * (*a[0] * *a[1] * *a[2]); };
+            float_type sum = product(terms.front());
+            for (std::size_t i = 1; i < terms.size(); ++i)
+                sum += product(terms[i]);
+            result = sum;
+            return true;
+        }
+    };
+
+    int root = statements.back().root;
+    if (m_nodes[root].eOp != roADD || m_nodes[root].nDepth <= REUSE_WINDOW)
+        return false;
+
+    auto products = std::make_unique<Products>();
+    std::vector<const char *> types;
+    static constexpr float_type one = 1;
+    for (;;)
+    {
+        const Node &sum = m_nodes[root];
+        int n = sum.eOp == roADD ? sum.arg[1] : root;
+        Arguments term{&one, &one, &one, &one};
+        if (m_nodes[n].eOp == roMUL && IsConst(m_nodes[n].arg[0]))
+        {
+            term[3] = m_nodes[m_nodes[n].arg[0]].pVal;
+            n = m_nodes[n].arg[1];
+        }
+
+        // Accept at most three left-associated factors. Other shapes keep the normal evaluator.
+        int slot = 2;
+        for (;;)
+        {
+            const Node &node = m_nodes[n];
+            const Node &factor = node.eOp == roMUL ? m_nodes[node.arg[1]] : node;
+            if (factor.eOp != roVALUE || slot < 0)
+                return false;
+            term[slot--] = factor.pVal;
+            if (factor.pVar)
+                types.push_back(factor.pVar->GetTypePtr());
+            if (node.eOp != roMUL)
+                break;
+            n = node.arg[0];
+        }
+        products->terms.push_back(term);
+        if (sum.eOp != roADD)
+            break;
+        root = sum.arg[0];
+    }
+    if (products->terms.size() <= REUSE_WINDOW)
+        return false;
+    std::reverse(products->terms.begin(), products->terms.end());
+
+    m_types.swap(types);
+    for (auto it = statements.begin(); it != statements.end() - 1; ++it)
+        EmitStatement(*it);
+    products->calls.swap(m_program);
+    m_expression = std::move(products);
+    return true;
+}
+
+//---------------------------------------------------------------------------
 /** \brief Split sums and products into formulas not having too many operands. */
 void RealProgram::SplitIntoFormulas(int n)
 {
@@ -962,6 +1039,13 @@ void RealProgram::Reset()
 }
 
 //---------------------------------------------------------------------------
+void RealProgram::DeduplicateTypes()
+{
+    std::sort(m_types.begin(), m_types.end());
+    m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
+}
+
+//---------------------------------------------------------------------------
 /** \brief Try the iterative representation only when recursive compilation would be too deep. */
 bool RealProgram::CompileProducts(const RPN &rpn, const IJit *pJit, bool cse)
 {
@@ -973,8 +1057,7 @@ bool RealProgram::CompileProducts(const RPN &rpn, const IJit *pJit, bool cse)
     for (const auto &operand : products->operands)
         if (operand.pVar)
             m_types.push_back(operand.pVar->GetTypePtr());
-    std::sort(m_types.begin(), m_types.end());
-    m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
+    DeduplicateTypes();
     if (pJit)
         products->CompileJit(*pJit);
     m_expression = std::move(products);
@@ -1026,7 +1109,15 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
         return false;
     }
 
+    const bool simpleSum = !pJit && statements.size() == 1 && !statements.front().pTarget &&
+                           !statements.front().pRealTarget && !statements.front().bCheck && m_bPure;
     ShareUnaryCalls(statements);
+    if (simpleSum && CompileShortProducts(statements))
+    {
+        m_nodes.clear();
+        DeduplicateTypes();
+        return true;
+    }
 
     // Machine code can not assign to a Value, the last statement leaves this to its instruction
     const Statement &last = statements.back();
@@ -1063,8 +1154,7 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
             m_mode = Mode::store;
     }
 
-    std::sort(m_types.begin(), m_types.end());
-    m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
+    DeduplicateTypes();
     return true;
 }
 
