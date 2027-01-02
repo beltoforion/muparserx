@@ -663,7 +663,6 @@ int ParserTester::TestJit()
     // One formula needs 6 registers, there are only 5 on Windows with x64
     iNumErr += TestJitWith(std::make_shared<JitSljit>(), 15, 16);
 
-#ifndef MUP_LEAKAGE_REPORT // The list of all tokens is not thread safe
     // Many parsers in several threads share the compiler
     {
         const auto pJit = std::make_shared<JitCounter>(std::make_shared<JitSljit>());
@@ -698,7 +697,6 @@ int ParserTester::TestJit()
         parsers.clear();
         check(pJit->GetAlive() == 0, "functions of several threads are not released");
     }
-#endif
 #endif
 
     *m_stream << "testing just-in-time compilers, all tests...";

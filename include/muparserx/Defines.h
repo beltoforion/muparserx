@@ -52,7 +52,3 @@
         ss << "Assertion \"" #COND "\" failed: " << __FILE__ << " line " << __LINE__ << "."; \
         throw ParserError(ss.str());                                                         \
     }
-
-#if defined(_DEBUG)
-#define MUP_LEAKAGE_REPORT
-#endif

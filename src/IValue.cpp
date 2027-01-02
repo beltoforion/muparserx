@@ -58,8 +58,6 @@ namespace mup
            into an std::ostream.
            \param a_Stream The stream object
            \param a_Val The value object to be streamed
-
-           This function is only present if MUP_USE_WIDE_STRING is not defined.
            */
 std::ostream &operator<<(std::ostream &a_Stream, const IValue &a_Val) { return a_Stream << a_Val.ToString(); }
 

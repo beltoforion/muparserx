@@ -37,7 +37,6 @@
 #pragma once
 
 #include <atomic>
-#include <list>
 #include "Types.h"
 #include "FwdDecl.h"
 
@@ -55,7 +54,6 @@ namespace mup
 class IToken
 {
     friend std::ostream &operator<<(std::ostream &a_Stream, const IToken &a_Val);
-    friend std::wostream &operator<<(std::wostream &a_Stream, const IToken &a_Val);
 
     friend class TokenPtr<IToken>;
     friend class TokenPtr<IValue>;
@@ -124,13 +122,6 @@ private:
     int m_nPosExpr;                        ///< Original position of the token in the expression
     mutable std::atomic<long> m_nRefCount; ///< Reference counter.
     int m_flags;
-
-#ifdef MUP_LEAKAGE_REPORT
-    static std::list<IToken *> s_Tokens;
-
-public:
-    static void LeakageReport();
-#endif
 };
 
 //---------------------------------------------------------------------------

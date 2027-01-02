@@ -139,12 +139,9 @@ class ParserXBase
 private:
     typedef const IValue &(ParserXBase::*parse_function_type)() const;
     static const char *c_DefaultOprt[];
-    static bool s_bDumpStack;
-    static bool s_bDumpRPN;
 
 public:
     static std::string GetVersion();
-    static void EnableDebugDump(bool bDumpRPN, bool bDumpStack);
 
     ParserXBase(const ParserOptions &options = {});
     ParserXBase(const ParserXBase &a_Parser);
@@ -223,6 +220,7 @@ public:
     void ClearPostfixOprt();
     void ClearOprt();
     void DumpRPN() const;
+    void EnableDebugDump(bool bDumpRPN, bool bDumpStack);
 
     const var_maptype &GetExprVar() const;
     const var_maptype &GetVar() const;
@@ -313,7 +311,9 @@ private:
     */
     mutable bool m_bIsQueryingExprVar = false;
 
-    ParserOptions m_options;                    ///< Copies of the parser share linAlg and jit
+    ParserOptions m_options; ///< Copies of the parser share linAlg and jit
+    bool m_bDumpRPN = false;
+    bool m_bDumpStack = false;
     std::unique_ptr<std::mt19937_64> m_pRandom; ///< Only used if there is a start value
 
     mutable RPN m_rpn;          ///< reverse polish notation

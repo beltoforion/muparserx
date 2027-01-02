@@ -12,6 +12,8 @@
   - Everything belonging to just-in-time compilers moved into a folder: `muparserx/JitSljit.h` is now `muparserx/jit/JitSljit.h` and `muparserx/IJit.h` is `muparserx/jit/IJit.h`.
   - `JitSljit` is a library now: link `muparserx::sljit` instead of `muparserx_sljit`. It contains sljit and is installed too. The CMake option `MUPARSERX_SLJIT` was removed.
   - `JitWasm`, the just-in-time compiler for WebAssembly, is no longer a part of the demo only. Link `muparserx::wasm` with Emscripten.
+  - Debug builds can use several parsers in different threads. The list of all tokens was not thread safe, `MUP_LEAKAGE_REPORT` and `IToken::LeakageReport` were removed.
+  - `EnableDebugDump` applies to a single parser and its copies: `p.EnableDebugDump(true, true)`
   - Build with `MUPARSERX_CUDA=ON` for the optional `muparserx::cuda` library. `JitCuda` supports scalar evaluation, multiple assignments and batches with named outputs. Errors use `ParserError` and the selected translation, their codes `ecGPU_*` do not depend on the backend.
   - The SONAME is `libmuparserx.so.5.0` instead of `libmuparserx.so.5.0.0`. Programs do not have to be rebuilt for a bugfix release.
   - The installation is divided into the components `runtime`, `dev`, `sljit` and `cuda`, see [Packaging for Linux distributions](Readme.md#packaging-for-linux-distributions).

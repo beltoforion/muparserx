@@ -48,7 +48,6 @@ namespace mup
 class IValue : public IToken
 {
     friend std::ostream &operator<<(std::ostream &a_Stream, const IValue &a_Val);
-    friend std::wostream &operator<<(std::wostream &a_Stream, const IValue &a_Val);
 
 public:
     explicit IValue(ECmdCode a_iCode);

@@ -68,10 +68,6 @@ const char *g_sCmdCode[] = {"BRCK. OPEN       ", "BRCK. CLOSE      ",
                             "UNKNOWN          ", nullptr};
 
 //------------------------------------------------------------------------------
-bool ParserXBase::s_bDumpStack = false;
-bool ParserXBase::s_bDumpRPN = false;
-
-//------------------------------------------------------------------------------
 /** \brief Identifiers for built in binary operators.
 
       When defining custom binary operators with AddOprt(...) make sure not to choose
@@ -203,6 +199,8 @@ void ParserXBase::Assign(const ParserXBase &ref)
     m_sInfixOprtChars = ref.m_sInfixOprtChars;
 
     m_options = ref.m_options;
+    m_bDumpRPN = ref.m_bDumpRPN;
+    m_bDumpStack = ref.m_bDumpStack;
     m_pRandom = m_options.seed ? std::make_unique<std::mt19937_64>(*m_options.seed) : nullptr;
 
     // Things that should not be copied:
@@ -1053,7 +1051,7 @@ void ParserXBase::CreateRPN() const
         default: Error(ecINTERNAL_ERROR);
         } // switch Code
 
-        if (ParserXBase::s_bDumpStack)
+        if (m_bDumpStack)
         {
             StackDump(stOpt);
         }
@@ -1062,7 +1060,7 @@ void ParserXBase::CreateRPN() const
             break;
     } // for (all tokens)
 
-    if (ParserXBase::s_bDumpRPN)
+    if (m_bDumpRPN)
     {
         m_rpn.AsciiDump();
     }
@@ -1415,8 +1413,8 @@ void ParserXBase::ClearInfixOprt()
       */
 void ParserXBase::EnableDebugDump(bool bDumpRPN, bool bDumpStack)
 {
-    ParserXBase::s_bDumpRPN = bDumpRPN;
-    ParserXBase::s_bDumpStack = bDumpStack;
+    m_bDumpRPN = bDumpRPN;
+    m_bDumpStack = bDumpStack;
 }
 
 //------------------------------------------------------------------------------

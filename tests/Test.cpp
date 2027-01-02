@@ -5403,17 +5403,21 @@ int ParserTester::TestInterface()
     {
         std::stringstream output;
         std::streambuf *pBuffer = console().rdbuf(output.rdbuf());
-        ParserXBase::EnableDebugDump(true, true);
         const EErrorCodes code = error([] {
             ParserX p({.indexStyle = idxPARENTHESES, .indexBase = 1});
+            p.EnableDebugDump(true, true);
             float_type a = 1;
             p.DefineVar("a", &a);
             p.SetExpr("a>0 && true ? sin(a)+[1 2](1) : -a!\n2");
             p.Eval();
             p.DumpRPN();
         });
-        ParserXBase::EnableDebugDump(false, false);
+        const std::string sOutput = output.str();
+        ParserX silent;
+        silent.SetExpr("1+2");
+        silent.Eval();
         console().rdbuf(pBuffer);
+        check(output.str() == sOutput, "debug output of another parser");
         check(code == ecNONE, "expression with debug output");
         for (const char *szText : {"Number of tokens", "MaxStackPos", "Operator stack is empty", "\"sin\""})
             check(output.str().find(szText) != std::string::npos, std::string("debug output: ") + szText);
@@ -5802,11 +5806,6 @@ int ParserTester::Run()
         *m_stream << "Test failed with " << iStat << " errors (" << ParserTester::c_iCount << " expressions)" << endl;
     }
     ParserTester::c_iCount = 0;
-
-#ifdef MUP_LEAKAGE_REPORT
-    // All tokens must have been destroyed by now, verify this
-    IToken::LeakageReport();
-#endif
 
     return iStat;
 }

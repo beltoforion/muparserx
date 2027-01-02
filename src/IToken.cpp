@@ -36,7 +36,6 @@
 #include <iostream>
 #include <algorithm>
 #include <vector>
-#include <list>
 #include <cassert>
 
 #include "muparserx/IPrecedence.h"
@@ -44,52 +43,13 @@
 namespace mup
 {
 
-#ifdef MUP_LEAKAGE_REPORT
-std::list<IToken *> IToken::s_Tokens;
-#endif
-
 //---------------------------------------------------------------------------
 /** \brief Overloaded streaming operator for outputting the value type
              into an std::ostream.
       \param a_Stream The stream object
       \param a_Val The value object to be streamed
-
-    This function is only present if MUP_USE_WIDE_STRING is not defined.
   */
 std::ostream &operator<<(std::ostream &a_Stream, const IToken &tok) { return a_Stream << tok.ToString(); }
-
-#ifdef MUP_LEAKAGE_REPORT
-
-void IToken::LeakageReport()
-{
-    using namespace std;
-
-    console() << "\n";
-    console() << "Memory leakage report:\n\n";
-    if (IToken::s_Tokens.size())
-    {
-        list<IToken *>::const_iterator item = IToken::s_Tokens.begin();
-        std::vector<int> stat((int)cmCOUNT, 0);
-        for (; item != IToken::s_Tokens.end(); ++item)
-        {
-            console() << "Addr: 0x" << hex << *item << "  Ident: \"" << (*item)->GetIdent() << "\"";
-            console() << "\tCode: " << g_sCmdCode[(int)(*item)->GetCode()] << "\n";
-            stat[(int)(*item)->GetCode()]++;
-        }
-        console() << "Leaked tokens: " << dec << (int)IToken::s_Tokens.size() << std::endl;
-
-        for (int i = 0; i < (int)cmCOUNT; ++i)
-            console() << g_sCmdCode[i] << ":" << stat[i] << "\n";
-
-        console() << endl;
-    }
-    else
-    {
-        console() << "No tokens leaked!\n";
-    }
-}
-
-#endif
 
 //------------------------------------------------------------------------------
 IToken::IToken(ECmdCode a_iCode)
@@ -98,11 +58,7 @@ IToken::IToken(ECmdCode a_iCode)
     , m_nPosExpr(-1)
     , m_nRefCount(0)
     , m_flags(0)
-{
-#ifdef MUP_LEAKAGE_REPORT
-    IToken::s_Tokens.push_back(this);
-#endif
-}
+{}
 
 //------------------------------------------------------------------------------
 IToken::IToken(ECmdCode a_iCode, std::string a_sIdent)
@@ -111,19 +67,10 @@ IToken::IToken(ECmdCode a_iCode, std::string a_sIdent)
     , m_nPosExpr(-1)
     , m_nRefCount(0)
     , m_flags(0)
-{
-#ifdef MUP_LEAKAGE_REPORT
-    IToken::s_Tokens.push_back(this);
-#endif
-}
+{}
 
 /** \brief Destructor (trivial). */
-IToken::~IToken()
-{
-#ifdef MUP_LEAKAGE_REPORT
-    IToken::s_Tokens.remove(this);
-#endif
-}
+IToken::~IToken() {}
 
 //------------------------------------------------------------------------------
 /** \brief Copy constructor.

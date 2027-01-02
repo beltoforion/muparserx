@@ -324,7 +324,7 @@ public:
 
     void Eval(ptr_val_type *stack, int /*a_iArgc*/, int /*nret*/) override
     {
-        ParserXBase::EnableDebugDump(stack[0]->GetBool(), stack[1]->GetBool());
+        GetParent()->EnableDebugDump(stack[0]->GetBool(), stack[1]->GetBool());
         if (stack[0]->GetBool())
         {
             console() << "Bytecode output activated.\n";
@@ -620,10 +620,6 @@ int main(int /*argc*/, char ** /*argv*/)
     {
         console() << "aborting..." << endl;
     }
-
-#ifdef MUP_LEAKAGE_REPORT
-    IToken::LeakageReport();
-#endif
 
     return 0;
 }
