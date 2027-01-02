@@ -32,6 +32,7 @@
 #include "SumOfProducts.h"
 
 #include <algorithm>
+#include <unordered_map>
 #include <utility>
 
 #include "muparserx/IPrecedence.h"
@@ -680,6 +681,52 @@ int RealProgram::Simplify(int n)
 //
 //---------------------------------------------------------------------------
 
+/** \brief Share pure calls across distant terms without changing the order of arithmetic.
+
+    After simplification, compute repeated calls such as sin(x) once into a temporary.
+    Stop at branches and nested calls. Every extracted call must be unconditional.
+  */
+void RealProgram::ShareUnaryCalls(std::vector<Statement> &statements)
+{
+    const int root = statements.front().root;
+    if (!m_bCse || !m_bPure || statements.size() != 1 || statements.front().bCheck ||
+        m_nodes[root].nCost <= REUSE_WINDOW)
+        return;
+
+    std::unordered_map<real_fun_type, std::unordered_map<const float_type *, int>> first;
+    std::vector<Statement> calls;
+    const auto visit = [&](auto &self, int n) -> void {
+        const Node node = m_nodes[n];
+        if (node.eOp <= roDIV)
+        {
+            self(self, node.arg[0]);
+            if (node.arg[0] != node.arg[1])
+                self(self, node.arg[1]);
+            return;
+        }
+        if (node.eOp != roFUNCTION || node.nArgs != 1 || m_nodes[node.arg[0]].eOp != roVALUE)
+            return;
+
+        const auto [it, inserted] = first[node.pFun].emplace(m_nodes[node.arg[0]].pVal, n);
+        const int previous = it->second;
+        if (inserted || previous == n)
+            return;
+
+        if (m_nodes[previous].eOp == roFUNCTION)
+        {
+            float_type *slot = &m_values.emplace_back(0);
+            calls.push_back({AddNode(node), nullptr, slot});
+            Node value{roVALUE, false};
+            value.pVal = value.pReal = slot;
+            m_nodes[previous] = value;
+        }
+        m_nodes[n] = m_nodes[previous];
+    };
+    visit(visit, root);
+    statements.insert(statements.begin(), calls.begin(), calls.end());
+}
+
+//---------------------------------------------------------------------------
 /** \brief Split sums and products into formulas not having too many operands. */
 void RealProgram::SplitIntoFormulas(int n)
 {
@@ -978,6 +1025,8 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
         Reset();
         return false;
     }
+
+    ShareUnaryCalls(statements);
 
     // Machine code can not assign to a Value, the last statement leaves this to its instruction
     const Statement &last = statements.back();

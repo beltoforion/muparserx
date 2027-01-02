@@ -241,6 +241,7 @@ private:
     void CollectSum(int n, float_type factor, Sum &sum);
     void CollectProduct(int n, bool bDivide, Product &product);
     void AddTerm(Sum &sum, float_type factor, int n) const;
+    void ShareUnaryCalls(std::vector<Statement> &statements);
     void SplitIntoFormulas(int n);
 
     void EmitStatement(const Statement &statement);

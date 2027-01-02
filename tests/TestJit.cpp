@@ -562,6 +562,28 @@ int ParserTester::TestJit()
                 check(p.EvalFloat() == 2 * n + 1 && calls == (cse ? 2 : n + 1), "CSE after changing x");
             }
 
+            // These terms are all different but have one common function call.
+            std::vector<float_type> factors(300, 1);
+            std::string sum;
+            for (std::size_t i = 0; i < factors.size(); ++i)
+            {
+                const auto name = "v" + std::to_string(i);
+                p.DefineVar(name, &factors[i]);
+                if (i)
+                    sum += "+";
+                sum += name + "*probe(x)";
+            }
+            p.SetExpr(sum);
+            calls = 0;
+            check(p.EvalFloat() == 600 && calls == (cse ? 1 : 300), "shared call across different terms");
+            x = 1;
+            factors.back() = 3;
+            calls = 0;
+            check(p.Eval().GetFloat() == 302 && calls == (cse ? 1 : 300), "shared call after changing inputs");
+            p.SetExpr("x>0 ? x : (" + sum + ")");
+            calls = 0;
+            check(p.EvalFloat() == 1 && calls == 0, "no shared call from an untaken branch");
+
             // A callback without flPURE must run twice. It does not prevent the
             // optimizer from combining the four x terms, which individually round away.
             p.RemoveFun("probe");
