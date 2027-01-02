@@ -996,8 +996,11 @@ void ParserXBase::CreateRPN() const
             // A(1,2)=3: the index operator must provide the location of the elements
             if (pTok->GetCode() == cmOPRT_BIN && pTok->AsIPrecedence()->GetPri() == prASSIGN && m_rpn.GetSize() > 0)
             {
-                if (OprtIndex *pIndex = dynamic_cast<OprtIndex *>(m_rpn.GetData().back().Get()))
+                IToken *pTarget = m_rpn.GetData().back().Get();
+                if (OprtIndex *pIndex = dynamic_cast<OprtIndex *>(pTarget))
                     pIndex->SetAssignTarget();
+                else if (dynamic_cast<OprtAssign *>(pTok.Get()))
+                    pTarget->AddFlags(IToken::flTARGET);
             }
         }
         break;
@@ -1131,6 +1134,10 @@ const IValue &ParserXBase::ParseFromRPN() const
             MUP_VERIFY(sidx < (int)m_vStackBuffer.size());
             if (pVal->IsVariable())
             {
+                // Most likely a misspelled name that was created automatically
+                if (!static_cast<Variable *>(pVal)->HasValue() && !pVal->IsFlagSet(IToken::flTARGET))
+                    Error(ecVARIABLE_WITHOUT_VALUE, pVal->GetExprPos(), pVal);
+
                 pStack[sidx].Reset(pVal);
             }
             else

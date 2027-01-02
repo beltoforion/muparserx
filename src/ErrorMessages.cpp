@@ -101,6 +101,7 @@ static constexpr ErrorMessage g_english[] = {
     {ecEXPRESSION_TOO_LONG, "Expression longer than 9999 characters!"},
     {ecNOT_PRINTABLE, "Non-printable characters found in expression!"},
     {ecINVALID_INDEX_BASE, "The first index must be either 0 or 1."},
+    {ecVARIABLE_WITHOUT_VALUE, "Variable \"$IDENT$\" has no value."},
     {ecOUT_OF_MEMORY, "Out of memory."},
 };
 
@@ -178,6 +179,7 @@ static constexpr ErrorMessage g_german[] = {
     {ecEXPRESSION_TOO_LONG, "Die Formel ist länger als 9999 Zeichen."},
     {ecNOT_PRINTABLE, "Die Formel enthält keine druckbaren Zeichen."},
     {ecINVALID_INDEX_BASE, "Der erste Index muss 0 oder 1 sein."},
+    {ecVARIABLE_WITHOUT_VALUE, "Die Variable \"$IDENT$\" hat keinen Wert."},
     {ecOUT_OF_MEMORY, "Nicht genug Speicher."},
 };
 
@@ -253,6 +255,7 @@ static constexpr ErrorMessage g_spanish[] = {
     {ecEXPRESSION_TOO_LONG, "La expresión es demasiado larga (máximo 9999 caracteres)."},
     {ecNOT_PRINTABLE, "La expresión no contiene caracteres imprimibles."},
     {ecINVALID_INDEX_BASE, "El primer índice debe ser 0 o 1."},
+    {ecVARIABLE_WITHOUT_VALUE, "La variable \"$IDENT$\" no tiene valor."},
     {ecOUT_OF_MEMORY, "Memoria insuficiente."},
 };
 

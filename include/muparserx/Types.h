@@ -428,6 +428,7 @@ enum class EErrorCodes
     ecEXPRESSION_TOO_LONG = 62,    ///< The expression has too many characters
     ecNOT_PRINTABLE = 63,          ///< The expression has no printable characters
     ecINVALID_INDEX_BASE = 64,     ///< ParserOptions::indexBase is neither 0 nor 1
+    ecVARIABLE_WITHOUT_VALUE = 65, ///< A variable is read before a value was assigned to it
 
     // The last two are special entries
     ecCOUNT,         ///< This is no error code, It just stores just the total number of error codes

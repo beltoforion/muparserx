@@ -4845,6 +4845,49 @@ int ParserTester::TestInterface()
         check(eval(p) == ecUNEXPECTED_VAR, "unexpected undefined variable");
     }
 
+    // Reading a variable without a value is an error, this is most likely a misspelled name
+    {
+        float_type x = 2;
+        Value empty;
+        ParserX p({.autoCreateVar = true});
+        p.DefineVar("x", &x);
+        p.DefineVar("empty", Variable(&empty));
+        for (const char *szExpr :
+             {"x+typo", "alpha=x*2; alhpa+1", "sin(typo)", "typo", "typo==1", "[typo 1]", "typo ? 1 : 2",
+              "true and typo", "b=typo", "c+=1", "d=d+1", "x<0 ? (k=1) : 0; k+1", "f[0]=1", "empty+1"})
+        {
+            p.SetExpr(szExpr);
+            check(eval(p) == ecVARIABLE_WITHOUT_VALUE && eval(p) == ecVARIABLE_WITHOUT_VALUE,
+                  std::string("variable without a value in ") + szExpr);
+        }
+
+        try
+        {
+            p.SetExpr("alpha=x*2; alhpa+1");
+            p.Eval();
+            check(false, "name of the variable without a value");
+        }
+        catch (ParserError &e)
+        {
+            check(e.GetToken() == "alhpa" && e.GetPos() == 11 && e.GetMsg() == "Variable \"alhpa\" has no value.",
+                  "name of the variable without a value");
+        }
+
+        // An assignment provides the value
+        for (const char *szExpr : {"g=x*2; g+1", "x>0 ? (h=5) : 0; h", "[rows,cols]=size([1 2 3]); rows+cols+1",
+                                   "m=[1 2]; m[0]=4; m[0]+m[1]-1", "n=3; n+=2"})
+        {
+            p.SetExpr(szExpr);
+            check(p.EvalFloat() == 5 && p.EvalFloat() == 5, std::string("variable with a value in ") + szExpr);
+        }
+
+        // The application provides the value
+        p.SetExpr("later+1");
+        p.GetExprVar();
+        *p.GetVar().at("later").Get()->AsIValue() = 4;
+        check(p.EvalFloat() == 5, "value assigned by the application");
+    }
+
     // String constants can be redefined after deleting them
     {
         ParserX p;

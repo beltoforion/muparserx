@@ -100,6 +100,7 @@ public:
 
     IValue *GetPtr() const;
     float_type *GetRealPtr() const;
+    bool HasValue() const { return m_pReal != nullptr || (m_pVal != nullptr && m_pVal->GetType() != 'v'); }
     void StoreReal();
     std::string AsciiDump() const override;
 
