@@ -35,6 +35,7 @@
 #include "muparserx/ValReader.h"
 #include "muparserx/Error.h"
 
+#include <cctype>
 #include <charconv>
 #include <cstdint>
 #include <cstdlib>
@@ -110,17 +111,30 @@ BoolValReader::BoolValReader()
 
 BoolValReader::~BoolValReader() {}
 
+/** \brief Check if an expression starts with a word.
+
+    "true_value" is a name and not the value "true"
+    */
+static bool StartsWithWord(std::string_view sExpr, std::string_view sWord)
+{
+    if (!sExpr.starts_with(sWord))
+        return false;
+
+    const char next = sExpr.size() > sWord.size() ? sExpr[sWord.size()] : ' ';
+    return !std::isalnum((unsigned char)next) && next != '_';
+}
+
 bool BoolValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 {
     const std::basic_string_view<char> sExpr(a_szExpr + a_iPos);
 
-    if (sExpr.starts_with("true"))
+    if (StartsWithWord(sExpr, "true"))
     {
         a_Val = true;
         a_iPos += 4;
         return true;
     }
-    else if (sExpr.starts_with("false"))
+    else if (StartsWithWord(sExpr, "false"))
     {
         a_Val = false;
         a_iPos += 5;
