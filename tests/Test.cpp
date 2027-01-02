@@ -5199,6 +5199,30 @@ int ParserTester::TestInterface()
         check(error([&] { p.SetExpr("1+" + std::string(9000, ' ') + "1"); }) == ecNONE && p.EvalFloat() == 2,
               "long expression");
         check(eval(ParserX()) == ecUNEXPECTED_EOF, "Eval without an expression");
+
+        ParserX small({.maxExpressionLength = 3});
+        small.SetExpr("1+2");
+        check(small.EvalFloat() == 3, "expression at configured length limit");
+        check(error([&] { small.SetExpr("1+23"); }) == ecEXPRESSION_TOO_LONG, "configured length limit");
+    }
+
+    // A long flat sum does not require deep recursion. Keep checking the type of a bound Value.
+    {
+        std::string expr = "0.5";
+        for (int i = 0; i < 6000; ++i)
+            expr += "+x";
+        for (bool optimize : {false, true})
+        {
+            Value x(1);
+            ParserX p({.optimize = optimize, .maxExpressionLength = expr.size()});
+            p.DefineVar("x", Variable(&x));
+            p.SetExpr(expr);
+            check(p.EvalFloat() == 6000.5, "long sum");
+            x = "text";
+            check(eval(p) != ecNONE, "long sum with a string");
+            x = 2;
+            check(p.Eval().GetFloat() == 12000.5, "long sum after a type change");
+        }
     }
 
     // An operator name longer than the rest of the expression

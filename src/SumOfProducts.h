@@ -1,0 +1,43 @@
+#pragma once
+
+// Copyright and license terms are in LICENSE.
+
+#include <cstdint>
+#include <vector>
+
+#include "muparserx/IJit.h"
+
+namespace mup
+{
+
+class RPN;
+class Value;
+
+// Iterative representation of left-associated sums and products. Each term
+// occupies factors[offsets[i]..offsets[i+1]). No tree or reassociation needed.
+class SumOfProducts
+{
+public:
+    struct Operand
+    {
+        const float_type *pVal;
+        const Value *pVar;
+        real_fun_type pFun;
+    };
+
+    bool Build(const RPN &rpn, bool cse);
+    void CompileJit(const IJit &jit);
+    float_type Eval();
+
+    std::vector<Operand> operands;
+    std::vector<std::uint32_t> factors;
+    std::vector<std::uint32_t> offsets;
+
+private:
+    std::vector<float_type> m_values;
+    float_type m_sum = 0;
+    float_type m_product = 0;
+    std::vector<std::shared_ptr<jit_fun_type>> m_code;
+};
+
+} // namespace mup

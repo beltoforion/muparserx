@@ -117,6 +117,12 @@ struct ParserOptions
         and its errors. Missing texts are English.
       */
     std::span<const ErrorMessage> messages = messagesEnglish();
+
+    /** \brief Maximum expression length in bytes. Increase only for trusted input. */
+    std::size_t maxExpressionLength = 9999;
+
+    /** \brief Reuse common subexpressions within one evaluation. Independent of the choice of JIT. */
+    bool cse = true;
 };
 
 /** \brief Implementation of the parser engine.
@@ -161,7 +167,7 @@ public:
             copy.CreateRPN();
             if (m_options.optimize)
                 copy.m_rpn.FoldConstants();
-            return compiler.Compile(copy.m_rpn, m_options.optimize);
+            return compiler.Compile(copy.m_rpn, m_options.optimize, m_options.cse);
         }
         catch (ParserError &exc)
         {

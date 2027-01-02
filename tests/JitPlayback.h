@@ -273,12 +273,14 @@ public:
 
     int GetCreated() const { return m_pCount->nCreated; }
     int GetAlive() const { return m_pCount->nAlive; }
+    int GetCalls() const { return m_pCount->nCalls; }
 
 private:
     struct Count
     {
         std::atomic<int> nCreated = 0;
         std::atomic<int> nAlive = 0;
+        std::atomic<int> nCalls = 0;
     };
 
     class Compiler : public IJitCompiler
@@ -294,7 +296,11 @@ private:
         void Store(int reg, float_type *pVal) override { m_pComp->Store(reg, pVal); }
         void Calc(ERealOp op, int reg, int src) override { m_pComp->Calc(op, reg, src); }
         void Calc(ERealOp op, int reg, const float_type *pVal) override { m_pComp->Calc(op, reg, pVal); }
-        void Call(real_fun_type pFun, const float_type *const *pArg) override { m_pComp->Call(pFun, pArg); }
+        void Call(real_fun_type pFun, const float_type *const *pArg) override
+        {
+            ++m_pCount->nCalls;
+            m_pComp->Call(pFun, pArg);
+        }
         int Jump(ECondition cond) override { return m_pComp->Jump(cond); }
         void SetJumpTarget(int jump) override { m_pComp->SetJumpTarget(jump); }
         void Return() override { m_pComp->Return(); }

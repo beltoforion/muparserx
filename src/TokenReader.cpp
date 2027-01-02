@@ -39,6 +39,7 @@
 #include <cassert>
 #include <cctype>
 #include <algorithm>
+#include <limits>
 
 #include "muparserx/ParserBase.h"
 #include "muparserx/IValReader.h"
@@ -226,9 +227,15 @@ void TokenReader::SetExpr(const std::string &a_sExpr)
     if (std::all_of(a_sExpr.begin(), a_sExpr.end(), [](unsigned char c) { return c <= 32 || c == 127; }))
         throw ParserError(ErrorContext(ecNOT_PRINTABLE));
 
-    // Check maximum allowed expression length. An arbitrary value small enough so i can debug expressions sent to me
-    if (a_sExpr.length() >= 10000)
-        throw ParserError(ErrorContext(ecEXPRESSION_TOO_LONG));
+    // Positions and bytecode indices are ints. A small power can expand to several nodes.
+    const std::size_t limit = std::min<std::size_t>(m_pParser->GetOptions().maxExpressionLength,
+                                                    (std::numeric_limits<int>::max)() / 4);
+    if (a_sExpr.length() > limit)
+    {
+        ErrorContext err(ecEXPRESSION_TOO_LONG);
+        err.Arg = static_cast<int>(limit);
+        throw ParserError(err);
+    }
 
     m_sExpr = a_sExpr;
     ReInit();
@@ -953,13 +960,13 @@ bool TokenReader::IsValTok(ptr_tok_type &a_Tok)
             int iStart = m_nPos;
             if (m_vValueReader[i]->IsValue(m_sExpr.c_str(), m_nPos, val))
             {
-                sTok.assign(m_sExpr.c_str(), iStart, m_nPos);
+                sTok.assign(m_sExpr, iStart, m_nPos - iStart);
                 if (m_nSynFlags & noVAL)
                     throw ecUNEXPECTED_VAL;
 
                 m_nSynFlags = noVAL | noVAR | noFUN | noBO | noIFX | noIO;
                 a_Tok = ptr_tok_type(val.Clone());
-                a_Tok->SetIdent(std::string(sTok.begin(), sTok.begin() + (m_nPos - iStart)));
+                a_Tok->SetIdent(sTok);
                 return true;
             }
         }

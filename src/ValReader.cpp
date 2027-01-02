@@ -39,7 +39,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-#include <string_view>
+#include <cstring>
 
 namespace mup
 {
@@ -112,15 +112,14 @@ BoolValReader::~BoolValReader() {}
 
 bool BoolValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_Val)
 {
-    const std::basic_string_view<char> sExpr(a_szExpr + a_iPos);
-
-    if (sExpr.starts_with("true"))
+    // A string_view constructed from a C string would scan the entire remaining expression.
+    if (std::strncmp(a_szExpr + a_iPos, "true", 4) == 0)
     {
         a_Val = true;
         a_iPos += 4;
         return true;
     }
-    else if (sExpr.starts_with("false"))
+    else if (std::strncmp(a_szExpr + a_iPos, "false", 5) == 0)
     {
         a_Val = false;
         a_iPos += 5;
@@ -158,13 +157,13 @@ HexValReader::HexValReader()
     */
 bool HexValReader::IsValue(const char *a_szExpr, int &a_iPos, Value &a_val)
 {
-    std::size_t len = std::char_traits<char>::length(a_szExpr);
-    if (a_iPos >= (int)len || a_szExpr[a_iPos + 1] != 'x' || a_szExpr[a_iPos + 1] == 0 || a_szExpr[a_iPos] != '0')
-        return 0;
+    if (a_szExpr[a_iPos] != '0' || a_szExpr[a_iPos + 1] != 'x')
+        return false;
 
     // Unlike a stream from_chars accepts neither spaces nor a sign nor a second "0x"
     unsigned iVal = 0;
-    const auto [szEnd, err] = std::from_chars(a_szExpr + a_iPos + 2, a_szExpr + len, iVal, 16);
+    const char *begin = a_szExpr + a_iPos + 2;
+    const auto [szEnd, err] = std::from_chars(begin, begin + std::strspn(begin, "0123456789abcdefABCDEF"), iVal, 16);
     if (err != std::errc())
         return false;
 

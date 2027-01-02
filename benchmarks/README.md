@@ -2,6 +2,68 @@
 
 `Measure.cpp` measures how fast expressions are evaluated. Use it to compare two versions of muparserx.
 
+## Long sums of products
+
+`long_expression_benchmark` takes `formula.txt` from
+[the original discussion](https://github.com/openturns/openturns/pull/1158#issuecomment-554914837).
+It evaluates one expression containing 2,000 products of 600 factors.
+
+```bash
+curl -fL https://github.com/openturns/openturns/files/3857585/formula.zip -o formula.zip
+unzip formula.zip formula.txt
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUPARSERX_SLJIT=ON -DMUPARSERX_CUDA=ON
+cmake --build build --target long_expression_benchmark
+./build/long_expression_benchmark formula.txt interpreter off original
+for variant in original unique; do
+    for mode in real sljit cuda; do
+        for cse in on off; do
+            ./build/long_expression_benchmark formula.txt "$mode" "$cse" "$variant"
+        done
+    done
+done
+./build/long_expression_benchmark formula.txt cuda off original 128
+./build/long_expression_benchmark formula.txt cuda off unique 128
+```
+
+Omit either optional backend if it is unavailable. Use the default `double` build.
+For WebAssembly, run the same benchmark with Emscripten and Node.js.
+
+```bash
+emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-fwasm-exceptions
+cmake --build build-wasm --target long_expression_benchmark
+node build-wasm/long_expression_benchmark.js formula.txt wasm off original
+```
+
+- `original` has 2,000 inputs. CSE reduces 600,654 calls of `sin`, `cos` and `exp` to 6,000 per point.
+- `unique` gives each call a separate input. This adds 600,654 columns. Plain factors keep their original variables.
+- The timed runs vary `x0000`. The original inputs start on a uniform grid in (1, 2), and the additional
+  arguments use a grid in (1, 1.1). Each row in a batch receives the same point.
+- `off` disables CSE. The general interpreter always runs with all optimizations off.
+- `first_ms` includes `SetExpr`, compilation and the first evaluation. Input registration is excluded.
+- Warm times are medians of 11 evaluations in milliseconds per point. CUDA includes input validation,
+  packing, transfers and synchronization. The optional last argument is the CUDA batch size.
+- The benchmark checks the all-ones result, a grid of distinct inputs and the final result after changing
+  `x0000`. It fails if the relative error exceeds `1e-12`. The two CPU JITs must produce usable code
+  and emit the expected number of function calls.
+
+### Example measurements
+
+Median milliseconds per point after compilation, using `EvalFloat()` on the CPU.
+Release build on a 3700X and a 4060 Ti with 16 GB. The native compiler was Clang 18.1.3.
+WebAssembly ran under Node.js 22.12.0. The first call took 3.3 to 6.2 seconds across these runs.
+
+| Backend | Original, CSE on | Original, off | Unique, CSE on | Unique, off |
+|---|---:|---:|---:|---:|
+| Interpreter | — | 82.77 | — | 111.19 |
+| Real | 0.896 | 8.92 | 7.88 | 7.81 |
+| Native JIT | 2.21 | 12.95 | 12.07 | 11.34 |
+| WebAssembly JIT | 2.90 | 17.14 | 17.11 | 16.87 |
+| CUDA, one point | 0.123 | 0.327 | 7.63 | 7.32 |
+| CUDA, 128 points | 0.053 | 0.278 | 1.50 | 1.45 |
+
+Compare CSE on and off within each variant. With unique arguments, both JITs emitted
+600,654 calls in both modes. The CUDA input grew from 16,000 to 4,821,232 bytes per point.
+
 ## Running
 
 The expressions are the files `bench_expr*.txt` of the

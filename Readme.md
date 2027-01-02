@@ -94,6 +94,27 @@ An optional just-in-time compiler makes this about 1.6 times as fast for express
 
 Expressions with matrices, complex numbers or strings are evaluated by the slower general engine. Measured on an AMD Ryzen 7 3700X with GCC 13.3 and `-O3 -march=native`.
 
+## Long expressions
+
+The default length limit is 9,999 bytes. For a trusted expression, set a larger limit on its parser.
+
+```cpp
+mup::ParserX parser({.maxExpressionLength = expression.size(), .cse = false});
+parser.DefineVar("x", &x);
+parser.SetExpr(expression);
+```
+
+Common subexpression elimination (CSE) is on by default. Setting `cse = false` disables reuse
+of repeated computations in the parser while keeping constant folding and the selected JIT active.
+Each evaluation reads the current inputs. Two variables with different bindings remain distinct
+even if their values happen to be equal.
+
+Long, left-associated sums of products use an iterative representation on the CPU, in the JIT
+and on CUDA. Factors may be real variables, numbers or supported pure unary functions of either.
+Multiplication and addition retain their original order. Other expression trees still have a
+recursion limit of 500. Deeper trees use the general interpreter on the CPU and are rejected by CUDA.
+See the [benchmark with 1.2 million factors](benchmarks/README.md#long-sums-of-products).
+
 ## CUDA batch evaluation
 
 Build with `-DMUPARSERX_CUDA=ON` and link `muparserx::cuda`. For an installed library use

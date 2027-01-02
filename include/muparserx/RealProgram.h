@@ -47,6 +47,7 @@ namespace mup
 {
 
 class RPN;
+class SumOfProducts;
 
 /** \brief Fast evaluation of expressions containing only real numbers and conditions.
 
@@ -71,11 +72,13 @@ class RealProgram
 public:
     static constexpr int MAX_OPERANDS = 4; ///< Maximum number of operands of a precompiled formula
 
-    bool Compile(const RPN &rpn, const IJit *pJit);
+    RealProgram();
+    ~RealProgram();
+    bool Compile(const RPN &rpn, const IJit *pJit, bool cse = true);
     void Reset();
 
     /** \brief Returns true if the expression can be evaluated by this class. */
-    bool IsValid() const { return !m_program.empty(); }
+    bool IsValid() const { return !m_program.empty() || m_products != nullptr; }
 
     /** \brief Returns true if the result is a boolean value. */
     bool IsBool() const { return m_bBool; }
@@ -226,6 +229,7 @@ private:
     void CompileJit(const std::vector<Statement> &statements, const IJit &jit);
 
     std::vector<Node> m_nodes;
+    std::unique_ptr<SumOfProducts> m_products;
     std::vector<Instruction> m_program;
     std::vector<const char *> m_types; ///< The types of the variables
     std::deque<float_type> m_values;   ///< Constants and intermediate results

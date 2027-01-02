@@ -382,7 +382,7 @@ int ParserTester::TestJit()
     // Exercise the batch compiler interface even in builds without a GPU.
     struct CountTokens
     {
-        std::size_t Compile(const RPN &rpn, bool) const { return rpn.GetSize(); }
+        std::size_t Compile(const RPN &rpn, bool, bool) const { return rpn.GetSize(); }
     };
     for (bool optimize : {false, true})
     {
@@ -393,6 +393,87 @@ int ParserTester::TestJit()
         check(parser.CompileBatch(CountTokens{}) == (optimize ? 5 : 7), "batch constant folding");
         check(x == 1, "batch compilation must not assign to variables");
         check(parser.EvalFloat() == 7, "scalar evaluation after batch compilation");
+    }
+
+    // A long product has a small evaluation stack. It must use the requested compiler.
+    const auto testLongProduct = [&](const std::shared_ptr<const IJit> &jit, bool cse) {
+        const auto counter = std::make_shared<JitCounter>(jit);
+        float_type x = 0, y = 2;
+        ParserX parser({.jit = counter, .maxExpressionLength = 100000, .cse = cse});
+        parser.DefineVar("x", &x);
+        parser.DefineVar("y", &y);
+        std::string expression = "y";
+        for (int i = 0; i < 9000; ++i)
+            expression += "*cos(x)";
+        parser.SetExpr("y*y+" + expression + "+sin(x)");
+        check(parser.EvalFloat() == 6, "long product");
+        check(counter->GetAlive() > 1, "long product did not generate multiple functions");
+        y = 3;
+        x = 1;
+        check(parser.Eval().GetFloat() == 9 + std::sin(x), "long product after changing variables");
+        parser.SetExpr("x");
+        check(counter->GetAlive() == 0, "long product did not release its code");
+
+        // A genuine nested chain still goes through the iterative interpreter.
+        expression = "x";
+        for (int i = 0; i < 550; ++i)
+            expression = "sin(" + expression + ")";
+        x = 0;
+        parser.SetExpr(expression);
+        check(parser.EvalFloat() == 0 && !counter->GetAlive(), "nested depth limit");
+    };
+    for (bool cse : {false, true})
+    {
+        testLongProduct(std::make_shared<JitPlayback>(2), cse);
+#ifdef MUP_TEST_SLJIT
+        testLongProduct(std::make_shared<JitSljit>(), cse);
+#endif
+    }
+
+    // Count calls to the real form. Equal numeric inputs bound to different variables must stay distinct.
+    static thread_local int calls = 0;
+    class Probe : public ICallback
+    {
+    public:
+        Probe()
+            : ICallback(cmFUNC, "probe", 1)
+        {
+            AddFlags(flPURE);
+            SetRealForm(
+                roFUNCTION,
+                [](const float_type *const *args) {
+                    ++calls;
+                    return *args[0];
+                },
+                false);
+        }
+        void Eval(ptr_val_type *stack, int, int) override { Return(stack, 0, stack[0]->GetFloat()); }
+        const char *GetDesc() const override { return ""; }
+        IToken *Clone() const override { return new Probe(*this); }
+    };
+    for (bool cse : {false, true})
+    {
+        for (bool useJit : {false, true})
+        {
+            ParserX p({.jit = useJit ? std::make_shared<JitPlayback>() : nullptr, .cse = cse});
+            float_type x = 1, y = 1;
+            p.DefineVar("x", &x);
+            p.DefineVar("y", &y);
+            p.DefineFun(new Probe());
+            for (int n : {2, 600})
+            {
+                std::string expression = "probe(y)";
+                for (int i = 0; i < n; ++i)
+                    expression += "+probe(x)";
+                p.SetExpr(expression);
+                x = 1;
+                calls = 0;
+                check(p.EvalFloat() == n + 1 && calls == (cse ? 2 : n + 1), "CSE call count");
+                x = 2;
+                calls = 0;
+                check(p.EvalFloat() == 2 * n + 1 && calls == (cse ? 2 : n + 1), "CSE after changing x");
+            }
+        }
     }
 
     // The implementation used for testing: (a+b)*b, returns c if the result is not a number

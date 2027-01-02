@@ -32,6 +32,7 @@
 */
 
 #include <initializer_list>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <string>
@@ -71,7 +72,8 @@ public:
 
 private:
     friend class JitCuda;
-    CudaProgram(int device, const std::string &source, std::vector<std::string> names);
+    CudaProgram(int device, const std::string &source, std::vector<std::string> names,
+                std::span<const std::uint32_t> table = {}, unsigned operands = 0, unsigned terms = 0);
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;
@@ -87,7 +89,7 @@ public:
 
 private:
     friend class ParserXBase;
-    CudaProgram Compile(const RPN &rpn, bool optimize) const;
+    CudaProgram Compile(const RPN &rpn, bool optimize, bool cse) const;
 
     int m_device;
 };

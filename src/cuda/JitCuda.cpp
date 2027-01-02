@@ -30,6 +30,7 @@
 */
 
 #include "muparserx/JitCuda.h"
+#include "../SumOfProducts.h"
 #include "muparserx/FuncCommon.h"
 #include "muparserx/FuncNonCmplx.h"
 #include "muparserx/OprtBinCommon.h"
@@ -84,7 +85,7 @@ static std::string Function(real_fun_type fun, const std::string &a, const std::
 }
 
 // Preserve muparserx conventions for small powers, signs of zero and NaN.
-static constexpr char kernel[] = R"cuda(
+static constexpr char helpers[] = R"cuda(
 __device__ double power(double a, double b)
 {
     if (!(b >= 1 && b <= 16) || b != (int)b)
@@ -114,6 +115,9 @@ __device__ double maximum(double a, double b) { return b > a || isnan(a) ? b : a
 __device__ double minimum(double a, double b) { return b < a || isnan(a) ? b : a; }
 __device__ double signum(double a) { return isnan(a) ? a : (a > 0) - (a < 0); }
 
+)cuda";
+
+static constexpr char kernel[] = R"cuda(
 extern "C" __global__ void evaluate(double *data, unsigned long long count)
 {
     const unsigned long long i = (unsigned long long)blockIdx.x * blockDim.x + threadIdx.x;
@@ -121,7 +125,89 @@ extern "C" __global__ void evaluate(double *data, unsigned long long count)
         return;
 )cuda";
 
-CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize) const
+// Feed a compact table to a bounded kernel instead of generating one source
+// line per operation. The table contains operands, term boundaries and factors.
+static std::string ProductKernel(const SumOfProducts &plan, const std::map<const Value *, std::size_t> &indices,
+                                 std::vector<std::uint32_t> &table)
+{
+    std::map<real_fun_type, unsigned> functions;
+    std::string cases;
+    table.reserve(4 * plan.operands.size() + plan.offsets.size() + plan.factors.size());
+    for (const auto &op : plan.operands)
+    {
+        unsigned id = 0;
+        if (op.pFun)
+        {
+            const auto [it, inserted] = functions.emplace(op.pFun, functions.size() + 1);
+            id = it->second;
+            if (inserted)
+                cases += "        case " + std::to_string(id) + ": x = " + Function(op.pFun, "x", "") + "; break;\n";
+        }
+        const auto bits = op.pVar ? 0 : std::bit_cast<std::uint64_t>(*op.pVal);
+        table.push_back(id);
+        table.push_back(op.pVar ? static_cast<std::uint32_t>(indices.at(op.pVar)) : UINT32_MAX);
+        table.push_back(static_cast<std::uint32_t>(bits));
+        table.push_back(static_cast<std::uint32_t>(bits >> 32));
+    }
+    table.insert(table.end(), plan.offsets.begin(), plan.offsets.end());
+    table.insert(table.end(), plan.factors.begin(), plan.factors.end());
+
+    std::string source = helpers;
+    source += "constexpr unsigned inputs = " + std::to_string(indices.size()) + ";\n";
+    source += "constexpr unsigned operands = " + std::to_string(plan.operands.size()) + ";\n";
+    source += "constexpr unsigned terms = " + std::to_string(plan.offsets.size() - 1) + ";\n";
+    source += R"cuda(
+// Each row in this tile has workspace for its operands and products.
+__device__ double *workspace(double *data, unsigned long long count)
+{
+    return data + (inputs + 1) * count + (unsigned long long)blockIdx.y * (operands + terms);
+}
+
+extern "C" __global__ void prepare(double *data, unsigned long long count, const unsigned *table, unsigned long long base)
+{
+    const unsigned j = blockIdx.x * blockDim.x + threadIdx.x;
+    if (j >= operands)
+        return;
+
+    const unsigned *op = table + 4ULL * j;
+    double x = op[1] == 0xffffffffu ? __hiloint2double(op[3], op[2]) : data[op[1] * count + base + blockIdx.y];
+    switch (op[0])
+    {
+)cuda" + cases +
+              R"cuda(
+    }
+    workspace(data, count)[j] = x;
+}
+
+extern "C" __global__ void multiply(double *data, unsigned long long count, const unsigned *table)
+{
+    const unsigned t = blockIdx.x * blockDim.x + threadIdx.x;
+    if (t >= terms)
+        return;
+
+    const unsigned *offsets = table + 4ULL * operands;
+    const unsigned *factors = offsets + terms + 1;
+    double *values = workspace(data, count);
+    unsigned k = offsets[t];
+    double product = values[factors[k++]];
+    for (; k < offsets[t + 1]; ++k)
+        product *= values[factors[k]];
+    values[operands + t] = product;
+}
+
+extern "C" __global__ void evaluate(double *data, unsigned long long count, unsigned long long base)
+{
+    const double *products = workspace(data, count) + operands;
+    double sum = products[0];
+    for (unsigned t = 1; t < terms; ++t)
+        sum += products[t];
+    data[inputs * count + base + blockIdx.y] = sum;
+}
+)cuda";
+    return source;
+}
+
+CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize, bool cse) const
 {
     // Each column has its own identity, even when two variables alias the same
     // scalar. These tokens belong to the temporary copy made by CompileBatch.
@@ -132,12 +218,6 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize) const
             var->Bind(&columns[var->GetIdent()]);
     }
 
-    RealProgram program;
-    std::vector<RealProgram::Statement> statements;
-    if (!program.BuildTree(rpn, statements) || statements.size() != 1 || statements[0].pTarget ||
-        statements[0].pRealTarget || !program.m_bCanReuse || program.HasCheck(statements[0].root))
-        throw std::invalid_argument("CUDA requires one real expression without assignments or side effects");
-
     std::vector<std::string> names;
     std::map<const Value *, std::size_t> indices;
     for (const auto &[name, value] : columns)
@@ -146,13 +226,35 @@ CudaProgram JitCuda::Compile(const RPN &rpn, bool optimize) const
         names.push_back(name);
     }
 
+    if (rpn.GetSize() > RealProgram::MAX_DEPTH)
+    {
+        SumOfProducts plan;
+        if (plan.Build(rpn, optimize && cse))
+        {
+            std::vector<std::uint32_t> table;
+            const auto source = ProductKernel(plan, indices, table);
+            return CudaProgram(m_device, source, std::move(names), table, plan.operands.size(),
+                               plan.offsets.size() - 1);
+        }
+    }
+
+    RealProgram program;
+    std::vector<RealProgram::Statement> statements;
+    if (!program.BuildTree(rpn, statements) || statements.size() != 1 || statements[0].pTarget ||
+        statements[0].pRealTarget || !program.m_bCanReuse || program.HasCheck(statements[0].root))
+        throw std::invalid_argument("CUDA requires one real expression without assignments or side effects");
+
+    program.m_bCanReuse = cse;
     int root = statements[0].root;
     if (optimize)
         root = program.Simplify(root);
 
     // Keep repeated subexpressions small. The only operands in the source are
     // generated temporaries, column offsets and the exact bits of constants.
-    std::string source = kernel;
+    if (program.m_nodes[root].nDepth > RealProgram::MAX_DEPTH)
+        throw std::invalid_argument("CUDA expression too deep");
+    std::string source = helpers;
+    source += kernel;
     using Scope = std::set<int>;
     const auto emit = [&](auto &self, int n, Scope &scope) -> std::string {
         const std::string result = "v" + std::to_string(n);

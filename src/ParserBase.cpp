@@ -1092,7 +1092,7 @@ const IValue &ParserXBase::ParseFromString() const
     m_pParserEngine = &ParserXBase::ParseFromRPN;
 
     // The result of an expression consisting of a single variable is the variable itself
-    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get()) && m_rpn.GetSize() > 1)
+    if (m_options.optimize && m_real.Compile(m_rpn, m_options.jit.get(), m_options.cse) && m_rpn.GetSize() > 1)
         m_pParserEngine = &ParserXBase::EvalReal;
 
     return (this->*m_pParserEngine)();

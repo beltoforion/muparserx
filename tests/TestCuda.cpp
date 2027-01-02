@@ -91,6 +91,11 @@ static void TestUnsupported()
     parser.SetExpr("sin(x)");
     Reject([&] { parser.CompileBatch(JitCuda()); }, "custom sin");
     Check(parser.EvalFloat() == 4, "custom sin on CPU");
+    std::string expression = "x";
+    for (int i = 0; i < 600; ++i)
+        expression += "*sin(x)";
+    parser.SetExpr(expression);
+    Reject([&] { parser.CompileBatch(JitCuda()); }, "custom sin in a long product");
 
     ParserX complex(pckALL_COMPLEX);
     complex.DefineVar("x", &x);
@@ -184,6 +189,35 @@ static void TestMath()
     }
 }
 
+static void TestLongProducts()
+{
+    std::string expression = "0.5*y";
+    for (int i = 0; i < 1500; ++i)
+        expression += "*cos(x)";
+    expression += "+y*y+sin(x)";
+    for (bool cse : {false, true})
+    {
+        ParserX parser({.autoCreateVar = true, .maxExpressionLength = expression.size(), .cse = cse});
+        parser.SetExpr(expression);
+        auto gpu = parser.CompileBatch(JitCuda());
+        parser.SetExpr("1");
+        // More than one tile with CSE off. Each row has a different result.
+        const int rows = cse ? 257 : 12001;
+        std::vector<double> xs(rows), ys(rows), out(rows);
+        for (int i = 0; i < rows; ++i)
+        {
+            xs[i] = i % 2;
+            ys[i] = i + 1;
+        }
+        gpu.Eval({{"y", ys}, {"x", xs}}, out);
+        for (int i = 0; i < rows; ++i)
+        {
+            const double expected = ys[i] * ys[i] + (i % 2 ? std::sin(1.0) : 0.5 * ys[i]);
+            Check(std::abs(out[i] - expected) <= 1e-14 * expected, "long product");
+        }
+    }
+}
+
 int main()
 {
     try
@@ -199,6 +233,7 @@ int main()
         CUcontext before, after;
         Check(cuCtxGetCurrent(&before) == CUDA_SUCCESS, "initial context");
         TestBatch();
+        TestLongProducts();
         TestMath();
         Check(cuCtxGetCurrent(&after) == CUDA_SUCCESS && before == after, "CUDA context changed");
         std::cout << "CUDA batch tests passed\n";

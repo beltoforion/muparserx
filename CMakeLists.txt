@@ -114,6 +114,23 @@ endif()
 ########################################################################
 # Examples and tests
 ########################################################################
+if(top_level AND NOT MUPARSERX_LONG_DOUBLE)
+    add_executable(long_expression_benchmark EXCLUDE_FROM_ALL benchmarks/LongExpression.cpp)
+    target_link_libraries(long_expression_benchmark PRIVATE muparserx::muparserx muparserx_options)
+    if(MUPARSERX_SLJIT)
+        target_link_libraries(long_expression_benchmark PRIVATE muparserx_sljit)
+        target_compile_definitions(long_expression_benchmark PRIVATE MUP_BENCH_SLJIT)
+    endif()
+    if(MUPARSERX_CUDA)
+        target_link_libraries(long_expression_benchmark PRIVATE muparserx::cuda)
+        target_compile_definitions(long_expression_benchmark PRIVATE MUP_BENCH_CUDA)
+    endif()
+    if(EMSCRIPTEN)
+        target_include_directories(long_expression_benchmark PRIVATE sample/sample-wasm)
+        target_link_options(long_expression_benchmark PRIVATE -sNODERAWFS=1 -sALLOW_TABLE_GROWTH -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=2MB)
+    endif()
+endif()
+
 if(BUILD_EXAMPLES)
     add_executable(example sample/sample-cpp/example.cpp)
     target_link_libraries(example PRIVATE muparserx::muparserx muparserx_options)

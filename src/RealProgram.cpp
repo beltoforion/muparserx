@@ -29,6 +29,7 @@
   POSSIBILITY OF SUCH DAMAGE.
 */
 #include "muparserx/RealProgram.h"
+#include "SumOfProducts.h"
 
 #include <algorithm>
 #include <utility>
@@ -39,6 +40,9 @@
 
 namespace mup
 {
+
+RealProgram::RealProgram() = default;
+RealProgram::~RealProgram() = default;
 
 //---------------------------------------------------------------------------
 //
@@ -146,8 +150,6 @@ int RealProgram::AddNode(const Node &node)
     const int n = (int)m_nodes.size();
     m_nodes.push_back(node);
     UpdateCost(n);
-    for (int i = 0; i < node.nArgs; ++i)
-        m_nodes[n].nDepth = std::max(m_nodes[n].nDepth, m_nodes[node.arg[i]].nDepth + 1);
 
     return n;
 }
@@ -158,8 +160,12 @@ void RealProgram::UpdateCost(int n)
 {
     Node &node = m_nodes[n];
     node.nCost = (node.eOp == roDIV) ? 2 : 1;
+    node.nDepth = 1;
     for (int i = 0; i < node.nArgs; ++i)
+    {
         node.nCost += m_nodes[node.arg[i]].nCost;
+        node.nDepth = std::max(node.nDepth, m_nodes[node.arg[i]].nDepth + 1);
+    }
 }
 
 //---------------------------------------------------------------------------
@@ -521,7 +527,7 @@ void RealProgram::AddTerm(Sum &sum, float_type factor, int n) const
     for (Term &term : sum.terms)
     {
         // Terms must not vanish, inf-inf is not zero
-        if (term.factor + factor != 0 && IsSame(term.node, n))
+        if (m_bCanReuse && term.factor + factor != 0 && IsSame(term.node, n))
         {
             term.factor += factor;
             return;
@@ -581,7 +587,7 @@ int RealProgram::SimplifySum(int n)
     if (bHasFirst && sum.constant != 0)
         res = AddArithmetic(sum.constant > 0 ? roADD : roSUB, res, AddConst(std::abs(sum.constant)));
 
-    return m_nodes[res].nCost < m_nodes[n].nCost ? res : n;
+    return m_nodes[res].nDepth <= MAX_DEPTH && m_nodes[res].nCost < m_nodes[n].nCost ? res : n;
 }
 
 //---------------------------------------------------------------------------
@@ -638,7 +644,7 @@ int RealProgram::SimplifyProduct(int n)
     if (product.divisor != 1)
         res = AddArithmetic(roDIV, res, AddConst(product.divisor));
 
-    return m_nodes[res].nCost < m_nodes[n].nCost ? res : n;
+    return m_nodes[res].nDepth <= MAX_DEPTH && m_nodes[res].nCost < m_nodes[n].nCost ? res : n;
 }
 
 //---------------------------------------------------------------------------
@@ -857,6 +863,12 @@ const float_type *RealProgram::Emit(int n, float_type *pResult)
 /** \brief Evaluate a program with jumps, checks for Nan or an assignment. */
 bool RealProgram::EvalWithActions(float_type &result)
 {
+    if (m_products)
+    {
+        result = m_products->Eval();
+        return true;
+    }
+
     float_type val = 0;
     const Instruction *const pEnd = m_program.data() + m_program.size();
     for (const Instruction *p = m_program.data(); p < pEnd; ++p)
@@ -890,6 +902,7 @@ void RealProgram::Reset()
 {
     m_nodes.clear();
     m_program.clear();
+    m_products.reset();
     m_pCode.reset();
     m_pInvalid = nullptr;
     m_jitArgs.clear();
@@ -907,9 +920,27 @@ void RealProgram::Reset()
       \param pJit Generates machine code if it is not a null pointer
       \return false if the expression can not be evaluated by this class
   */
-bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
+bool RealProgram::Compile(const RPN &rpn, const IJit *pJit, bool cse)
 {
     Reset();
+    m_bCanReuse = cse;
+    if (rpn.GetSize() > MAX_DEPTH)
+    {
+        auto products = std::make_unique<SumOfProducts>();
+        if (products->Build(rpn, cse))
+        {
+            for (const auto &operand : products->operands)
+                if (operand.pVar)
+                    m_types.push_back(operand.pVar->GetTypePtr());
+            std::sort(m_types.begin(), m_types.end());
+            m_types.erase(std::unique(m_types.begin(), m_types.end()), m_types.end());
+            if (pJit)
+                products->CompileJit(*pJit);
+            m_products = std::move(products);
+            return true;
+        }
+    }
+
     std::vector<Statement> statements;
     bool bValid = BuildTree(rpn, statements);
 
@@ -920,6 +951,11 @@ bool RealProgram::Compile(const RPN &rpn, const IJit *pJit)
     {
         Statement &statement = statements[i];
         statement.root = Simplify(statement.root);
+        if (m_nodes[statement.root].nDepth > MAX_DEPTH)
+        {
+            bValid = false;
+            break;
+        }
         statement.bCheck = HasCheck(statement.root);
         bValid = !bAssigned || !statement.bCheck;
         bAssigned = bAssigned || statement.pTarget || statement.pRealTarget;
